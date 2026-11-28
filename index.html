@@ -61,19 +61,38 @@ main { flex: 1; min-height: 0; width: 100%; max-width: 720px; padding: 0 16px 48
 #go[hidden] { display: none; }
 #go:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--accent-dark); }
 
+/* fitGrid() sets --cols and --tile from the space left under the go-bar, so every tile fits on screen
+   when it can. Without JS: 2 columns on phones, 3 on wider screens, tiles fill the width. */
 #grid {
-  display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
-  overflow-y: auto; padding: 14px 12px 12px; margin: -8px -8px 0; align-content: start;
+  --cols: 2;
+  flex: 1; min-height: 0;
+  display: grid; grid-template-columns: repeat(var(--cols), var(--tile, 1fr)); gap: 14px;
+  overflow-y: auto; padding: 14px 12px 12px; margin: -8px -8px 0;
+  align-content: start; justify-content: center;
   grid-auto-rows: max-content; /* rows never shrink below their tiles, so tiles can't overlap */
 }
-@media (min-width: 481px) { #grid { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 481px) { #grid { --cols: 3; } }
 .tile {
-  aspect-ratio: 1; min-height: 96px; border: none; border-radius: 30px; cursor: pointer;
+  aspect-ratio: 1; min-height: 96px; min-width: 0; border: none; border-radius: 30px; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 6px; overflow: hidden;
   box-shadow: 0 8px 0 rgba(29, 53, 87, 0.22); transition: transform 0.12s;
 }
-.tile .emo { font-size: clamp(3.2rem, 15vw, 5rem); line-height: 1; }
-.tile .lbl { font-size: clamp(1rem, 3vw, 1.1rem); font-weight: 600; color: var(--ink); }
+.tile .emo { font-size: clamp(2.4rem, calc(var(--tile, 160px) * 0.42), 5rem); line-height: 1; }
+.tile .lbl {
+  max-width: 100%; text-align: center; line-height: 1.1; overflow-wrap: break-word;
+  font-size: clamp(0.8rem, calc(var(--tile, 160px) * 0.1), 1.1rem); font-weight: 600; color: var(--ink);
+}
+
+/* Phones held sideways: compact header and go-bar so the tiles get the height. */
+@media (orientation: landscape) and (max-height: 500px) {
+  header { min-height: 60px; padding-top: 4px; padding-bottom: 4px; }
+  main { padding-bottom: 12px; gap: 10px; }
+  #grid { gap: 10px; }
+  #gobar { min-height: 64px; padding: 4px 12px; }
+  #gobar .who .emo { font-size: 2rem; }
+  #go { width: 56px; height: 56px; font-size: 1.6rem; }
+}
 .tile[aria-pressed="true"] { outline: 6px solid var(--ink); outline-offset: 2px; transform: scale(1.04); }
 .tile:active { transform: translateY(4px); box-shadow: 0 3px 0 rgba(29, 53, 87, 0.22); }
 
@@ -285,6 +304,35 @@ function tapTile(i) {
   go(i);
 }
 
+/* ---------- layout: fit every tile on screen ---------- */
+const TILE_MIN = 96, TILE_MAX = 240;
+// Pick the column count that makes tiles biggest while all of them fit in the grid's box.
+// If even TILE_MIN can't fit, use as many TILE_MIN-wide columns as fit and let the grid scroll.
+function fitGrid() {
+  const grid = $("grid");
+  const cs = getComputedStyle(grid);
+  const n = tiles().length;
+  const gap = parseFloat(cs.columnGap) || 0;
+  const W = grid.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const H = grid.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  if (!n || W <= 0) return;
+  const across = c => (W - (c - 1) * gap) / c;
+  let cols = 1, size = 0;
+  for (let c = 1; c <= n; c++) {
+    const r = Math.ceil(n / c);
+    const s = Math.min(across(c), (H - (r - 1) * gap) / r);
+    if (s > size) { size = s; cols = c; }
+  }
+  if (size < TILE_MIN) {
+    cols = 1;
+    while (cols < n && across(cols + 1) >= TILE_MIN) cols++;
+    size = across(cols);
+  }
+  size = Math.floor(Math.max(TILE_MIN, Math.min(TILE_MAX, size)));
+  grid.style.setProperty("--cols", String(cols));
+  grid.style.setProperty("--tile", size + "px");
+}
+
 /* ---------- keyboard: arrows move focus in 2-D, Enter/Space = tap ---------- */
 function columns() {
   const cols = getComputedStyle($("grid")).gridTemplateColumns.split(" ").filter(Boolean).length;
@@ -484,6 +532,10 @@ window.addEventListener("pageshow", e => {
 
 renderTiles();
 renderGobar();
+fitGrid();
+// Re-fit on rotate/resize and when the go-bar changes height (the grid's own box changes either way).
+if ("ResizeObserver" in window) new ResizeObserver(() => fitGrid()).observe($("grid"));
+else window.addEventListener("resize", fitGrid);
 fillVoices();
 [300, 1000, 2500].forEach(t => setTimeout(fillVoices, t));
 if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = fillVoices;
