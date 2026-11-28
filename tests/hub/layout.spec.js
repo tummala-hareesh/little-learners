@@ -38,6 +38,7 @@ function measure(page) {
     return {
       vw: innerWidth, vh: innerHeight,
       grid: box(grid), scrolls: grid.scrollHeight > grid.clientHeight + 1,
+      innerW: grid.clientWidth - parseFloat(getComputedStyle(grid).paddingLeft) - parseFloat(getComputedStyle(grid).paddingRight),
       cols: getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length,
       tiles: [...grid.querySelectorAll(".tile")].map((t) => {
         const l = t.querySelector(".lbl");
@@ -88,7 +89,11 @@ for (const count of [0, 6, 8]) {
         expect(m.scrolls).toBe(true);
         const gap = await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById("grid")).columnGap));
         const rowWidth = m.cols * m.tiles[0].w + (m.cols - 1) * gap;
-        expect(rowWidth + gap + MIN_TILE, "one more column would still fit").toBeGreaterThan(m.grid.w);
+        expect(rowWidth, "row fits the grid").toBeLessThanOrEqual(m.innerW + 0.5);
+        if (m.cols < m.tiles.length) {
+          const widest = (m.cols + 1) * MIN_TILE + m.cols * gap;
+          expect(widest, "one more column of MIN_TILE tiles would still fit").toBeGreaterThan(m.innerW);
+        }
       } else {
         expect(m.scrolls, "grid scrolls although everything fits").toBe(false);
       }
