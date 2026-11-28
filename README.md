@@ -70,6 +70,16 @@ give way and no entry. Every line about crossing says "with a grown-up" and "loo
 sign, Road trip or both, and 3, 5 or 10 questions per round. On a computer, 1–3 pick an answer and S/G mean stop/go.
 Its girl/boy voices are clips generated with Kokoro, like every other game.
 
+### 🦔 Animal Explorers (ages 3–6)
+What animals do in winter, and which group they belong to. Two kinds of question, mixed in each round:
+- **Winter ways**: "Bear! What does it do in winter?" Tap 😴 Sleep, 🧳 Trip or 🧣 Stay. The game says the real
+  word ("That's called hibernating" / "migrating") and one short fact ("Bears sleep all winter in a cozy den.").
+- **Animal groups**: "Whale! Which group is it in?" Tap 🐶 Mammal (fur), 🐦 Bird (feathers) or 🐠 Fish (fins).
+  "A whale is a mammal!" **Big explorer** adds 🐢 Reptile (scales) and 🦗 Insect (six legs).
+
+Settings: Winter ways, Animal groups or both, Little or Big explorer, and 5, 8 or 10 questions per round. A wrong
+answer fades; after two misses the right one glows. On a computer, 1–5 pick an answer.
+
 ### In every game
 - 🔊 **Say it** repeats the question, and 💡 **Help me** highlights the right answer.
 - A hint also appears by itself after 10 seconds without progress.
@@ -121,6 +131,7 @@ apps/
   word-pictures/         index.html + audio/ + audio-m/
   number-pals/           index.html + audio/ + audio-m/
   sign-spotters/         index.html + audio/ + audio-m/
+  animal-explorers/      index.html + audio/ + audio-m/
 hub/                     home-screen name clips (audio/, audio-m/)
 tests/                   Playwright tests: hub/, shape-friends/, word-pictures/, site/
 tools/build-site.sh      assembles exactly what gets published

@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Animal Explorers</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #e6f0ff; --ink: #1d3557; --card: #ffffff;
+  --accent: #ff6b6b; --accent-dark: #c94444; --ok: #06d6a0;
+  --slot: #eef3fb; --slot-edge: #4a7fc1; --hl: #ffd23f;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  display: flex; flex-direction: column; align-items: center;
+  user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+header { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; }
+h1 { margin: 0; font-size: clamp(1.2rem, 4vw, 1.7rem); font-weight: 700; }
+.head-right { display: flex; gap: 8px; align-items: center; }
+.head-left { display: flex; gap: 10px; align-items: center; flex: 1; min-width: 0; }
+.head-left h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#stars { white-space: nowrap; }
+@media (max-width: 360px) {
+  header { padding: 8px 10px; gap: 6px; }
+  .head-left { gap: 6px; }
+  .home { width: 44px; height: 44px; font-size: 1.3rem; }
+  .head-left h1 { font-size: 1.1rem; }
+}
+.home {
+  width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: #fff; font-size: 1.5rem; text-decoration: none; box-shadow: 0 4px 0 rgba(29, 53, 87, 0.15);
+}
+.home:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+.home:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(29, 53, 87, 0.15); }
+#stars {
+  background: #fff; border-radius: 999px; padding: 6px 14px; font-size: 1.05rem; font-weight: 600;
+  box-shadow: 0 4px 0 rgba(29, 53, 87, 0.15);
+}
+#stars.pop { animation: pop 0.5s cubic-bezier(.2, 1.6, .4, 1); }
+.chip {
+  font-family: inherit; font-size: 1.05rem; font-weight: 600; min-width: 48px; min-height: 44px; padding: 6px 12px;
+  border: none; border-radius: 999px; background: var(--slot); color: var(--ink); cursor: pointer;
+}
+.chip[aria-pressed="true"] { background: var(--ink); color: #fff; }
+button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+
+main {
+  flex: 1; min-height: 0; width: 100%; max-width: 560px;
+  padding: 0 56px 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(6px, 1.4vh, 14px);
+}
+#setup {
+  position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 8;
+  width: min(94vw, 480px); display: none; flex-wrap: wrap; gap: 12px 20px; justify-content: center;
+  background: #fff; border-radius: 24px; padding: 12px 16px; box-shadow: 0 6px 0 rgba(29, 53, 87, 0.12);
+}
+#setup.open { display: flex; }
+.opt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.opt > span { font-weight: 600; }
+.voice-select {
+  font-family: inherit; font-size: 1rem; font-weight: 600; padding: 8px 12px; max-width: 240px;
+  border-radius: 999px; border: none; background: var(--slot); color: var(--ink); min-height: 44px;
+}
+#progress { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; min-height: 18px; }
+.dot { width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--slot-edge); }
+.dot.on { background: var(--ok); box-shadow: none; }
+.dot.cur { outline: 3px solid var(--ink); outline-offset: 2px; }
+#prompt {
+  min-height: clamp(44px, 8vh, 70px); display: flex; align-items: center; justify-content: center; gap: 0.3em;
+  background: #fff; border-radius: 24px; padding: 8px 18px; text-align: center;
+  font-size: clamp(1.15rem, min(5vw, 4.2vh), 1.9rem); font-weight: 700;
+  box-shadow: 0 6px 0 rgba(29, 53, 87, 0.12);
+}
+
+/* The animal card: a snowy scene in Winter ways, a plain card in Animal groups. */
+#stage { width: 100%; display: flex; justify-content: center; }
+#stage:empty { display: none; }
+#card {
+  position: relative; width: min(100%, 340px); height: clamp(110px, 24vh, 190px); border-radius: 28px; overflow: hidden;
+  background: #fff; display: grid; place-items: center;
+  box-shadow: 0 8px 0 rgba(29, 53, 87, 0.15);
+}
+#card.winter { background: linear-gradient(#cfe6ff 0 70%, #ffffff 70% 100%); }
+#card.winter::before {
+  content: "❄️ ❄️"; position: absolute; top: 8%; left: 8%; font-size: clamp(0.9rem, 3vh, 1.4rem); opacity: 0.7;
+}
+#animal { font-size: clamp(64px, 15vh, 120px); line-height: 1; transition: transform 1.6s ease-in, opacity 1.6s ease-in; }
+#animal.enter { animation: hop 0.6s ease-out both; }
+#animal.away { transform: translateX(260%); opacity: 0; }
+#fx { position: absolute; top: 10%; right: 12%; font-size: clamp(1.8rem, 6vh, 2.8rem); line-height: 1; }
+#fx.show { animation: grow 0.7s cubic-bezier(.2, 1.4, .4, 1) both; }
+
+#msg { min-height: 1.5em; font-size: clamp(1rem, 3.5vw, 1.3rem); font-weight: 600; text-align: center; }
+#choices { display: flex; gap: clamp(8px, 2vw, 14px); flex-wrap: wrap; justify-content: center; max-width: 440px; }
+.choice {
+  border: none; border-radius: 26px; background: #fff; cursor: pointer; padding: 6px 8px;
+  box-shadow: 0 6px 0 rgba(29, 53, 87, 0.2); transition: transform 0.12s, opacity 0.2s;
+  color: var(--ink); font-family: inherit; font-weight: 700;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: clamp(80px, 22vw, 116px); min-height: clamp(70px, 11vh, 100px); font-size: clamp(0.95rem, 3.6vw, 1.15rem);
+}
+.choice .emo { font-size: clamp(1.8rem, min(8vw, 6vh), 2.7rem); line-height: 1; }
+.choice .cue { font-size: 0.8em; font-weight: 600; opacity: 0.75; }
+.choice:hover { transform: translateY(-3px); }
+.choice:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(29, 53, 87, 0.2); }
+.choice.faded { opacity: 0.45; }
+.choice.wobble { animation: wobble 0.45s; }
+.choice.hint { animation: pulse 0.8s ease-in-out infinite; outline: 5px solid var(--hl); opacity: 1; }
+.choice.done { background: var(--ok); opacity: 1; }
+.choice.done.grow { animation: grow 0.7s cubic-bezier(.2, 1.4, .4, 1) both; }
+#finish { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-weight: 600; font-size: clamp(1rem, 3.6vw, 1.3rem); }
+#finish .emo { font-size: clamp(70px, min(26vw, 16vh), 140px); line-height: 1; }
+.buttons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.btn {
+  font-family: inherit; font-size: 1.1rem; font-weight: 600; border: none; border-radius: 999px;
+  padding: 10px 16px; min-height: 44px; background: #fff; color: var(--ink);
+  box-shadow: 0 5px 0 rgba(29, 53, 87, 0.2); cursor: pointer;
+}
+.btn:disabled { opacity: 0.4; cursor: default; }
+.arrow {
+  position: fixed; top: 50%; transform: translateY(-50%); z-index: 5;
+  width: 52px; height: 52px; border-radius: 50%; border: none;
+  display: grid; place-items: center; background: #fff; color: var(--ink); font-size: 1.5rem;
+  box-shadow: 0 5px 0 rgba(29, 53, 87, 0.2); cursor: pointer;
+}
+#back { left: 4px; }
+#next { right: 4px; }
+.arrow.primary { background: var(--accent); color: #fff; box-shadow: 0 5px 0 var(--accent-dark); }
+.arrow:disabled { opacity: 0.3; cursor: default; box-shadow: none; }
+/* Narrow phones: the card and the answers need the full width, so the arrows move to the bottom corners. */
+@media (max-width: 399px) {
+  main { padding: 0 10px 64px; justify-content: safe center; }
+  .arrow { top: auto; bottom: 6px; transform: none; }
+  .buttons { position: fixed; bottom: 6px; left: 50%; transform: translateX(-50%); z-index: 5; flex-wrap: nowrap; }
+  .buttons .btn { min-width: 52px; min-height: 52px; padding: 6px 12px; font-size: 1.4rem; }
+  .buttons .lbl { display: none; }
+  .choice { min-width: 0; width: calc((100vw - 60px) / 3); }
+}
+canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+@keyframes pop { 0% { transform: scale(0.6); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes grow { from { transform: scale(0.4); } to { transform: scale(1.12); } }
+@keyframes wobble { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px) rotate(-4deg); } 75% { transform: translateX(8px) rotate(4deg); } }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@keyframes hop { from { transform: translateY(30%) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+/* Reduced motion: no animation; the animal jumps straight to where it ends up. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-left">
+    <a class="home" href="../../index.html" aria-label="Home">🏠</a>
+    <h1>Animal Explorers</h1>
+  </div>
+  <div class="head-right">
+    <div id="stars" aria-label="Stars">⭐ 0</div>
+    <button class="chip" id="settingsBtn" aria-expanded="false" aria-label="Settings">⚙️</button>
+  </div>
+</header>
+
+<div id="setup" aria-label="Settings">
+  <div class="opt">
+    <span>Game</span>
+    <button class="chip" data-group="mode" data-val="winter" aria-pressed="false">Winter ways</button>
+    <button class="chip" data-group="mode" data-val="groups" aria-pressed="false">Animal groups</button>
+    <button class="chip" data-group="mode" data-val="both" aria-pressed="true">Both</button>
+  </div>
+  <div class="opt">
+    <span>Groups</span>
+    <button class="chip" data-group="level" data-val="little" aria-pressed="true">Little explorer</button>
+    <button class="chip" data-group="level" data-val="big" aria-pressed="false">Big explorer</button>
+  </div>
+  <div class="opt">
+    <span>Questions per round</span>
+    <button class="chip" data-group="round" data-val="5" aria-pressed="false">5</button>
+    <button class="chip" data-group="round" data-val="8" aria-pressed="true">8</button>
+    <button class="chip" data-group="round" data-val="10" aria-pressed="false">10</button>
+  </div>
+  <div class="opt">
+    <span>Voice</span>
+    <select id="voice" class="voice-select" aria-label="Voice">
+      <option value="girl">Girl voice (built in)</option>
+      <option value="boy">Boy voice (built in)</option>
+    </select>
+  </div>
+</div>
+
+<main>
+  <div id="progress" aria-label="Round progress"></div>
+  <div id="prompt" aria-live="polite"></div>
+  <div id="stage"></div>
+  <div id="msg" aria-live="polite"></div>
+  <div id="choices" aria-label="Choices"></div>
+  <div class="buttons">
+    <button class="btn" id="sayBtn" aria-label="Say it">🔊<span class="lbl"> Say it</span></button>
+    <button class="btn" id="hintBtn" aria-label="Help me">💡<span class="lbl"> Help me</span></button>
+  </div>
+</main>
+
+<button class="arrow" id="back" aria-label="Previous question">◀</button>
+<button class="arrow primary" id="next" aria-label="Next question">▶</button>
+<canvas id="confetti"></canvas>
+
+<script>
+/* ---------- content ---------- */
+// What animals do in winter: the Winter ways buttons, always in this order (clip way-<k> says `line`).
+// sleep = hibernate, trip = migrate, stay = stay and keep warm. The real words are in the lines.
+const WAYS = [
+  { k: "sleep", e: "😴", say: "Sleep", label: "Sleep all winter", fx: "💤", line: "Sleep! That's called hibernating." },
+  { k: "trip", e: "🧳", say: "Trip", label: "Go on a long trip", fx: "", line: "A long trip! That's called migrating." },
+  { k: "stay", e: "🧣", say: "Stay", label: "Stay and keep warm", fx: "🧣", line: "It stays and keeps warm!" },
+];
+// Animal groups (clip grp-<k> says `k`). cue: what a child can see or feel, shown on the button;
+// e: a sample animal for the button, never one of the ANIMALS (so the button doesn't just match the card).
+// big: only in the "Big explorer" setting.
+// Amphibians are left out for now: 🐸 is the only amphibian emoji old phones show, so the group would be one animal.
+const GROUPS = [
+  { k: "mammal", cue: "Fur", e: "🐶" },
+  { k: "bird", cue: "Feathers", e: "🐦" },
+  { k: "fish", cue: "Fins", e: "🐠" },
+  { k: "reptile", cue: "Scales", e: "🐢", big: true },
+  { k: "insect", cue: "Six legs", e: "🦗", big: true },
+];
+// k = clip key (a-<k> says `say`, fact-<k> says FACTS[k]), e = emoji (Unicode ≤ 13),
+// group = a GROUPS key (null: not in Animal groups), way = a WAYS key (omitted: not in Winter ways).
+// No animals with mixed winter answers (turtles, squirrels).
+const ANIMALS = [
+  { k: "bear", say: "bear", e: "🐻", group: "mammal", way: "sleep" },
+  { k: "hedgehog", say: "hedgehog", e: "🦔", group: "mammal", way: "sleep" },
+  { k: "bat", say: "bat", e: "🦇", group: "mammal", way: "sleep" },
+  { k: "frog", say: "frog", e: "🐸", group: null, way: "sleep" },   // an amphibian (see GROUPS)
+  { k: "ladybug", say: "ladybug", e: "🐞", group: "insect", way: "sleep" },
+  { k: "snail", say: "snail", e: "🐌", group: null, way: "sleep" },  // a mollusc
+  { k: "butterfly", say: "monarch butterfly", e: "🦋", group: "insect", way: "trip" },
+  { k: "whale", say: "whale", e: "🐋", group: "mammal", way: "trip" },
+  { k: "reindeer", say: "reindeer", e: "🦌", group: "mammal", way: "trip" },
+  { k: "duck", say: "duck", e: "🦆", group: "bird", way: "trip" },
+  { k: "swan", say: "swan", e: "🦢", group: "bird", way: "trip" },
+  { k: "fox", say: "fox", e: "🦊", group: "mammal", way: "stay" },
+  { k: "rabbit", say: "rabbit", e: "🐰", group: "mammal", way: "stay" },
+  { k: "owl", say: "owl", e: "🦉", group: "bird", way: "stay" },
+  { k: "wolf", say: "wolf", e: "🐺", group: "mammal", way: "stay" },
+  { k: "dolphin", say: "dolphin", e: "🐬", group: "mammal" },
+  { k: "penguin", say: "penguin", e: "🐧", group: "bird" },
+  { k: "parrot", say: "parrot", e: "🦜", group: "bird" },
+  { k: "fish", say: "fish", e: "🐟", group: "fish" },
+  { k: "shark", say: "shark", e: "🦈", group: "fish" },
+  { k: "puffer", say: "pufferfish", e: "🐡", group: "fish" },
+  { k: "snake", say: "snake", e: "🐍", group: "reptile" },
+  { k: "lizard", say: "lizard", e: "🦎", group: "reptile" },
+  { k: "crocodile", say: "crocodile", e: "🐊", group: "reptile" },
+  { k: "bee", say: "bee", e: "🐝", group: "insect" },
+  { k: "ant", say: "ant", e: "🐜", group: "insect" },
+];
+// One short, true sentence per Winter ways animal (clip fact-<k>). A grown-up checks these before release.
+const FACTS = {
+  bear: "Bears sleep all winter in a cozy den.",
+  hedgehog: "Hedgehogs curl up in a nest of leaves and sleep.",
+  bat: "Bats sleep all winter in caves.",
+  frog: "Some frogs sleep in the mud until spring.",
+  ladybug: "Ladybugs snuggle together and sleep until spring.",
+  snail: "Snails close up their shells and sleep until spring.",
+  butterfly: "Monarch butterflies fly far away to where it's warm.",
+  whale: "Many whales swim far away to warm seas.",
+  reindeer: "Reindeer walk a long way to find food.",
+  duck: "Many ducks fly south to where it's warm.",
+  swan: "Many swans fly far away to warmer places.",
+  fox: "Foxes grow a thick, warm coat.",
+  rabbit: "Rabbits snuggle up in warm burrows.",
+  owl: "Owls fluff up their feathers to keep warm.",
+  wolf: "Wolves have thick fur to keep warm in the snow.",
+};
+const PRAISE = ["Amazing!", "You did it!", "Super exploring!", "Wow, you're a star!", "Hooray!"];
+// Spoken text for the device voices (the clip files use the same words)
+const PHRASES = {
+  "winter-q": "What does it do in winter?", "which-group": "Which group is it in?", "try-again": "Try again!",
+  "is-a": "is a", "is-an": "is an",
+  "great": "Great exploring! Can you spot a bird outside, with a grown-up?",
+};
+const DEVICE_PHRASES = {};
+// The girl/boy clips (audio/, audio-m/) are made with Kokoro (tools/voices) from clipText(), so they say
+// the same words as the device voice. false = the built-in voices use the device voice instead
+// (tests/animal-explorers/content.spec.js fails if this is out of date either way).
+let CLIPS_RECORDED = true;
+const TILE_COLORS = ["#ffd23f", "#ff9f1c", "#4cc9f0", "#06d6a0", "#b388ff", "#ff8fab"];
+
+/* ---------- state ---------- */
+const $ = id => document.getElementById(id);
+let mode = "both", level = "little", roundSize = 8;
+let deck = [];       // questions in this round: { type: "winter" | "groups", animal }
+let states = [];     // per question: { solved, tries, missed: [values tapped wrong] }
+let index = 0;       // deck.length means the finish screen
+let hintTimer = null;
+let seq = 0;         // changes whenever audio is stopped, so old callbacks do nothing
+let playing = null;
+
+/* ---------- helpers ---------- */
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function solvedCount() { return states.filter(s => s.solved).length; }
+
+/* ---------- play log: finished rounds, on this device only (shown in the hub's grown-ups corner) ---------- */
+const PLAYS_KEY = "ll.plays";
+let logged = false; // this round's finish is already in the log
+function dayKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function recordRound(app, stars) {
+  try {
+    let log = null;
+    try { log = JSON.parse(localStorage.getItem(PLAYS_KEY)); } catch (e) {}
+    if (!log || log.v !== 1 || typeof log.days !== "object" || !log.days) log = { v: 1, days: {} };
+    const cut = new Date(); cut.setDate(cut.getDate() - 30);
+    const oldest = dayKey(cut);
+    Object.keys(log.days).forEach(k => { if (k < oldest) delete log.days[k]; });
+    const today = dayKey(new Date());
+    const day = log.days[today] = log.days[today] || {};
+    const entry = day[app] = day[app] || { rounds: 0, stars: 0 };
+    entry.rounds += 1; entry.stars += stars;
+    localStorage.setItem(PLAYS_KEY, JSON.stringify(log));
+  } catch (e) {} // storage blocked or full: play goes on
+}
+function article(word) { return /^[aeiou]/i.test(word) ? "an" : "a"; }
+function Article(word) { return article(word) === "an" ? "An" : "A"; }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+// Clip that says "is a" (or "is an" before a vowel): "An ant is an insect"
+function isClip(word) { return article(word) === "an" ? "is-an" : "is-a"; }
+function animalOf(k) { return ANIMALS.find(a => a.k === k); }
+function wayOf(k) { return WAYS.find(w => w.k === k); }
+function groupOf(k) { return GROUPS.find(g => g.k === k); }
+// The groups on offer: three for Little explorer, all of them for Big explorer.
+function activeGroups() { return GROUPS.filter(g => level === "big" || !g.big); }
+function winterAnimals() { return ANIMALS.filter(a => a.way); }
+function groupAnimals() { const ks = activeGroups().map(g => g.k); return ANIMALS.filter(a => ks.includes(a.group)); }
+
+// A round: question types by mode; animals come from shuffled bags so none repeats until all are used.
+function makeDeck(size) {
+  const types = Array.from({ length: size }, () => mode === "both" ? (Math.random() < 0.5 ? "winter" : "groups") : mode);
+  const bags = { winter: [], groups: [] };
+  const used = new Set();
+  return types.map(type => {
+    if (!bags[type].length) bags[type] = shuffle(type === "winter" ? winterAnimals() : groupAnimals());
+    // In "Both", skip an animal the other game already asked this round while there are others left.
+    let i = bags[type].length - 1;
+    while (i > 0 && used.has(bags[type][i].k)) i--;
+    const animal = bags[type].splice(i, 1)[0];
+    used.add(animal.k);
+    return { type, animal };
+  });
+}
+function freshState() { return { solved: false, tries: 0, missed: [] }; }
+function answerOf(q) { return q.type === "winter" ? q.animal.way : q.animal.group; }
+function choiceKeys(q) { return q.type === "winter" ? WAYS.map(w => w.k) : activeGroups().map(g => g.k); }
+
+/* ---------- audio ---------- */
+function stopAudio() {
+  seq++;
+  if (playing) { try { playing.pause(); } catch (e) {} playing = null; }
+  try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) {}
+}
+function clipText(name) {
+  let m;
+  if ((m = name.match(/^a-(.+)$/))) { const a = animalOf(m[1]); return a ? a.say : ""; }
+  if ((m = name.match(/^fact-(.+)$/))) return FACTS[m[1]] || "";
+  if ((m = name.match(/^way-(.+)$/))) { const w = wayOf(m[1]); return w ? w.line : ""; }
+  if ((m = name.match(/^grp-(.+)$/))) return groupOf(m[1]) ? m[1] : "";
+  if (name.startsWith("p-")) return PRAISE[Number(name.slice(2))] || "";
+  return PHRASES[name] || DEVICE_PHRASES[name] || "";
+}
+function speakDevice(text, voiceName, done, pitch = 1.2) {
+  let fired = false;
+  const fin = () => { if (!fired) { fired = true; setTimeout(done, 300); } };
+  try {
+    if (!("speechSynthesis" in window) || !text) return fin();
+    const u = new SpeechSynthesisUtterance(text);
+    const v = voiceName && speechSynthesis.getVoices().find(x => x.name === voiceName);
+    if (v) u.voice = v;
+    u.rate = 0.85; u.pitch = pitch;
+    u.onend = fin; u.onerror = fin;
+    window.__utter = u;
+    speechSynthesis.resume();
+    speechSynthesis.speak(u);
+    setTimeout(fin, 5000);
+  } catch (e) { fin(); }
+}
+// Play one clip with the chosen voice, then call done exactly once.
+// Built-in voices without recorded clips (or a clip that fails to play) use the device voice.
+function playOne(name, done) {
+  let fired = false;
+  const d = () => { if (!fired) { fired = true; done(); } };
+  const voice = $("voice").value;
+  if (voice.startsWith("dev:")) { speakDevice(clipText(name), voice.slice(4), d); return; }
+  const pitch = voice === "boy" ? 0.95 : 1.25;
+  if (!CLIPS_RECORDED) { speakDevice(clipText(name), null, d, pitch); return; }
+  const token = seq;
+  let fell = false;
+  const fallback = () => {
+    if (fell || fired) return;
+    fell = true;
+    if (token === seq) speakDevice(clipText(name), null, d, pitch); else d();
+  };
+  const a = new Audio((voice === "boy" ? "audio-m/" : "audio/") + name + ".wav");
+  playing = a;
+  a.onended = d;
+  a.onerror = fallback;
+  const p = a.play();
+  if (p && typeof p.catch === "function") p.catch(fallback);
+}
+function playSequence(names) {
+  stopAudio();
+  const token = seq;
+  let i = 0;
+  const next = () => {
+    if (token !== seq || i >= names.length) return;
+    playOne(names[i++], next);
+  };
+  next();
+}
+// "Bear. What does it do in winter?" / "Whale. Which group is it in?"
+function promptClips(q) {
+  return [`a-${q.animal.k}`, q.type === "winter" ? "winter-q" : "which-group"];
+}
+// "Sleep! That's called hibernating. Bears sleep all winter in a cozy den." / "whale is a mammal"
+function answerClips(q) {
+  const a = q.animal;
+  if (q.type === "winter") return [`way-${a.way}`, `fact-${a.k}`];
+  return [`a-${a.k}`, isClip(a.group), `grp-${a.group}`];
+}
+function answerText(q) {
+  const a = q.animal;
+  if (q.type === "winter") return `${wayOf(a.way).line} ${FACTS[a.k]}`;
+  return `${Article(a.say)} ${a.say} is ${article(a.group)} ${a.group}!`;
+}
+function promptText(q, st) {
+  const a = q.animal;
+  if (q.type === "winter") {
+    return st.solved ? `${cap(a.say)}: ${wayOf(a.way).label}!` : `${cap(a.say)}! What does it do in winter?`;
+  }
+  return st.solved ? answerText(q) : `${cap(a.say)}! Which group is it in?`;
+}
+
+/* ---------- game flow ---------- */
+function newGame() {
+  logged = false;
+  stopAudio();
+  deck = makeDeck(roundSize);
+  states = deck.map(freshState);
+  index = 0;
+  renderQuestion();
+  sayPrompt();
+}
+function sayPrompt() {
+  if (index >= deck.length) return;
+  const q = deck[index];
+  playSequence(states[index].solved ? answerClips(q) : promptClips(q));
+}
+function renderDots() {
+  const box = $("progress");
+  box.innerHTML = "";
+  deck.forEach((_, i) => {
+    const d = document.createElement("span");
+    d.className = "dot" + (states[i] && states[i].solved ? " on" : "") + (i === index ? " cur" : "");
+    box.appendChild(d);
+  });
+  box.setAttribute("aria-label", `Question ${Math.min(index + 1, deck.length)} of ${deck.length}`);
+}
+// After the right Winter ways answer: Zzz for sleep, off it goes for a trip, a scarf for stay.
+function renderStage() {
+  const q = deck[index], st = states[index];
+  const a = q.animal;
+  const way = q.type === "winter" && st.solved ? wayOf(a.way) : null;
+  $("stage").innerHTML =
+    `<div id="card" class="${q.type === "winter" ? "winter" : ""}" role="img" aria-label="${Article(a.say)} ${a.say}">` +
+    `<span id="animal" class="${way && way.k === "trip" ? "away" : "enter"}" aria-hidden="true">${a.e}</span>` +
+    `<span id="fx" aria-hidden="true">${way ? way.fx : ""}</span></div>`;
+}
+function renderQuestion() {
+  if (index >= deck.length) { renderFinish(); return; }
+  const q = deck[index];
+  const st = states[index];
+
+  renderDots();
+  $("stars").textContent = "⭐ " + solvedCount();
+  $("prompt").textContent = promptText(q, st);
+  renderStage();
+
+  const box = $("choices");
+  box.innerHTML = "";
+  const answer = answerOf(q);
+  choiceKeys(q).forEach(k => {
+    const b = document.createElement("button");
+    b.className = "choice" + (st.solved && k === answer ? " done" : "") + (!st.solved && st.missed.includes(k) ? " faded" : "");
+    b.dataset.value = k;
+    if (q.type === "winter") {
+      const w = wayOf(k);
+      b.setAttribute("aria-label", w.label);
+      b.innerHTML = `<span class="emo" aria-hidden="true">${w.e}</span><span aria-hidden="true">${w.say}</span>`;
+    } else {
+      const g = groupOf(k);
+      b.setAttribute("aria-label", `${cap(g.k)}: ${g.cue.toLowerCase()}`);
+      b.innerHTML = `<span class="emo" aria-hidden="true">${g.e}</span><span aria-hidden="true">${cap(g.k)}</span>` +
+        `<span class="cue" aria-hidden="true">${g.cue}</span>`;
+    }
+    box.appendChild(b);
+  });
+
+  if (st.solved) $("msg").textContent = answerText(q);
+  else $("msg").textContent = q.type === "winter" ? "Tap what it does!" : "Tap its group!";
+  setNav();
+  resetHint();
+}
+function renderFinish() {
+  const n = solvedCount();
+  if (!logged) { logged = true; recordRound("animal-explorers", n); }
+  $("progress").innerHTML = "";
+  $("progress").setAttribute("aria-label", "All done");
+  $("stars").textContent = "⭐ " + n;
+  $("prompt").textContent = "All done!";
+  $("stage").innerHTML = '<div id="finish"><span class="emo" role="img" aria-label="Trophy">🏆</span>' +
+    "<span>Can you spot a bird outside, with a grown-up? 🐦</span></div>";
+  $("choices").innerHTML = "";
+  $("msg").textContent = n ? `You got ${n} of ${deck.length} right! ${"⭐".repeat(n)}` : "Let's play again! 🔁";
+  clearTimeout(hintTimer);
+  setNav();
+}
+function setNav() {
+  const finished = index >= deck.length;
+  $("back").disabled = index === 0;
+  $("next").textContent = finished ? "🔁" : (index === deck.length - 1 ? "🏆" : "▶");
+  $("next").setAttribute("aria-label", finished ? "Play again" : (index === deck.length - 1 ? "Finish" : "Next question"));
+  $("sayBtn").disabled = finished;
+  $("hintBtn").disabled = finished;
+}
+function goNext() {
+  if (index >= deck.length) { newGame(); return; }
+  index++;
+  renderQuestion();
+  if (index < deck.length) sayPrompt();
+  else playSequence(["great"]);
+}
+function goBack() {
+  if (index === 0) return;
+  index = Math.min(index, deck.length) - 1;
+  renderQuestion();
+  sayPrompt();
+}
+function wobble(el) {
+  if (!el) return;
+  el.classList.remove("wobble");
+  void el.offsetWidth;
+  el.classList.add("wobble");
+}
+
+/* ---------- answering ---------- */
+// A wrong answer wobbles and fades (it can still be tapped); after two misses the right one glows.
+function choose(value, btn) {
+  if (index >= deck.length) return;
+  const st = states[index];
+  const q = deck[index];
+  if (st.solved) return;
+  if (value !== answerOf(q)) {
+    st.tries++;
+    if (!st.missed.includes(value)) st.missed.push(value);
+    wobble(btn);
+    if (btn) btn.classList.add("faded");
+    beep(220, 0.15, "sine");
+    $("msg").textContent = "Try again!";
+    playSequence(["try-again", ...promptClips(q)]);
+    resetHint();
+    if (st.tries >= 2) markHint();
+    return;
+  }
+  celebrate();
+}
+
+/* ---------- success ---------- */
+function celebrate() {
+  states[index].solved = true;
+  clearTimeout(hintTimer);
+  const q = deck[index];
+  renderQuestion();
+  if (q.type === "winter") {
+    // Draw the animal where it was, then play its winter move.
+    const an = $("animal"), fx = $("fx");
+    an.className = "";
+    void an.offsetWidth;
+    if (q.animal.way === "trip") an.className = "away";
+    fx.classList.add("show");
+  }
+  const stars = $("stars");
+  stars.classList.remove("pop");
+  void stars.offsetWidth;
+  stars.classList.add("pop");
+  const done = $("choices").querySelector(".done");
+  if (done) { done.classList.add("grow"); done.focus(); }
+  const pi = Math.floor(Math.random() * PRAISE.length);
+  $("msg").textContent = `${PRAISE[pi]} ${answerText(q)}`;
+  playSequence([`p-${pi}`, ...answerClips(q)]);
+  fanfare();
+  burst();
+}
+
+/* ---------- help ---------- */
+function resetHint() {
+  clearTimeout(hintTimer);
+  document.querySelectorAll(".hint").forEach(t => t.classList.remove("hint"));
+  if (index < deck.length && !states[index].solved) {
+    hintTimer = setTimeout(autoHint, 10000);
+  }
+}
+function autoHint() {
+  if (index >= deck.length || states[index].solved) return;
+  if ($("setup").classList.contains("open") || document.hidden) { hintTimer = setTimeout(autoHint, 10000); return; }
+  showHint();
+}
+// Make the right answer glow.
+function markHint() {
+  document.querySelectorAll(".hint").forEach(t => t.classList.remove("hint"));
+  const right = $("choices").querySelector(`.choice[data-value="${answerOf(deck[index])}"]`);
+  if (right) right.classList.add("hint");
+}
+function showHint() {
+  if (index >= deck.length) return;
+  const st = states[index];
+  if (st.solved) {
+    $("msg").textContent = "You already got this one! 🎉";
+    return;
+  }
+  const q = deck[index];
+  markHint();
+  $("msg").textContent = "Here's a clue! 💡";
+  playSequence(promptClips(q));
+}
+
+/* ---------- sound effects and confetti ---------- */
+let ac = null;
+function audio() {
+  try {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") ac.resume();
+  } catch (e) { ac = null; }
+  return ac;
+}
+function beep(freq, dur = 0.2, type = "triangle", when = 0) {
+  const a = audio();
+  if (!a) return;
+  try {
+    const o = a.createOscillator(), g = a.createGain();
+    const t = a.currentTime + when;
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.25, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  } catch (e) {}
+}
+function fanfare() { [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.3, "triangle", i * 0.13)); }
+
+const cv = $("confetti");
+const cx = cv.getContext ? cv.getContext("2d") : null;
+let parts = [], running = false;
+function sizeCanvas() { cv.width = innerWidth; cv.height = innerHeight; }
+sizeCanvas();
+addEventListener("resize", sizeCanvas);
+function burst() {
+  if (!cx || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (let i = 0; i < 140; i++) {
+    parts.push({
+      x: innerWidth / 2 + (Math.random() - 0.5) * 120, y: innerHeight * 0.35,
+      vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 16 - 4,
+      s: Math.random() * 8 + 6, c: TILE_COLORS[i % TILE_COLORS.length],
+      r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, life: 0
+    });
+  }
+  if (!running) { running = true; requestAnimationFrame(tick); }
+}
+function tick() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  parts.forEach(p => {
+    p.vy += 0.35; p.vx *= 0.99;
+    p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life++;
+    cx.save();
+    cx.translate(p.x, p.y); cx.rotate(p.r);
+    cx.fillStyle = p.c;
+    cx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+    cx.restore();
+  });
+  parts = parts.filter(p => p.y < cv.height + 20 && p.life < 300);
+  if (parts.length) requestAnimationFrame(tick); else running = false;
+}
+
+/* ---------- voices ---------- */
+function fillVoices() {
+  const sel = $("voice");
+  if (!("speechSynthesis" in window)) return;
+  const prev = sel.value;
+  const keep = [...sel.querySelectorAll("option")].filter(o => !o.value.startsWith("dev:"));
+  sel.innerHTML = "";
+  keep.forEach(o => sel.appendChild(o));
+  speechSynthesis.getVoices()
+    .filter(v => /^en/i.test(v.lang))
+    .forEach(v => {
+      const o = document.createElement("option");
+      o.value = "dev:" + v.name;
+      o.textContent = "Device: " + v.name;
+      sel.appendChild(o);
+    });
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+}
+
+/* ---------- settings panel ---------- */
+function setSettings(open) {
+  $("setup").classList.toggle("open", open);
+  $("settingsBtn").setAttribute("aria-expanded", String(open));
+}
+
+/* ---------- wiring ---------- */
+$("choices").addEventListener("click", e => {
+  const c = e.target.closest(".choice");
+  if (c) { audio(); choose(c.dataset.value, c); }
+});
+// Up/Down move between the answers (Enter/Space taps, as on any button).
+function moveFocus(step) {
+  const items = [...document.querySelectorAll("#choices button")];
+  if (!items.length) return;
+  const at = items.indexOf(document.activeElement);
+  const to = at < 0 ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length;
+  items[to].focus();
+}
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { setSettings(false); return; }
+  if (e.target.closest && e.target.closest("#setup")) return; // keys inside settings belong to the controls
+  if (e.altKey || e.ctrlKey || e.metaKey) return; // browser shortcuts (Alt+← is Back)
+  if (e.repeat && (e.key === "ArrowRight" || e.key === "ArrowLeft")) return; // a held key must not race past the finish
+  if (e.key === "ArrowRight") { audio(); goNext(); return; }
+  if (e.key === "ArrowLeft") { audio(); goBack(); return; }
+  if (e.key === "ArrowDown") { e.preventDefault(); moveFocus(1); return; }
+  if (e.key === "ArrowUp") { e.preventDefault(); moveFocus(-1); return; }
+  if (index >= deck.length) return;
+  // 1–5 pick the answer in that place.
+  if (/^[1-9]$/.test(e.key)) {
+    const btn = $("choices").querySelectorAll(".choice")[Number(e.key) - 1];
+    if (btn) { audio(); choose(btn.dataset.value, btn); }
+  }
+});
+// Swipe left for next question, right for previous
+let swipeX = null, swipeY = null;
+document.addEventListener("touchstart", e => {
+  const t = e.changedTouches[0];
+  swipeX = t.clientX; swipeY = t.clientY;
+}, { passive: true });
+document.addEventListener("touchend", e => {
+  if (swipeX === null) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - swipeX, dy = t.clientY - swipeY;
+  swipeX = null;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    audio();
+    if (dx < 0) goNext(); else goBack();
+  }
+}, { passive: true });
+$("sayBtn").addEventListener("click", () => { audio(); sayPrompt(); });
+$("hintBtn").addEventListener("click", () => { audio(); showHint(); });
+$("next").addEventListener("click", () => { audio(); goNext(); });
+$("back").addEventListener("click", () => { audio(); goBack(); });
+$("settingsBtn").addEventListener("click", () => setSettings(!$("setup").classList.contains("open")));
+document.addEventListener("click", e => {
+  if (!$("setup").classList.contains("open")) return;
+  if ($("setup").contains(e.target) || $("settingsBtn").contains(e.target)) return;
+  setSettings(false);
+});
+document.querySelectorAll(".chip[data-group]").forEach(b => {
+  b.addEventListener("click", () => {
+    const g = b.dataset.group;
+    document.querySelectorAll(`.chip[data-group="${g}"]`).forEach(c => {
+      c.setAttribute("aria-pressed", c === b ? "true" : "false");
+    });
+    if (g === "mode") mode = b.dataset.val;
+    if (g === "level") level = b.dataset.val;
+    if (g === "round") roundSize = Number(b.dataset.val);
+    audio();
+    newGame();
+  });
+});
+$("voice").addEventListener("change", () => { audio(); sayPrompt(); });
+
+// Leaving the game (🏠 or Back): stop any device speech so it doesn't talk over the hub.
+addEventListener("pagehide", stopAudio);
+fillVoices();
+[300, 1000, 2500].forEach(t => setTimeout(fillVoices, t));
+if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = fillVoices;
+newGame();
+</script>
+</body>
+</html>
