@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cloud Makers</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #e3f4ff; --ink: #1d3557; --card: #ffffff;
+  --accent: #ff6b6b; --accent-dark: #c94444; --ok: #06d6a0;
+  --slot: #eef3fb; --slot-edge: #4a7fc1; --hl: #ffd23f;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  display: flex; flex-direction: column; align-items: center;
+  user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+header { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; }
+h1 { margin: 0; font-size: clamp(1.2rem, 4vw, 1.7rem); font-weight: 700; }
+.head-right { display: flex; gap: 8px; align-items: center; }
+.head-left { display: flex; gap: 10px; align-items: center; flex: 1; min-width: 0; }
+.head-left h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#stars { white-space: nowrap; }
+@media (max-width: 360px) {
+  header { padding: 8px 10px; gap: 6px; }
+  .head-left { gap: 6px; }
+  .home { width: 44px; height: 44px; font-size: 1.3rem; }
+  .head-left h1 { font-size: 1.1rem; }
+}
+.home {
+  width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: #fff; font-size: 1.5rem; text-decoration: none; box-shadow: 0 4px 0 rgba(29, 53, 87, 0.15);
+}
+.home:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+.home:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(29, 53, 87, 0.15); }
+#stars {
+  background: #fff; border-radius: 999px; padding: 6px 14px; font-size: 1.05rem; font-weight: 600;
+  box-shadow: 0 4px 0 rgba(29, 53, 87, 0.15);
+}
+#stars.pop { animation: pop 0.5s cubic-bezier(.2, 1.6, .4, 1); }
+.chip {
+  font-family: inherit; font-size: 1.05rem; font-weight: 600; min-width: 48px; min-height: 44px; padding: 6px 12px;
+  border: none; border-radius: 999px; background: var(--slot); color: var(--ink); cursor: pointer;
+}
+.chip[aria-pressed="true"] { background: var(--ink); color: #fff; }
+button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+
+main {
+  flex: 1; min-height: 0; width: 100%; max-width: 560px;
+  padding: 0 56px 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(5px, 1.2vh, 12px);
+}
+#setup {
+  position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 8;
+  width: min(94vw, 480px); display: none; flex-wrap: wrap; gap: 12px 20px; justify-content: center;
+  background: #fff; border-radius: 24px; padding: 12px 16px; box-shadow: 0 6px 0 rgba(29, 53, 87, 0.12);
+}
+#setup.open { display: flex; }
+.opt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.opt > span { font-weight: 600; }
+.voice-select {
+  font-family: inherit; font-size: 1rem; font-weight: 600; padding: 8px 12px; max-width: 240px;
+  border-radius: 999px; border: none; background: var(--slot); color: var(--ink); min-height: 44px;
+}
+#progress { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; min-height: 18px; }
+.dot { width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--slot-edge); }
+.dot.loop { border-radius: 4px; }
+.dot.on { background: var(--ok); box-shadow: none; }
+.dot.cur { outline: 3px solid var(--ink); outline-offset: 2px; }
+#prompt {
+  min-height: clamp(44px, 7vh, 64px); display: flex; align-items: center; justify-content: center; gap: 0.3em;
+  background: #fff; border-radius: 24px; padding: 6px 18px; text-align: center;
+  font-size: clamp(1.15rem, min(5vw, 4.2vh), 1.8rem); font-weight: 700;
+  box-shadow: 0 6px 0 rgba(29, 53, 87, 0.12);
+}
+
+/* ---------- the scene: sky, sun, cold wind, cloud, sea and hill (inline SVG + CSS) ---------- */
+#stage { width: 100%; display: flex; justify-content: center; }
+#scene {
+  position: relative; width: min(100%, 440px, 50vh); aspect-ratio: 8 / 5; border-radius: 26px; overflow: hidden;
+  box-shadow: 0 8px 0 rgba(29, 53, 87, 0.15); background: #bfe3ff;
+}
+#scene svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#scene.hidden { display: none; }
+.wisp { fill: none; stroke: #ffffff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 7; opacity: 0; }
+.drop { fill: #ffffff; opacity: 0; }
+.cloud { opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(0.4); transition: transform 0.5s, opacity 0.5s; }
+.cloud circle { fill: #ffffff; transition: fill 0.5s; }
+.rain line { stroke: #2f80c9; stroke-width: 3; stroke-linecap: round; opacity: 0; }
+.flake { font-size: 14px; opacity: 0; fill: #ffffff; stroke: #6f93b8; stroke-width: 0.6; }
+.river { fill: none; stroke: #4cc9f0; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 220; stroke-dashoffset: 220; }
+.snowcap { fill: #ffffff; opacity: 0; }
+/* evaporation: dotted wisps rise from the sea and fade (so tiny you can't see them) */
+#scene.evap .wisp { opacity: 0.85; animation: rise 2.4s ease-out infinite; }
+#scene.evap .wisp:nth-of-type(2) { animation-delay: 0.8s; }
+#scene.evap .wisp:nth-of-type(3) { animation-delay: 1.6s; }
+/* condensation: tiny drops gather into a cloud */
+#scene.cond .cloud { opacity: 1; transform: scale(0.7); }
+#scene.gather .drop { animation: gather 1.6s ease-in both; }
+#scene.f1 .cloud { transform: scale(0.8); } #scene.f1 .cloud circle { fill: #e4e8ee; }
+#scene.f2 .cloud { transform: scale(0.9); } #scene.f2 .cloud circle { fill: #c3cad4; }
+#scene.f3 .cloud { transform: scale(1); }   #scene.f3 .cloud circle { fill: #8f9aa8; }
+/* precipitation: rain (or snow) falls from the cloud */
+#scene.rain .rain line { opacity: 0.9; animation: fall 0.9s linear infinite; }
+#scene.rain .rain line:nth-child(even) { animation-delay: 0.45s; }
+#scene.snow .flake { opacity: 1; animation: drift 2.2s linear infinite; }
+#scene.snow .flake:nth-child(even) { animation-delay: 1.1s; }
+#scene.snowy .snowcap { opacity: 1; }
+/* collection: the water runs down the hill back to the sea */
+#scene.flow .river { stroke-dashoffset: 0; animation: flow 1.8s ease-in-out both; }
+#scene.cold { background: #cfd9e4; }
+#scene.cold .skyfill { opacity: 0.55; }
+
+.target {
+  position: absolute; transform: translate(-50%, -50%); width: 56px; height: 56px; border-radius: 50%;
+  border: none; background: transparent; font-size: 2.2rem; line-height: 1; padding: 0; cursor: pointer;
+  display: grid; place-items: center; color: inherit;
+}
+.target[hidden] { display: none; }
+.target:disabled { cursor: default; }
+.target.glow { background: rgba(255, 255, 255, 0.55); box-shadow: 0 0 0 5px var(--hl), 0 0 18px 6px rgba(255, 210, 63, 0.8); animation: glow 1.2s ease-in-out infinite; }
+.target.hint { box-shadow: 0 0 0 7px var(--accent), 0 0 18px 8px rgba(255, 107, 107, 0.7); }
+.target.wobble { animation: twobble 0.45s; }
+#t-sun { left: 14%; top: 20%; font-size: 2.6rem; }
+#t-wind { left: 85%; top: 17%; }
+#t-cloud { left: 57.5%; top: 24%; width: 30%; height: 30%; border-radius: 40%; }
+#t-sea { left: 20%; top: 82%; }
+#scene.cond #t-wind { animation: blow 1.4s ease-in-out 2; }
+#scene.cond #t-wind.glow { animation: glow 1.2s ease-in-out infinite; }
+
+#word {
+  min-height: 1.3em; font-size: clamp(1.3rem, min(6vw, 4.6vh), 2rem); font-weight: 700; color: #2f6fb0;
+  text-align: center; letter-spacing: 0.02em;
+}
+#word.show { animation: grow 0.6s cubic-bezier(.2, 1.4, .4, 1) both; }
+#msg { min-height: 1.4em; font-size: clamp(0.95rem, 3.4vw, 1.2rem); font-weight: 600; text-align: center; }
+#choices { display: flex; gap: clamp(8px, 2vw, 14px); flex-wrap: wrap; justify-content: center; max-width: 460px; }
+#choices:empty { display: none; }
+.choice {
+  border: none; border-radius: 26px; background: #fff; cursor: pointer; padding: 6px 10px;
+  box-shadow: 0 6px 0 rgba(29, 53, 87, 0.2); transition: transform 0.12s, opacity 0.2s;
+  color: var(--ink); font-family: inherit; font-weight: 700;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: clamp(84px, 24vw, 130px); min-height: clamp(64px, 10vh, 92px); font-size: clamp(0.85rem, 3.4vw, 1.1rem);
+}
+.choice .emo { font-size: clamp(1.6rem, min(7vw, 5.4vh), 2.4rem); line-height: 1; }
+.choice:hover { transform: translateY(-3px); }
+.choice:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(29, 53, 87, 0.2); }
+.choice.picked { outline: 4px solid var(--slot-edge); }
+.choice.faded { opacity: 0.45; }
+.choice.wobble { animation: wobble 0.45s; }
+.choice.hint { animation: pulse 0.8s ease-in-out infinite; outline: 5px solid var(--hl); opacity: 1; }
+.choice.done { background: var(--ok); opacity: 1; }
+.choice.done.grow { animation: grow 0.7s cubic-bezier(.2, 1.4, .4, 1) both; }
+#finish { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-weight: 600; font-size: clamp(1rem, 3.6vw, 1.3rem); }
+#finish .emo { font-size: clamp(70px, min(26vw, 16vh), 140px); line-height: 1; }
+.buttons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.btn {
+  font-family: inherit; font-size: 1.1rem; font-weight: 600; border: none; border-radius: 999px;
+  padding: 10px 16px; min-height: 44px; background: #fff; color: var(--ink);
+  box-shadow: 0 5px 0 rgba(29, 53, 87, 0.2); cursor: pointer;
+}
+.btn:disabled { opacity: 0.4; cursor: default; }
+.arrow {
+  position: fixed; top: 50%; transform: translateY(-50%); z-index: 5;
+  width: 52px; height: 52px; border-radius: 50%; border: none;
+  display: grid; place-items: center; background: #fff; color: var(--ink); font-size: 1.5rem;
+  box-shadow: 0 5px 0 rgba(29, 53, 87, 0.2); cursor: pointer;
+}
+#back { left: 4px; }
+#next { right: 4px; }
+.arrow.primary { background: var(--accent); color: #fff; box-shadow: 0 5px 0 var(--accent-dark); }
+.arrow:disabled { opacity: 0.3; cursor: default; box-shadow: none; }
+/* Narrow phones: the scene and the answers need the full width, so the arrows move to the bottom corners. */
+@media (max-width: 399px) {
+  main { padding: 0 10px 64px; justify-content: safe center; }
+  .arrow { top: auto; bottom: 6px; transform: none; }
+  .buttons { position: fixed; bottom: 6px; left: 50%; transform: translateX(-50%); z-index: 5; flex-wrap: nowrap; }
+  .buttons .btn { min-width: 52px; min-height: 52px; padding: 6px 12px; font-size: 1.4rem; }
+  .buttons .lbl { display: none; }
+  .choice { min-width: 0; width: calc((100vw - 60px) / 3); }
+  .target { width: 48px; height: 48px; font-size: 1.8rem; }
+  #t-sun { font-size: 2.1rem; }
+}
+canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+@keyframes pop { 0% { transform: scale(0.6); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes grow { from { transform: scale(0.4); } to { transform: scale(1.12); } }
+@keyframes wobble { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px) rotate(-4deg); } 75% { transform: translateX(8px) rotate(4deg); } }
+@keyframes twobble { 0%, 100% { transform: translate(-50%, -50%); } 25% { transform: translate(calc(-50% - 7px), -50%) rotate(-6deg); } 75% { transform: translate(calc(-50% + 7px), -50%) rotate(6deg); } }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@keyframes glow { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.12); } }
+@keyframes blow { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(calc(-50% - 10px), -50%); } }
+@keyframes rise { from { transform: translateY(0); opacity: 0.9; } to { transform: translateY(-70px); opacity: 0; } }
+@keyframes gather { from { transform: translate(var(--dx), var(--dy)); opacity: 0.9; } 80% { opacity: 0.9; } to { transform: translate(0, 0); opacity: 0; } }
+@keyframes fall { from { transform: translateY(-8px); opacity: 0; } 20% { opacity: 0.9; } to { transform: translateY(60px); opacity: 0; } }
+@keyframes drift { from { transform: translate(0, -6px); opacity: 0; } 20% { opacity: 1; } to { transform: translate(8px, 60px); opacity: 0; } }
+@keyframes flow { from { stroke-dashoffset: 220; } to { stroke-dashoffset: 0; } }
+/* Reduced motion: nothing moves. Every step's "after" picture is drawn still (wisps, cloud, rain, river). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  #scene.gather .drop { opacity: 0; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-left">
+    <a class="home" href="../../index.html" aria-label="Home">🏠</a>
+    <h1>Cloud Makers</h1>
+  </div>
+  <div class="head-right">
+    <div id="stars" aria-label="Stars">⭐ 0</div>
+    <button class="chip" id="settingsBtn" aria-expanded="false" aria-label="Settings">⚙️</button>
+  </div>
+</header>
+
+<div id="setup" aria-label="Settings">
+  <div class="opt">
+    <span>Game</span>
+    <button class="chip" data-group="mode" data-val="make" aria-pressed="false">Make it rain</button>
+    <button class="chip" data-group="mode" data-val="quiz" aria-pressed="false">What's happening?</button>
+    <button class="chip" data-group="mode" data-val="both" aria-pressed="true">Both</button>
+  </div>
+  <div class="opt">
+    <span>Level</span>
+    <button class="chip" data-group="level" data-val="little" aria-pressed="true">Little explorer</button>
+    <button class="chip" data-group="level" data-val="big" aria-pressed="false">Big explorer</button>
+  </div>
+  <div class="opt">
+    <span>Quiz questions</span>
+    <button class="chip" data-group="round" data-val="4" aria-pressed="true">4</button>
+    <button class="chip" data-group="round" data-val="6" aria-pressed="false">6</button>
+    <button class="chip" data-group="round" data-val="8" aria-pressed="false">8</button>
+  </div>
+  <div class="opt">
+    <span>Voice</span>
+    <select id="voice" class="voice-select" aria-label="Voice">
+      <option value="girl">Girl voice (built in)</option>
+      <option value="boy">Boy voice (built in)</option>
+    </select>
+  </div>
+</div>
+
+<main>
+  <div id="progress" aria-label="Round progress"></div>
+  <div id="prompt" aria-live="polite"></div>
+  <div id="stage">
+    <div id="scene">
+      <!-- The picture is the image; the targets are its siblings, so screen readers still reach them as buttons. -->
+      <svg id="pic" viewBox="0 0 400 250" preserveAspectRatio="none" role="img" aria-label="The sun, the sea, a hill and the sky" focusable="false">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#9fd3ff"/><stop offset="1" stop-color="#e6f6ff"/>
+          </linearGradient>
+          <linearGradient id="seaFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#4cc9f0"/><stop offset="1" stop-color="#2a7fc4"/>
+          </linearGradient>
+        </defs>
+        <rect class="skyfill" x="0" y="0" width="400" height="250" fill="url(#sky)"/>
+        <!-- the cold air high up -->
+        <g class="cold-air" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.8">
+          <path d="M268 30 q14 -8 28 0 t28 0"/><path d="M280 46 q14 -8 28 0 t28 0"/>
+        </g>
+        <!-- the sea (its right end tucks under the hill) -->
+        <path d="M0 192 Q 30 184 60 192 T 120 192 T 180 192 T 240 192 T 290 192 L 290 250 L 0 250 Z" fill="url(#seaFill)"/>
+        <!-- hill, with a snowy top after snow -->
+        <clipPath id="hillClip"><path d="M170 250 Q 285 105 400 140 L 400 250 Z"/></clipPath>
+        <path d="M170 250 Q 285 105 400 140 L 400 250 Z" fill="#57cc99"/>
+        <rect class="snowcap" x="240" y="100" width="160" height="52" clip-path="url(#hillClip)"/>
+        <!-- the river: runs down the hill into the sea -->
+        <path class="river" d="M335 150 Q 300 175 280 182 T 228 193"/>
+        <!-- evaporation: dotted wisps (water vapor is invisible, so they are faint and fade away) -->
+        <path class="wisp" d="M60 180 q-8 -14 0 -28 t0 -28"/>
+        <path class="wisp" d="M110 180 q-8 -14 0 -28 t0 -28"/>
+        <path class="wisp" d="M160 180 q-8 -14 0 -28 t0 -28"/>
+        <!-- condensation: tiny drops gather into the cloud -->
+        <g class="drops">
+          <circle class="drop" cx="230" cy="60" r="3" style="--dx:-70px;--dy:60px"/>
+          <circle class="drop" cx="230" cy="60" r="3" style="--dx:-30px;--dy:80px"/>
+          <circle class="drop" cx="230" cy="60" r="3" style="--dx:20px;--dy:70px"/>
+          <circle class="drop" cx="230" cy="60" r="3" style="--dx:60px;--dy:40px"/>
+          <circle class="drop" cx="230" cy="60" r="3" style="--dx:-90px;--dy:20px"/>
+          <circle class="drop" cx="230" cy="60" r="3" style="--dx:80px;--dy:-10px"/>
+          <circle class="drop" cx="230" cy="60" r="3" style="--dx:-50px;--dy:-20px"/>
+          <circle class="drop" cx="230" cy="60" r="3" style="--dx:40px;--dy:90px"/>
+        </g>
+        <g class="cloud">
+          <circle cx="200" cy="66" r="22"/><circle cx="226" cy="52" r="28"/>
+          <circle cx="256" cy="62" r="24"/><circle cx="230" cy="74" r="22"/>
+        </g>
+        <g class="rain">
+          <line x1="196" y1="96" x2="192" y2="110"/><line x1="212" y1="100" x2="208" y2="114"/>
+          <line x1="228" y1="96" x2="224" y2="110"/><line x1="244" y1="100" x2="240" y2="114"/>
+          <line x1="260" y1="96" x2="256" y2="110"/><line x1="204" y1="118" x2="200" y2="132"/>
+          <line x1="236" y1="120" x2="232" y2="134"/><line x1="252" y1="118" x2="248" y2="132"/>
+        </g>
+        <g class="snowfall">
+          <text class="flake" x="194" y="108">❄</text><text class="flake" x="214" y="118">❄</text>
+          <text class="flake" x="234" y="106">❄</text><text class="flake" x="252" y="116">❄</text>
+          <text class="flake" x="204" y="134">❄</text><text class="flake" x="244" y="134">❄</text>
+        </g>
+      </svg>
+      <button class="target" id="t-sun" data-target="sun" aria-label="Sun">☀️</button>
+      <button class="target" id="t-wind" data-target="wind" aria-label="Cold wind">🌬️</button>
+      <button class="target" id="t-cloud" data-target="cloud" aria-label="Cloud" hidden></button>
+      <button class="target" id="t-sea" data-target="sea" aria-label="Sea">🌊</button>
+    </div>
+  </div>
+  <div id="word" aria-hidden="true"></div>
+  <div id="msg" aria-live="polite"></div>
+  <div id="choices" aria-label="Choices"></div>
+  <div class="buttons">
+    <button class="btn" id="sayBtn" aria-label="Say it">🔊<span class="lbl"> Say it</span></button>
+    <button class="btn" id="hintBtn" aria-label="Help me">💡<span class="lbl"> Help me</span></button>
+  </div>
+</main>
+
+<button class="arrow" id="back" aria-label="Previous">◀</button>
+<button class="arrow primary" id="next" aria-label="Next">▶</button>
+<canvas id="confetti"></canvas>
+
+<script>
+/* ---------- content ---------- */
+// The water cycle, in order. k = clip key: step-<k> says `line`, word-<k> says `word`; snow-<k> says `snow`
+// (Big explorer, cold air: snow instead of rain). target = what the child taps in Make it rain.
+// The big word always comes last, after the child made it happen. A grown-up checks every line before release.
+// Clouds are tiny drops of water, not vapor: vapor is invisible ("so tiny you can't see it").
+const STEPS = [
+  { k: "evap", word: "Evaporation", e: "☀️", target: "sun",
+    line: "The sun warms the water. It floats up, so tiny you can't see it. That's called evaporation!" },
+  { k: "cond", word: "Condensation", e: "☁️", target: "wind",
+    line: "High up, the air is cold. Tiny drops huddle together and make a cloud. That's called condensation!" },
+  { k: "prec", word: "Precipitation", e: "🌧️", target: "cloud",
+    line: "The cloud gets full and heavy. Down comes the rain! That's called precipitation!",
+    snow: "It's so cold, the drops freeze. Down comes the snow! That's precipitation too!" },
+  { k: "coll", word: "Collection", e: "🌊", target: "sea",
+    line: "The rain runs down the hill back to the sea. That's called collection!",
+    snow: "The snow melts and runs down the hill back to the sea. That's called collection!" },
+];
+// Big explorer only: before the rain, the child picks warm or cold air (cold = snow).
+const AIRS = [
+  { k: "warm", e: "☀️", say: "Warm", label: "Warm air" },
+  { k: "cold", e: "❄️", say: "Cold", label: "Cold air" },
+];
+const FILL_TAPS = 3; // taps on the cloud until it is full, grey and rains
+const PRAISE = ["Amazing!", "You made a cloud!", "Super scientist!", "Wow, you're a star!", "Hooray!"];
+// Spoken text for the device voices (the clip files use the same words)
+const PHRASES = {
+  "tap-sun": "Tap the sun!", "tap-wind": "Blow the cold wind!", "tap-cloud": "Fill the cloud!",
+  "tap-sea": "Where does the water go? Tap the sea!", "warm-or-cold": "Warm air or cold air?",
+  "whats-happening": "What's happening?", "try-again": "Try again!",
+  "cycle": "Round and round it goes. That's the water cycle!",
+  "great": "Great cloud making! Look at the sky with a grown-up. Can you spot a cloud?",
+};
+const DEVICE_PHRASES = {};
+// The girl/boy clips (audio/, audio-m/) are made with Kokoro (tools/voices) from clipText(), so they say
+// the same words as the device voice. false = the built-in voices use the device voice instead
+// (tests/cloud-makers/content.spec.js fails if this is out of date either way).
+let CLIPS_RECORDED = true;
+const TILE_COLORS = ["#ffd23f", "#ff9f1c", "#4cc9f0", "#06d6a0", "#b388ff", "#ff8fab"];
+
+/* ---------- state ---------- */
+const $ = id => document.getElementById(id);
+let mode = "both", level = "little", roundSize = 4;
+// deck: this round's items. { type: "make", steps: [step keys, plus "air" at Big explorer] } is one whole loop
+// the child performs; { type: "quiz", step, cold, choices } is one "What's happening?" question.
+let deck = [];
+// states[i]: { solved, tries, missed, at (make: steps done), fill (cloud taps), cold, picked (quiz: heard first) }
+let states = [];
+let index = 0;       // deck.length means the finish screen
+let hintTimer = null;
+let seq = 0;         // changes whenever audio is stopped, so old callbacks do nothing
+let playing = null;
+
+/* ---------- helpers ---------- */
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function solvedCount() { return states.filter(s => s.solved).length; }
+function stepOf(k) { return STEPS.find(s => s.k === k); }
+function airOf(k) { return AIRS.find(a => a.k === k); }
+
+/* ---------- play log: finished rounds, on this device only (shown in the hub's grown-ups corner) ---------- */
+const PLAYS_KEY = "ll.plays";
+let logged = false; // this round's finish is already in the log
+function dayKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function recordRound(app, stars) {
+  try {
+    let log = null;
+    try { log = JSON.parse(localStorage.getItem(PLAYS_KEY)); } catch (e) {}
+    if (!log || log.v !== 1 || typeof log.days !== "object" || !log.days) log = { v: 1, days: {} };
+    const cut = new Date(); cut.setDate(cut.getDate() - 30);
+    const oldest = dayKey(cut);
+    Object.keys(log.days).forEach(k => { if (k < oldest) delete log.days[k]; });
+    const today = dayKey(new Date());
+    const day = log.days[today] = log.days[today] || {};
+    const entry = day[app] = day[app] || { rounds: 0, stars: 0 };
+    entry.rounds += 1; entry.stars += stars;
+    localStorage.setItem(PLAYS_KEY, JSON.stringify(log));
+  } catch (e) {} // storage blocked or full: play goes on
+}
+
+/* ---------- rounds ---------- */
+// Make it rain: 2 loops (Little explorer) or 3 (Big explorer). What's happening?: roundSize questions.
+// Both: one loop first (so the words are fresh), then the quiz.
+function loopCount() { return level === "big" ? 3 : 2; }
+function makeLoop() {
+  const steps = STEPS.map(s => s.k);
+  if (level === "big") steps.splice(steps.indexOf("prec"), 0, "air");
+  return { type: "make", steps };
+}
+// Quiz steps come from a shuffled bag, so all four words come up before any repeats (and never twice in a row).
+function quizItems(n) {
+  const out = [];
+  let bag = [];
+  while (out.length < n) {
+    if (!bag.length) bag = shuffle(STEPS.map(s => s.k));
+    let i = bag.length - 1;
+    const prev = out.length ? out[out.length - 1].step : null;
+    if (bag[i] === prev && bag.length > 1) i--;
+    const step = bag.splice(i, 1)[0];
+    const cold = level === "big" && (step === "prec" || step === "coll") && Math.random() < 0.5;
+    out.push({ type: "quiz", step, cold, choices: quizChoices(step) });
+  }
+  return out;
+}
+// The right word plus one other (Little explorer) or two others (Big explorer), shuffled.
+function quizChoices(step) {
+  const others = shuffle(STEPS.map(s => s.k).filter(k => k !== step)).slice(0, level === "big" ? 2 : 1);
+  return shuffle([step, ...others]);
+}
+function makeDeck() {
+  if (mode === "make") return Array.from({ length: loopCount() }, makeLoop);
+  if (mode === "quiz") return quizItems(roundSize);
+  return [makeLoop(), ...quizItems(roundSize)];
+}
+function freshState() { return { solved: false, tries: 0, missed: [], at: 0, fill: 0, cold: false, picked: null }; }
+function answerOf(q) { return q.type === "quiz" ? q.step : null; }
+function choiceKeys(q) { return q.type === "quiz" ? q.choices : []; }
+// The step a Make it rain loop is waiting for ("air" = the warm/cold pick), or null when the loop is done.
+function currentStep(q, st) { return st.at < q.steps.length ? q.steps[st.at] : null; }
+function lineClip(k, cold) { return cold && stepOf(k).snow ? `snow-${k}` : `step-${k}`; }
+function lineText(k, cold) { const s = stepOf(k); return cold && s.snow ? s.snow : s.line; }
+function promptClip(step) { return step === "air" ? "warm-or-cold" : `tap-${stepOf(step).target}`; }
+
+/* ---------- audio ---------- */
+function stopAudio() {
+  seq++;
+  if (playing) { try { playing.pause(); } catch (e) {} playing = null; }
+  try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) {}
+}
+function clipText(name) {
+  let m;
+  if ((m = name.match(/^step-(.+)$/))) { const s = stepOf(m[1]); return s ? s.line : ""; }
+  if ((m = name.match(/^snow-(.+)$/))) { const s = stepOf(m[1]); return s && s.snow ? s.snow : ""; }
+  if ((m = name.match(/^word-(.+)$/))) { const s = stepOf(m[1]); return s ? s.word : ""; }
+  if (name.startsWith("p-")) return PRAISE[Number(name.slice(2))] || "";
+  return PHRASES[name] || DEVICE_PHRASES[name] || "";
+}
+function speakDevice(text, voiceName, done, pitch = 1.2) {
+  let fired = false;
+  const fin = () => { if (!fired) { fired = true; setTimeout(done, 300); } };
+  try {
+    if (!("speechSynthesis" in window) || !text) return fin();
+    const u = new SpeechSynthesisUtterance(text);
+    const v = voiceName && speechSynthesis.getVoices().find(x => x.name === voiceName);
+    if (v) u.voice = v;
+    u.rate = 0.85; u.pitch = pitch;
+    u.onend = fin; u.onerror = fin;
+    window.__utter = u;
+    speechSynthesis.resume();
+    speechSynthesis.speak(u);
+    setTimeout(fin, 8000);
+  } catch (e) { fin(); }
+}
+// Play one clip with the chosen voice, then call done exactly once.
+// Built-in voices without recorded clips (or a clip that fails to play) use the device voice.
+function playOne(name, done) {
+  let fired = false;
+  const d = () => { if (!fired) { fired = true; done(); } };
+  const voice = $("voice").value;
+  if (voice.startsWith("dev:")) { speakDevice(clipText(name), voice.slice(4), d); return; }
+  const pitch = voice === "boy" ? 0.95 : 1.25;
+  if (!CLIPS_RECORDED) { speakDevice(clipText(name), null, d, pitch); return; }
+  const token = seq;
+  let fell = false;
+  const fallback = () => {
+    if (fell || fired) return;
+    fell = true;
+    if (token === seq) speakDevice(clipText(name), null, d, pitch); else d();
+  };
+  const a = new Audio((voice === "boy" ? "audio-m/" : "audio/") + name + ".wav");
+  playing = a;
+  a.onended = d;
+  a.onerror = fallback;
+  const p = a.play();
+  if (p && typeof p.catch === "function") p.catch(fallback);
+}
+function playSequence(names) {
+  stopAudio();
+  const token = seq;
+  let i = 0;
+  const next = () => {
+    if (token !== seq || i >= names.length) return;
+    playOne(names[i++], next);
+  };
+  next();
+}
+// What the game says to start (or repeat) the current item.
+function promptClips(q, st) {
+  if (q.type === "quiz") return ["whats-happening"];
+  if (st.solved) return ["cycle"];
+  return [promptClip(currentStep(q, st))];
+}
+function promptText(q, st) {
+  if (q.type === "quiz") return st.solved ? `${stepOf(q.step).word}!` : PHRASES["whats-happening"];
+  if (st.solved) return st.cold ? "You made it snow! ❄️" : "You made it rain! 🌧️";
+  return PHRASES[promptClip(currentStep(q, st))];
+}
+
+/* ---------- the scene ---------- */
+// Classes for the picture. Make it rain: everything done so far, with only the newest step moving.
+// What's happening?: just the step being asked about (and what it needs, e.g. a cloud for the rain).
+function sceneClasses(q, st) {
+  const c = [];
+  const rainOrSnow = cold => (cold ? ["snow", "cold"] : ["rain"]);
+  if (q.type === "quiz") {
+    const k = q.step;
+    if (k === "evap") c.push("evap");
+    if (k === "cond") c.push("cond", "gather");
+    if (k === "prec") c.push("cond", "f3", ...rainOrSnow(q.cold));
+    if (k === "coll") c.push("cond", "f1", "flow", ...(q.cold ? ["snowy", "cold"] : []));
+    return c;
+  }
+  const done = q.steps.slice(0, st.at);
+  const last = done[done.length - 1];
+  if (last === "evap") c.push("evap");
+  if (done.includes("cond")) c.push("cond");
+  if (last === "cond" || last === "air") c.push(last === "cond" ? "gather" : "");
+  if (st.cold) c.push("cold");
+  if (done.includes("prec")) {
+    if (last === "prec") c.push("f3", ...rainOrSnow(st.cold));
+    else c.push("f1");
+    if (st.cold) c.push("snowy");
+  } else if (st.fill) c.push(`f${st.fill}`);
+  if (done.includes("coll")) c.push("flow");
+  return c.filter(Boolean);
+}
+function sceneLabel(q, st) {
+  const k = q.type === "quiz" ? q.step : [...q.steps.slice(0, st.at)].reverse().find(s => s !== "air");
+  const cold = q.type === "quiz" ? q.cold : st.cold;
+  const parts = ["The sun, the sea, a hill and the sky"];
+  if (k === "evap") parts.push("water floating up from the sea");
+  if (k === "cond") parts.push("tiny drops making a cloud");
+  if (k === "prec") parts.push(cold ? "snow falling from a grey cloud" : "rain falling from a grey cloud");
+  if (k === "coll") parts.push("water running down the hill into the sea");
+  return parts.join(", ");
+}
+// replay: restart the animations (a new step, or "Say it" in the quiz).
+function renderScene(replay) {
+  const q = deck[index], st = states[index];
+  const scene = $("scene");
+  const cls = sceneClasses(q, st);
+  if (replay) { scene.className = ""; void scene.offsetWidth; }
+  scene.className = cls.join(" ");
+  $("pic").setAttribute("aria-label", sceneLabel(q, st));
+  const make = q.type === "make";
+  const want = make && !st.solved ? currentStep(q, st) : null;
+  const target = want && want !== "air" ? stepOf(want).target : null;
+  document.querySelectorAll(".target").forEach(t => {
+    t.disabled = !make || st.solved;
+    t.tabIndex = t.disabled ? -1 : 0;
+    t.classList.toggle("glow", t.dataset.target === target);
+    t.classList.remove("hint", "wobble");
+  });
+  // The cloud is only there to tap once it has formed.
+  $("t-cloud").hidden = !(make && !st.solved && (cls.includes("cond")) && !q.steps.slice(0, st.at).includes("prec"));
+}
+function showWord(text) {
+  const w = $("word");
+  w.textContent = text;
+  w.classList.remove("show");
+  if (text) { void w.offsetWidth; w.classList.add("show"); }
+}
+// The newest big word on screen: the last step done (Make it rain) or the solved quiz step.
+function wordFor(q, st) {
+  if (q.type === "quiz") return st.solved ? stepOf(q.step).word : "";
+  if (st.solved) return "Water cycle";
+  const k = [...q.steps.slice(0, st.at)].reverse().find(s => s !== "air");
+  return k ? stepOf(k).word : "";
+}
+
+/* ---------- game flow ---------- */
+function newGame() {
+  logged = false;
+  stopAudio();
+  deck = makeDeck();
+  states = deck.map(freshState);
+  index = 0;
+  renderQuestion();
+  sayPrompt();
+}
+function sayPrompt() {
+  if (index >= deck.length) return;
+  const q = deck[index], st = states[index];
+  if (q.type === "quiz") {
+    renderScene(true);
+    playSequence(st.solved ? [lineClip(q.step, q.cold)] : promptClips(q, st));
+    return;
+  }
+  playSequence(promptClips(q, st));
+}
+function renderDots() {
+  const box = $("progress");
+  box.innerHTML = "";
+  deck.forEach((q, i) => {
+    const d = document.createElement("span");
+    d.className = "dot" + (q.type === "make" ? " loop" : "") + (states[i] && states[i].solved ? " on" : "") + (i === index ? " cur" : "");
+    box.appendChild(d);
+  });
+  box.setAttribute("aria-label", `${Math.min(index + 1, deck.length)} of ${deck.length}`);
+}
+function renderChoices(q, st) {
+  const box = $("choices");
+  box.innerHTML = "";
+  if (q.type === "make") {
+    if (st.solved || currentStep(q, st) !== "air") return;
+    AIRS.forEach(a => {
+      const b = document.createElement("button");
+      b.className = "choice";
+      b.dataset.value = a.k;
+      b.setAttribute("aria-label", a.label);
+      b.innerHTML = `<span class="emo" aria-hidden="true">${a.e}</span><span aria-hidden="true">${a.say}</span>`;
+      box.appendChild(b);
+    });
+    return;
+  }
+  q.choices.forEach(k => {
+    const s = stepOf(k);
+    const b = document.createElement("button");
+    b.className = "choice" + (st.solved && k === q.step ? " done" : "") +
+      (!st.solved && st.missed.includes(k) ? " faded" : "") + (!st.solved && st.picked === k ? " picked" : "");
+    b.dataset.value = k;
+    b.setAttribute("aria-label", s.word);
+    b.innerHTML = `<span class="emo" aria-hidden="true">${s.e}</span><span aria-hidden="true">${s.word}</span>`;
+    box.appendChild(b);
+  });
+}
+function msgFor(q, st) {
+  if (q.type === "quiz") return st.solved ? lineText(q.step, q.cold) : "Tap a word to hear it. Tap it again to pick it!";
+  if (st.solved) return PHRASES.cycle;
+  const k = [...q.steps.slice(0, st.at)].reverse().find(s => s !== "air");
+  return k ? lineText(k, st.cold) : "Let's make a cloud!";
+}
+function renderQuestion() {
+  if (index >= deck.length) { renderFinish(); return; }
+  const q = deck[index];
+  const st = states[index];
+  $("scene").classList.remove("hidden");
+  renderDots();
+  $("stars").textContent = "⭐ " + solvedCount();
+  $("prompt").textContent = promptText(q, st);
+  renderScene(false);
+  renderChoices(q, st);
+  showWord(wordFor(q, st));
+  $("msg").textContent = msgFor(q, st);
+  setNav();
+  resetHint();
+}
+function renderFinish() {
+  const n = solvedCount();
+  if (!logged) { logged = true; recordRound("cloud-makers", n); }
+  $("progress").innerHTML = "";
+  $("progress").setAttribute("aria-label", "All done");
+  $("stars").textContent = "⭐ " + n;
+  $("prompt").textContent = "All done!";
+  $("scene").className = "hidden";
+  let fin = $("finish");
+  if (!fin) {
+    fin = document.createElement("div");
+    fin.id = "finish";
+    fin.innerHTML = '<span class="emo" role="img" aria-label="Rainbow">🌈</span>' +
+      "<span>Look at the sky with a grown-up. Can you spot a cloud? ☁️</span>";
+    $("stage").appendChild(fin);
+  }
+  $("choices").innerHTML = "";
+  showWord("");
+  $("msg").textContent = n ? `You got ${n} ${n === 1 ? "star" : "stars"}! ${"⭐".repeat(n)}` : "Let's play again! 🔁";
+  clearTimeout(hintTimer);
+  setNav();
+}
+function setNav() {
+  const finished = index >= deck.length;
+  if (!finished && $("finish")) $("finish").remove();
+  $("back").disabled = index === 0;
+  $("next").textContent = finished ? "🔁" : (index === deck.length - 1 ? "🏆" : "▶");
+  $("next").setAttribute("aria-label", finished ? "Play again" : (index === deck.length - 1 ? "Finish" : "Next"));
+  $("sayBtn").disabled = finished;
+  $("hintBtn").disabled = finished;
+}
+function goNext() {
+  if (index >= deck.length) { newGame(); return; }
+  index++;
+  renderQuestion();
+  if (index < deck.length) sayPrompt();
+  else playSequence(["great"]);
+}
+function goBack() {
+  if (index === 0) return;
+  index = Math.min(index, deck.length) - 1;
+  renderQuestion();
+  sayPrompt();
+}
+function wobble(el) {
+  if (!el) return;
+  el.classList.remove("wobble");
+  void el.offsetWidth;
+  el.classList.add("wobble");
+}
+function popStars() {
+  const stars = $("stars");
+  stars.classList.remove("pop");
+  void stars.offsetWidth;
+  stars.classList.add("pop");
+}
+
+/* ---------- Make it rain ---------- */
+// Tapping the glowing thing does the next step. Tapping anything else just repeats what to tap (never "wrong").
+function tapTarget(name, btn) {
+  if (index >= deck.length) return;
+  const q = deck[index], st = states[index];
+  if (q.type !== "make" || st.solved) return;
+  const want = currentStep(q, st);
+  if (want === "air" || stepOf(want).target !== name) {
+    wobble(btn);
+    playSequence(promptClips(q, st));
+    resetHint();
+    return;
+  }
+  if (want === "prec" && st.fill < FILL_TAPS - 1) {
+    st.fill++;
+    beep(330 + st.fill * 110, 0.18, "sine");
+    renderScene(false);
+    resetHint();
+    return;
+  }
+  doStep(want);
+}
+function chooseAir(k) {
+  const q = deck[index], st = states[index];
+  if (q.type !== "make" || st.solved || currentStep(q, st) !== "air") return;
+  st.cold = k === "cold";
+  st.at++;
+  renderQuestion();
+  playSequence(promptClips(q, st));
+}
+function doStep(k) {
+  const q = deck[index], st = states[index];
+  st.at++;
+  if (k === "prec") st.fill = FILL_TAPS;
+  const done = st.at >= q.steps.length;
+  if (done) st.solved = true;
+  renderQuestion();
+  renderScene(true);
+  const clips = [lineClip(k, st.cold)];
+  if (done) {
+    clips.push("cycle");
+    popStars();
+    fanfare();
+    burst();
+  } else {
+    clips.push(...promptClips(q, st));
+    beep(660, 0.2);
+  }
+  playSequence(clips);
+}
+
+/* ---------- What's happening? ---------- */
+// First tap on a word says it (pre-readers can't read the buttons); a second tap on the same word picks it.
+function tapChoice(value, btn) {
+  if (index >= deck.length) return;
+  const q = deck[index], st = states[index];
+  if (q.type === "make") { chooseAir(value); return; }
+  if (st.solved) return;
+  if (st.picked !== value) {
+    st.picked = value;
+    document.querySelectorAll("#choices .choice").forEach(c => c.classList.toggle("picked", c === btn));
+    playSequence([`word-${value}`]);
+    resetHint();
+    return;
+  }
+  choose(value, btn);
+}
+// A wrong answer wobbles and fades (it can still be picked) and the step plays again; after two misses the
+// right one glows.
+function choose(value, btn) {
+  const st = states[index];
+  const q = deck[index];
+  st.picked = null;
+  if (value !== answerOf(q)) {
+    st.tries++;
+    if (!st.missed.includes(value)) st.missed.push(value);
+    if (btn) { btn.classList.remove("picked"); btn.classList.add("faded"); }
+    wobble(btn);
+    beep(220, 0.15, "sine");
+    $("msg").textContent = "Try again!";
+    renderScene(true);
+    playSequence(["try-again", ...promptClips(q, st)]);
+    resetHint();
+    if (st.tries >= 2) markHint();
+    return;
+  }
+  celebrate();
+}
+function celebrate() {
+  const q = deck[index], st = states[index];
+  st.solved = true;
+  clearTimeout(hintTimer);
+  renderQuestion();
+  popStars();
+  const done = $("choices").querySelector(".done");
+  if (done) { done.classList.add("grow"); done.focus(); }
+  const pi = Math.floor(Math.random() * PRAISE.length);
+  $("msg").textContent = `${PRAISE[pi]} ${lineText(q.step, q.cold)}`;
+  playSequence([`p-${pi}`, lineClip(q.step, q.cold)]);
+  fanfare();
+  burst();
+}
+
+/* ---------- help ---------- */
+function resetHint() {
+  clearTimeout(hintTimer);
+  document.querySelectorAll(".hint").forEach(t => t.classList.remove("hint"));
+  if (index < deck.length && !states[index].solved) {
+    hintTimer = setTimeout(autoHint, 10000);
+  }
+}
+function autoHint() {
+  if (index >= deck.length || states[index].solved) return;
+  if ($("setup").classList.contains("open") || document.hidden) { hintTimer = setTimeout(autoHint, 10000); return; }
+  showHint();
+}
+// Make the right thing glow: the answer (quiz), the target or the air buttons (Make it rain).
+function markHint() {
+  document.querySelectorAll(".hint").forEach(t => t.classList.remove("hint"));
+  const q = deck[index], st = states[index];
+  if (q.type === "quiz") {
+    const right = $("choices").querySelector(`.choice[data-value="${q.step}"]`);
+    if (right) right.classList.add("hint");
+    return;
+  }
+  const want = currentStep(q, st);
+  if (want === "air") $("choices").querySelectorAll(".choice").forEach(c => c.classList.add("hint"));
+  else { const t = document.querySelector(`.target[data-target="${stepOf(want).target}"]`); if (t) t.classList.add("hint"); }
+}
+function showHint() {
+  if (index >= deck.length) return;
+  const q = deck[index], st = states[index];
+  if (st.solved) {
+    $("msg").textContent = "You already got this one! 🎉";
+    return;
+  }
+  markHint();
+  $("msg").textContent = "Here's a clue! 💡";
+  if (q.type === "quiz") renderScene(true);
+  playSequence(promptClips(q, st));
+}
+
+/* ---------- sound effects and confetti ---------- */
+let ac = null;
+function audio() {
+  try {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") ac.resume();
+  } catch (e) { ac = null; }
+  return ac;
+}
+function beep(freq, dur = 0.2, type = "triangle", when = 0) {
+  const a = audio();
+  if (!a) return;
+  try {
+    const o = a.createOscillator(), g = a.createGain();
+    const t = a.currentTime + when;
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.25, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  } catch (e) {}
+}
+function fanfare() { [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.3, "triangle", i * 0.13)); }
+
+const cv = $("confetti");
+const cx = cv.getContext ? cv.getContext("2d") : null;
+let parts = [], running = false;
+function sizeCanvas() { cv.width = innerWidth; cv.height = innerHeight; }
+sizeCanvas();
+addEventListener("resize", sizeCanvas);
+function burst() {
+  if (!cx || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (let i = 0; i < 140; i++) {
+    parts.push({
+      x: innerWidth / 2 + (Math.random() - 0.5) * 120, y: innerHeight * 0.35,
+      vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 16 - 4,
+      s: Math.random() * 8 + 6, c: TILE_COLORS[i % TILE_COLORS.length],
+      r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, life: 0
+    });
+  }
+  if (!running) { running = true; requestAnimationFrame(tick); }
+}
+function tick() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  parts.forEach(p => {
+    p.vy += 0.35; p.vx *= 0.99;
+    p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life++;
+    cx.save();
+    cx.translate(p.x, p.y); cx.rotate(p.r);
+    cx.fillStyle = p.c;
+    cx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+    cx.restore();
+  });
+  parts = parts.filter(p => p.y < cv.height + 20 && p.life < 300);
+  if (parts.length) requestAnimationFrame(tick); else running = false;
+}
+
+/* ---------- voices ---------- */
+function fillVoices() {
+  const sel = $("voice");
+  if (!("speechSynthesis" in window)) return;
+  const prev = sel.value;
+  const keep = [...sel.querySelectorAll("option")].filter(o => !o.value.startsWith("dev:"));
+  sel.innerHTML = "";
+  keep.forEach(o => sel.appendChild(o));
+  speechSynthesis.getVoices()
+    .filter(v => /^en/i.test(v.lang))
+    .forEach(v => {
+      const o = document.createElement("option");
+      o.value = "dev:" + v.name;
+      o.textContent = "Device: " + v.name;
+      sel.appendChild(o);
+    });
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+}
+
+/* ---------- settings panel ---------- */
+function setSettings(open) {
+  $("setup").classList.toggle("open", open);
+  $("settingsBtn").setAttribute("aria-expanded", String(open));
+}
+
+/* ---------- wiring ---------- */
+$("choices").addEventListener("click", e => {
+  const c = e.target.closest(".choice");
+  if (c) { audio(); tapChoice(c.dataset.value, c); }
+});
+$("scene").addEventListener("click", e => {
+  const t = e.target.closest(".target");
+  if (t && !t.disabled) { audio(); tapTarget(t.dataset.target, t); }
+});
+// Up/Down move between the things to tap (Enter/Space taps, as on any button).
+function moveFocus(step) {
+  const items = [...document.querySelectorAll(".target:not([hidden]):not(:disabled), #choices button")];
+  if (!items.length) return;
+  const at = items.indexOf(document.activeElement);
+  const to = at < 0 ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length;
+  items[to].focus();
+}
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { setSettings(false); return; }
+  if (e.target.closest && e.target.closest("#setup")) return; // keys inside settings belong to the controls
+  if (e.altKey || e.ctrlKey || e.metaKey) return; // browser shortcuts (Alt+← is Back)
+  if (e.repeat && (e.key === "ArrowRight" || e.key === "ArrowLeft")) return; // a held key must not race past the finish
+  if (e.key === "ArrowRight") { audio(); goNext(); return; }
+  if (e.key === "ArrowLeft") { audio(); goBack(); return; }
+  if (e.key === "ArrowDown") { e.preventDefault(); moveFocus(1); return; }
+  if (e.key === "ArrowUp") { e.preventDefault(); moveFocus(-1); return; }
+  if (index >= deck.length) return;
+  // 1–3 tap the choice in that place (first press hears it, second picks it).
+  // A held key must not hear-then-pick on its own.
+  if (/^[1-9]$/.test(e.key) && !e.repeat) {
+    const btn = $("choices").querySelectorAll(".choice")[Number(e.key) - 1];
+    if (btn) { audio(); tapChoice(btn.dataset.value, btn); }
+  }
+});
+// Swipe left for next, right for previous
+let swipeX = null, swipeY = null;
+document.addEventListener("touchstart", e => {
+  const t = e.changedTouches[0];
+  swipeX = t.clientX; swipeY = t.clientY;
+}, { passive: true });
+document.addEventListener("touchend", e => {
+  if (swipeX === null) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - swipeX, dy = t.clientY - swipeY;
+  swipeX = null;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    audio();
+    if (dx < 0) goNext(); else goBack();
+  }
+}, { passive: true });
+$("sayBtn").addEventListener("click", () => { audio(); sayPrompt(); });
+$("hintBtn").addEventListener("click", () => { audio(); showHint(); });
+$("next").addEventListener("click", () => { audio(); goNext(); });
+$("back").addEventListener("click", () => { audio(); goBack(); });
+$("settingsBtn").addEventListener("click", () => setSettings(!$("setup").classList.contains("open")));
+document.addEventListener("click", e => {
+  if (!$("setup").classList.contains("open")) return;
+  if ($("setup").contains(e.target) || $("settingsBtn").contains(e.target)) return;
+  setSettings(false);
+});
+document.querySelectorAll(".chip[data-group]").forEach(b => {
+  b.addEventListener("click", () => {
+    const g = b.dataset.group;
+    document.querySelectorAll(`.chip[data-group="${g}"]`).forEach(c => {
+      c.setAttribute("aria-pressed", c === b ? "true" : "false");
+    });
+    if (g === "mode") mode = b.dataset.val;
+    if (g === "level") level = b.dataset.val;
+    if (g === "round") roundSize = Number(b.dataset.val);
+    audio();
+    newGame();
+  });
+});
+$("voice").addEventListener("change", () => { audio(); sayPrompt(); });
+
+// Leaving the game (🏠 or Back): stop any device speech so it doesn't talk over the hub.
+addEventListener("pagehide", stopAudio);
+fillVoices();
+[300, 1000, 2500].forEach(t => setTimeout(fillVoices, t));
+if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = fillVoices;
+newGame();
+</script>
+</body>
+</html>
