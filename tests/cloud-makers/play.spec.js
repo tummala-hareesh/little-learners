@@ -99,6 +99,12 @@ test("Make it rain: a whole loop, each big word shown and said right after the c
   await expect.poll(() => spoken(page)).toEqual([LINES.coll, "Round and round it goes. That's the water cycle!"]);
 });
 
+test("the scene's targets are real buttons for assistive tech (not hidden inside the picture)", async ({ page }) => {
+  await setDeck(page, ["make"]);
+  await expect(page.getByRole("img", { name: /The sun, the sea, a hill and the sky/ })).toBeVisible();
+  for (const name of ["Sun", "Cold wind", "Sea"]) await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+});
+
 test("Make it rain: tapping the wrong thing just repeats what to tap, never 'wrong'", async ({ page }) => {
   await setDeck(page, ["make"]);
   await tap(page, "sea");
@@ -150,7 +156,7 @@ test("What's happening?: first tap says the word, second tap picks it; the right
   await setDeck(page, [{ quiz: "cond", choices: ["evap", "cond"] }]);
   await expect(page.locator("#prompt")).toHaveText("What's happening?");
   await expect(scene(page)).toHaveClass(/cond/);
-  await expect(scene(page)).toHaveAttribute("aria-label", /tiny drops making a cloud/);
+  await expect(page.locator("#pic")).toHaveAttribute("aria-label", /tiny drops making a cloud/);
   await expect(page.locator("#choices .choice")).toHaveText(["☀️Evaporation", "☁️Condensation"]);
   await expect(page.locator(".target:not(:disabled)")).toHaveCount(0);
   await page.locator("#sayBtn").click();
@@ -197,7 +203,7 @@ test("What's happening?: a wrong pick says Try again and replays; two misses mak
 test("What's happening? in cold air: snow falls, and the line says so", async ({ page }) => {
   await setDeck(page, [{ quiz: "prec", cold: true, choices: ["prec", "evap"] }]);
   await expect(scene(page)).toHaveClass(/snow/);
-  await expect(scene(page)).toHaveAttribute("aria-label", /snow falling/);
+  await expect(page.locator("#pic")).toHaveAttribute("aria-label", /snow falling/);
   await choice(page, "prec").click();
   await choice(page, "prec").click();
   await expect(page.locator("#msg")).toContainText("Down comes the snow!");
