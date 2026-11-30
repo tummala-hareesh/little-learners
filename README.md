@@ -80,6 +80,17 @@ What animals do in winter, and which group they belong to. Two kinds of question
 Settings: Winter ways, Animal groups or both, Little or Big explorer, and 5, 8 or 10 questions per round. A wrong
 answer fades; after two misses the right one glows. On a computer, 1–5 pick an answer.
 
+### 🐸 Animal Detectives (ages 4–6)
+What makes a mammal a mammal? The child finds the clues, and the group's name comes last. Two games:
+- **Meet the groups**: pick an animal picture and tap its two glowing clues. The fur ruffles, the egg hatches, the
+  gill opens, a tadpole grows into a frog. Then: "Feathers and eggs. That's a bird!" Tap a clue to see it again.
+- **Which group?**: "A dolphin! Which group is it in?" Tap a group to hear it, tap it again to pick it. The 🔍
+  plays the animal's clue ("It swims like a fish, but its baby drinks milk.").
+
+**Little explorer** has mammals, birds and fish. **Big explorer** adds reptiles and amphibians, and lookalikes side
+by side (bat and owl, dolphin and shark, eel and snake, newt and lizard). Settings: Meet the groups, Which group? or
+both, how many groups to meet, and 4, 6 or 8 quiz questions. With reduced motion each clue is a still picture.
+
 ### In every game
 - 🔊 **Say it** repeats the question, and 💡 **Help me** highlights the right answer.
 - A hint also appears by itself after 10 seconds without progress.
@@ -132,6 +143,8 @@ apps/
   number-pals/           index.html + audio/ + audio-m/
   sign-spotters/         index.html + audio/ + audio-m/
   animal-explorers/      index.html + audio/ + audio-m/
+  cloud-makers/          index.html + audio/ + audio-m/
+  animal-detectives/     index.html + audio/ + audio-m/
 hub/                     home-screen name clips (audio/, audio-m/)
 tests/                   Playwright tests: hub/, shape-friends/, word-pictures/, site/
 tools/build-site.sh      assembles exactly what gets published

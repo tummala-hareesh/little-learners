@@ -15,10 +15,11 @@ async function settle(page) {
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
 
-/** Add fake apps (copies of the real ones) so the layout can be checked with more tiles. */
+/** Show exactly n tiles: fake apps (copies of the real ones) fill up, extra real ones are dropped. */
 async function useAppCount(page, n) {
   await page.evaluate((n) => {
     const base = APPS.slice();
+    APPS.length = Math.min(APPS.length, n);
     for (let i = APPS.length; i < n; i++) {
       const a = base[i % base.length];
       APPS.push({ ...a, id: `fake-${i}`, name: a.name });
