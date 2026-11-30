@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Animal Detectives</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fff3d6; --ink: #1d3557; --card: #ffffff;
+  --accent: #ff6b6b; --accent-dark: #c94444; --ok: #06d6a0;
+  --slot: #eef3fb; --slot-edge: #4a7fc1; --hl: #ffd23f;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  display: flex; flex-direction: column; align-items: center;
+  user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+header { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; }
+h1 { margin: 0; font-size: clamp(1.2rem, 4vw, 1.7rem); font-weight: 700; }
+.head-right { display: flex; gap: 8px; align-items: center; }
+.head-left { display: flex; gap: 10px; align-items: center; flex: 1; min-width: 0; }
+.head-left h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#stars { white-space: nowrap; }
+@media (max-width: 360px) {
+  header { padding: 8px 10px; gap: 6px; }
+  .head-left { gap: 6px; }
+  .home { width: 44px; height: 44px; font-size: 1.3rem; }
+  .head-left h1 { font-size: 1.1rem; }
+}
+.home {
+  width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: #fff; font-size: 1.5rem; text-decoration: none; box-shadow: 0 4px 0 rgba(29, 53, 87, 0.15);
+}
+.home:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+.home:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(29, 53, 87, 0.15); }
+#stars {
+  background: #fff; border-radius: 999px; padding: 6px 14px; font-size: 1.05rem; font-weight: 600;
+  box-shadow: 0 4px 0 rgba(29, 53, 87, 0.15);
+}
+#stars.pop { animation: pop 0.5s cubic-bezier(.2, 1.6, .4, 1); }
+.chip {
+  font-family: inherit; font-size: 1.05rem; font-weight: 600; min-width: 48px; min-height: 44px; padding: 6px 12px;
+  border: none; border-radius: 999px; background: var(--slot); color: var(--ink); cursor: pointer;
+}
+.chip[aria-pressed="true"] { background: var(--ink); color: #fff; }
+button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+
+main {
+  flex: 1; min-height: 0; width: 100%; max-width: 560px;
+  padding: 0 56px 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(5px, 1.2vh, 12px);
+}
+#setup {
+  position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 8;
+  width: min(94vw, 480px); display: none; flex-wrap: wrap; gap: 12px 20px; justify-content: center;
+  background: #fff; border-radius: 24px; padding: 12px 16px; box-shadow: 0 6px 0 rgba(29, 53, 87, 0.12);
+}
+#setup.open { display: flex; max-height: calc(100vh - 68px); overflow-y: auto; }
+.opt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.opt > span { font-weight: 600; }
+.voice-select {
+  font-family: inherit; font-size: 1rem; font-weight: 600; padding: 8px 12px; max-width: 240px;
+  border-radius: 999px; border: none; background: var(--slot); color: var(--ink); min-height: 44px;
+}
+#progress { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; min-height: 18px; }
+.dot { width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--slot-edge); }
+.dot.loop { border-radius: 4px; }
+.dot.on { background: var(--ok); box-shadow: none; }
+.dot.cur { outline: 3px solid var(--ink); outline-offset: 2px; }
+#prompt {
+  min-height: clamp(44px, 7vh, 64px); display: flex; align-items: center; justify-content: center; gap: 0.3em;
+  background: #fff; border-radius: 24px; padding: 6px 18px; text-align: center;
+  font-size: clamp(1.15rem, min(5vw, 4.2vh), 1.8rem); font-weight: 700;
+  box-shadow: 0 6px 0 rgba(29, 53, 87, 0.12);
+}
+
+
+/* ---------- Meet the groups: pick a picture, then tap its clues (inline SVG + CSS) ---------- */
+#stage { width: 100%; display: flex; justify-content: center; }
+.hidden { display: none !important; }
+#scene, #card {
+  position: relative; width: min(100%, 440px, 50vh); aspect-ratio: 8 / 5; border-radius: 26px; overflow: hidden;
+  box-shadow: 0 8px 0 rgba(29, 53, 87, 0.15); background: #fff;
+}
+#scene svg { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+#scene.g-mammal .s-mammal, #scene.g-bird .s-bird, #scene.g-fish .s-fish,
+#scene.g-reptile .s-reptile, #scene.g-amphibian .s-amphibian { display: block; }
+#picker { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; width: min(100%, 440px); }
+.pick {
+  position: relative; border: none; border-radius: 26px; background: #fff; cursor: pointer; padding: 6px;
+  width: clamp(88px, 26vw, 124px); height: clamp(88px, 14vh, 116px); font-family: inherit; font-weight: 700;
+  color: var(--ink); box-shadow: 0 6px 0 rgba(29, 53, 87, 0.2);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.pick .emo { font-size: clamp(2.4rem, 11vw, 3.4rem); line-height: 1.05; }
+.pick .lbl2 { font-size: 0.95rem; }
+.pick.met { background: #d9fbef; }
+.pick.met .emo { font-size: clamp(1.9rem, 8vw, 2.6rem); }
+.pick .badge { position: absolute; top: -6px; right: -4px; font-size: 1.5rem; }
+.pick.hint { outline: 5px solid var(--hl); animation: pulse 0.8s ease-in-out infinite; }
+
+/* "after" things are drawn but invisible until their clue is found; .b1 / .b2 = clue found, .p1 / .p2 = clue moving now */
+.a1, .a2, .st { opacity: 0; }
+#scene.b1 .a1, #scene.b2 .a2 { opacity: 1; }
+#scene.b1 .x1, #scene.b2 .x2 { opacity: 0; }   /* "before" things that go away */
+#scene svg * { transform-box: fill-box; transform-origin: center; }
+.lens { pointer-events: none; }
+#scene.p1 .lens { animation: lensin 0.6s cubic-bezier(.2, 1.4, .4, 1) both; }
+/* mammal */
+#scene.p1 .tuft { animation: ruffle 0.5s ease-in-out 4; }
+.tuft { transform-origin: bottom center !important; }
+.pup { transform: translateX(var(--off)); }
+#scene.b2 .pup { transform: none; }
+#scene.p2 .pup { animation: snuggle 1.6s ease-out both, drink 0.7s ease-in-out 1.6s 2; }
+#scene.p2 .heart { animation: floatup 1.4s 1.4s ease-out both; }
+/* bird */
+#scene.p1 .wing { animation: flap 0.45s ease-in-out 3; }
+#scene.p1 .float { animation: featherfall 2.6s ease-in-out both; }
+#scene.p2 .shell-t { animation: shelltop 1.2s ease-out both; }
+#scene.p2 .chick { animation: peek 1.1s 0.9s cubic-bezier(.2, 1.4, .4, 1) both; }
+/* fish */
+#scene.p1 .flapg { animation: gill 0.7s ease-in-out 4; }
+#scene.p1 .stream { animation: stream 0.9s linear 3; }
+.stream { stroke-dasharray: 9 7; }
+#scene.p2 .swimmer { animation: dart 2.6s ease-in-out both; }
+#scene.p2 .tail { animation: swish 0.3s ease-in-out 9; }
+.tail { transform-origin: right center !important; }
+/* reptile */
+.scale { fill: #7fb069; transition: none; }
+#scene.b1 .scale { fill: #ffd23f; }
+#scene.p1 .scale { animation: lightup 0.5s both; animation-delay: calc(var(--i) * 0.16s); }
+#scene.p2 .baby { animation: peek 1.1s 0.9s cubic-bezier(.2, 1.4, .4, 1) both; }
+/* amphibian: the four stages swap as the pond is tapped */
+#scene.ch0 .st0, #scene.ch1 .st1, #scene.ch2 .st2, #scene.ch3 .st3 { opacity: 1; }
+#scene.ch1 .st1, #scene.ch2 .st2, #scene.ch3 .st3 { animation: grow 0.6s cubic-bezier(.2, 1.4, .4, 1) both; }
+#scene.p1 .shine { animation: glisten 0.8s ease-in-out 3; }
+#scene.p1 .roll { animation: rolloff 2s ease-in both; }
+
+.target {
+  position: absolute; transform: translate(-50%, -50%); width: 56px; height: 56px; border-radius: 50%;
+  border: none; background: transparent; padding: 0; cursor: pointer; color: inherit;
+}
+.target[hidden] { display: none; }
+.target.done { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85); }
+.target.glow { background: rgba(255, 255, 255, 0.3); box-shadow: 0 0 0 5px var(--hl), 0 0 18px 6px rgba(255, 210, 63, 0.8); animation: glow 1.2s ease-in-out infinite; }
+.target.hint { box-shadow: 0 0 0 7px var(--accent), 0 0 18px 8px rgba(255, 107, 107, 0.7); }
+.target.wobble { animation: twobble 0.45s; }
+
+/* ---------- Which group?: the animal, and the magnifying glass that looks for its clue ---------- */
+#card { display: grid; place-items: center; background: linear-gradient(#fffdf2, #ffeec2); }
+#animal { font-size: clamp(90px, min(30vw, 19vh), 150px); line-height: 1; display: grid; place-items: center; }
+#animal svg { width: 1.25em; height: 1.25em; display: block; }
+#glass { position: absolute; right: 8%; bottom: 6%; width: 30%; pointer-events: none; opacity: 0; }
+#card.look #glass { opacity: 1; animation: sweep 2s ease-in-out both; }
+#card.solved #glass { opacity: 1; }
+
+#word {
+  min-height: 1.3em; font-size: clamp(1.3rem, min(6vw, 4.6vh), 2rem); font-weight: 700; color: #2f6fb0;
+  text-align: center; letter-spacing: 0.02em;
+}
+#word.show { animation: grow 0.6s cubic-bezier(.2, 1.4, .4, 1) both; }
+#msg { min-height: 1.4em; font-size: clamp(0.95rem, 3.4vw, 1.2rem); font-weight: 600; text-align: center; }
+#choices { display: flex; gap: clamp(8px, 2vw, 14px); flex-wrap: wrap; justify-content: center; max-width: 460px; }
+#choices:empty { display: none; }
+.choice {
+  border: none; border-radius: 26px; background: #fff; cursor: pointer; padding: 6px 10px;
+  box-shadow: 0 6px 0 rgba(29, 53, 87, 0.2); transition: transform 0.12s, opacity 0.2s;
+  color: var(--ink); font-family: inherit; font-weight: 700;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: clamp(84px, 24vw, 130px); min-height: clamp(64px, 10vh, 92px); font-size: clamp(0.85rem, 3.4vw, 1.1rem);
+}
+.choice .cue { width: clamp(34px, min(9vw, 6vh), 52px); height: clamp(34px, min(9vw, 6vh), 52px); }
+.choice:hover { transform: translateY(-3px); }
+.choice:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(29, 53, 87, 0.2); }
+.choice.picked { outline: 4px solid var(--slot-edge); }
+.choice.faded { opacity: 0.45; }
+.choice.wobble { animation: wobble 0.45s; }
+.choice.hint { animation: pulse 0.8s ease-in-out infinite; outline: 5px solid var(--hl); opacity: 1; }
+.choice.done { background: var(--ok); opacity: 1; }
+.choice.done.grow { animation: grow 0.7s cubic-bezier(.2, 1.4, .4, 1) both; }
+#finish { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-weight: 600; font-size: clamp(1rem, 3.6vw, 1.3rem); }
+#finish .emo { font-size: clamp(70px, min(26vw, 16vh), 140px); line-height: 1; }
+.buttons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.btn {
+  font-family: inherit; font-size: 1.1rem; font-weight: 600; border: none; border-radius: 999px;
+  padding: 10px 16px; min-height: 44px; background: #fff; color: var(--ink);
+  box-shadow: 0 5px 0 rgba(29, 53, 87, 0.2); cursor: pointer;
+}
+.btn:disabled { opacity: 0.4; cursor: default; }
+.arrow {
+  position: fixed; top: 50%; transform: translateY(-50%); z-index: 5;
+  width: 52px; height: 52px; border-radius: 50%; border: none;
+  display: grid; place-items: center; background: #fff; color: var(--ink); font-size: 1.5rem;
+  box-shadow: 0 5px 0 rgba(29, 53, 87, 0.2); cursor: pointer;
+}
+#back { left: 4px; }
+#next { right: 4px; }
+.arrow.primary { background: var(--accent); color: #fff; box-shadow: 0 5px 0 var(--accent-dark); }
+.arrow:disabled { opacity: 0.3; cursor: default; box-shadow: none; }
+/* Narrow phones: the scene and the answers need the full width, so the arrows move to the bottom corners. */
+@media (max-width: 399px) {
+  main { padding: 0 10px 64px; justify-content: safe center; }
+  .arrow { top: auto; bottom: 6px; transform: none; }
+  .buttons { position: fixed; bottom: 6px; left: 50%; transform: translateX(-50%); z-index: 5; flex-wrap: nowrap; }
+  .buttons .btn { min-width: 52px; min-height: 52px; padding: 6px 12px; font-size: 1.4rem; }
+  .buttons .lbl { display: none; }
+  .choice { min-width: 0; width: calc((100vw - 60px) / 3); }
+  .target { width: 48px; height: 48px; }
+}
+/* Phones on their side: the picture on the left, everything else on the right. */
+@media (max-height: 480px) and (min-width: 540px) {
+  header { padding: 4px 12px; }
+  main {
+    max-width: 860px; padding: 0 62px 6px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-auto-rows: min-content; align-content: center; justify-items: center; gap: 5px 12px;
+  }
+  main > * { grid-column: 2; }
+  #stage { grid-column: 1; grid-row: 1 / span 6; align-self: center; }
+  #scene, #card { width: min(100%, (100vh - 76px) * 1.6); }
+  #prompt { font-size: 1rem; padding: 4px 12px; line-height: 1.15; }
+  #word { min-height: 0; font-size: 1.1rem; line-height: 1.1; }
+  #word:empty { display: none; }
+  #msg { font-size: 0.85rem; line-height: 1.2; }
+  #picker { gap: 10px; }
+  .pick { width: 78px; height: 78px; }
+  .pick .emo { font-size: 2.2rem; }
+  .pick.met .emo { font-size: 1.7rem; }
+  #choices { width: 100%; gap: 6px; flex-wrap: nowrap; }
+  .choice { min-width: 0; flex: 1 1 0; padding: 4px 2px; font-size: 0.8rem; border-radius: 18px; }
+  .target { width: 48px; height: 48px; }
+  .buttons .btn { padding: 4px 12px; }
+  .buttons .lbl { display: none; }
+  #finish { font-size: 1rem; }
+  #finish .emo { font-size: 64px; }
+}
+canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+@keyframes pop { 0% { transform: scale(0.6); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes grow { from { transform: scale(0.4); } to { transform: scale(1.12); } }
+@keyframes wobble { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px) rotate(-4deg); } 75% { transform: translateX(8px) rotate(4deg); } }
+@keyframes twobble { 0%, 100% { transform: translate(-50%, -50%); } 25% { transform: translate(calc(-50% - 7px), -50%) rotate(-6deg); } 75% { transform: translate(calc(-50% + 7px), -50%) rotate(6deg); } }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@keyframes glow { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.12); } }
+@keyframes lensin { from { transform: scale(0.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes ruffle { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-22deg); } 70% { transform: rotate(22deg); } }
+@keyframes snuggle { from { transform: translateX(var(--off)); } to { transform: none; } }
+@keyframes drink { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
+@keyframes floatup { from { transform: translateY(24px) scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes flap { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-12deg) translateY(-6px); } }
+@keyframes featherfall { from { transform: translate(-125px, 78px) rotate(-60deg); opacity: 0; } 20% { opacity: 1; transform: translate(-105px, 30px) rotate(-30deg); } 45% { transform: translate(-60px, -6px) rotate(20deg); } 70% { transform: translate(-10px, 10px) rotate(-14deg); } to { transform: none; opacity: 1; } }
+@keyframes shelltop { from { transform: translate(8px, 22px) rotate(0); } 40% { transform: translate(8px, 22px) rotate(8deg); } to { transform: none; } }
+@keyframes peek { from { transform: translateY(26px) scale(0.5); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes gill { 0%, 100% { transform: scaleX(0.35); } 50% { transform: scaleX(1.2); } }
+@keyframes stream { from { stroke-dashoffset: -32; } to { stroke-dashoffset: 0; } }
+@keyframes dart { 0% { transform: none; } 20% { transform: translateX(22px); } 50% { transform: translateX(-52px); } 100% { transform: none; } }
+@keyframes swish { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(0.6); } }
+@keyframes lightup { from { fill: #7fb069; transform: scale(1); } 60% { transform: scale(1.35); } to { fill: #ffd23f; transform: scale(1); } }
+@keyframes glisten { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@keyframes rolloff { from { transform: translateY(-34px); opacity: 0; } 25% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes sweep { from { transform: translate(-190%, -110%); } 35% { transform: translate(-120%, -20%); } 70% { transform: translate(-60%, -90%); } to { transform: none; } }
+/* Reduced motion: nothing moves. Every clue's "after" picture is drawn still. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<!-- Drawings used more than once: clue pictures for the answer buttons, the magnifying glass, and animals with no safe emoji -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="cue-mammal" viewBox="0 0 48 48">
+    <path d="M4 42 Q8 14 12 30 Q16 4 21 26 Q25 2 29 26 Q34 6 37 30 Q42 16 44 42 Z" fill="#b5784a" stroke="#7a4c2a" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M14 38 q2 -8 4 -10 M24 38 q1 -9 2 -12 M33 38 q1 -6 2 -9" stroke="#7a4c2a" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <!-- a drop of milk: the sure clue for dolphins -->
+    <path d="M36 20 C41 27 45 31 45 36 A9 9 0 0 1 27 36 C27 31 31 27 36 20 Z" fill="#fff" stroke="#4a7fc1" stroke-width="2"/>
+  </symbol>
+  <symbol id="cue-bird" viewBox="0 0 48 48">
+    <path d="M8 42 C6 24 20 6 42 5 C44 24 30 38 14 36 Z" fill="#5aa9e6" stroke="#2f6fb0" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M5 45 Q20 26 36 12 M16 33 l-1 -9 M22 27 l-1 -9 M22 27 l9 1 M16 33 l10 0" stroke="#1d3557" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="cue-fish" viewBox="0 0 48 48">
+    <path d="M3 24 Q16 6 34 22 L45 11 L45 37 L34 26 Q16 42 3 24 Z" fill="#ff9f1c" stroke="#c46a00" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M17 15 q-5 9 0 18 M22 15 q-5 9 0 18" stroke="#c9302c" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <circle cx="10" cy="22" r="2" fill="#1d3557"/>
+  </symbol>
+  <symbol id="cue-reptile" viewBox="0 0 48 48">
+    <rect x="3" y="3" width="42" height="42" rx="10" fill="#57a05a"/>
+    <g fill="#8fce7f" stroke="#2f6d3a" stroke-width="2">
+      <path d="M5 8 q7 14 14 0 z M17 8 q7 14 14 0 z M29 8 q7 14 14 0 z"/>
+      <path d="M11 19 q7 14 14 0 z M23 19 q7 14 14 0 z"/>
+      <path d="M5 30 q7 14 14 0 z M17 30 q7 14 14 0 z M29 30 q7 14 14 0 z"/>
+    </g>
+  </symbol>
+  <symbol id="cue-amphibian" viewBox="0 0 48 48">
+    <path d="M24 3 C32 15 39 22 39 31 A15 15 0 0 1 9 31 C9 22 16 15 24 3 Z" fill="#4cc9f0" stroke="#2a7fc4" stroke-width="2"/>
+    <path d="M30 33 q5 5 3 9" stroke="#2f5d34" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="23" cy="31" rx="9" ry="7" fill="#3f7d45"/><circle cx="18" cy="29" r="2" fill="#fff"/><circle cx="18" cy="29" r="1" fill="#000"/>
+  </symbol>
+  <symbol id="glass-art" viewBox="0 0 100 100">
+    <path d="M64 64 L90 90" stroke="#7a4c2a" stroke-width="13" stroke-linecap="round"/>
+    <circle cx="42" cy="42" r="33" fill="rgba(255,255,255,.45)" stroke="#1d3557" stroke-width="7"/>
+  </symbol>
+  <symbol id="art-eel" viewBox="0 0 100 100">
+    <path d="M18 34 C40 18 52 44 40 56 C28 70 46 88 64 76 C76 68 80 58 92 62" fill="none" stroke="#4d6b57" stroke-width="15" stroke-linecap="round"/>
+    <path d="M34 22 C56 18 64 44 50 58 C42 68 52 78 62 70 C74 60 82 48 95 55" fill="none" stroke="#86a98f" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="18" cy="35" rx="13" ry="9.5" fill="#4d6b57"/>
+    <circle cx="13" cy="32" r="3.2" fill="#fff"/><circle cx="12.5" cy="32" r="1.6" fill="#000"/>
+    <path d="M6 39 q6 3 11 1" stroke="#22382b" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M27 31 q-3 5 0 9" stroke="#c9302c" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <path d="M30 40 q8 4 9 11 q-8 -1 -11 -8 z" fill="#86a98f"/>
+  </symbol>
+  <symbol id="art-toad" viewBox="0 0 100 100">
+    <ellipse cx="22" cy="78" rx="16" ry="9" fill="#7d6238"/><ellipse cx="78" cy="78" rx="16" ry="9" fill="#7d6238"/>
+    <ellipse cx="50" cy="62" rx="38" ry="26" fill="#9a7b4a"/><ellipse cx="50" cy="73" rx="26" ry="13" fill="#d9c296"/>
+    <circle cx="30" cy="36" r="13" fill="#9a7b4a"/><circle cx="70" cy="36" r="13" fill="#9a7b4a"/>
+    <circle cx="30" cy="35" r="8" fill="#f6c945"/><circle cx="70" cy="35" r="8" fill="#f6c945"/>
+    <ellipse cx="30" cy="35" rx="5" ry="2.6" fill="#000"/><ellipse cx="70" cy="35" rx="5" ry="2.6" fill="#000"/>
+    <path d="M30 58 Q50 68 70 58" stroke="#4b3a1e" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <g fill="#6f5730"><circle cx="20" cy="58" r="3"/><circle cx="26" cy="68" r="2.5"/><circle cx="80" cy="58" r="3"/><circle cx="74" cy="68" r="2.5"/><circle cx="50" cy="42" r="3"/><circle cx="42" cy="47" r="2.3"/><circle cx="59" cy="47" r="2.3"/></g>
+    <path d="M30 84 l-6 6 M36 84 l0 7 M64 84 l0 7 M70 84 l6 6" stroke="#7d6238" stroke-width="5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="art-newt" viewBox="0 0 100 100">
+    <path d="M36 50 C58 44 70 56 94 34" fill="none" stroke="#5b6b3a" stroke-width="9" stroke-linecap="round"/>
+    <path d="M38 40 l5 -8 5 8 5 -8 5 9 5 -7 5 9 5 -8 4 5" fill="#8a9c55" stroke="#5b6b3a" stroke-width="2" stroke-linejoin="round"/>
+    <ellipse cx="44" cy="50" rx="24" ry="11" fill="#5b6b3a"/><path d="M24 55 Q44 66 66 54 Q46 59 24 55 Z" fill="#ff9f1c"/>
+    <ellipse cx="18" cy="47" rx="14" ry="10" fill="#5b6b3a"/>
+    <circle cx="13" cy="43" r="3.2" fill="#fff"/><circle cx="12.5" cy="43" r="1.7" fill="#000"/>
+    <path d="M6 51 q7 4 13 1" stroke="#2e3719" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M30 58 l-6 13 M36 60 l2 13 M56 58 l-2 14 M62 56 l8 13" stroke="#5b6b3a" stroke-width="5" stroke-linecap="round"/>
+    <g fill="#2e3719"><circle cx="36" cy="48" r="2.2"/><circle cx="46" cy="50" r="2.2"/><circle cx="56" cy="48" r="2.2"/></g>
+  </symbol>
+  <symbol id="art-salamander" viewBox="0 0 100 100">
+    <path d="M28 40 C50 34 60 64 78 60 C90 58 92 46 86 38" fill="none" stroke="#23232b" stroke-width="11" stroke-linecap="round"/>
+    <path d="M26 40 C42 36 52 50 62 58" fill="none" stroke="#23232b" stroke-width="20" stroke-linecap="round"/>
+    <ellipse cx="20" cy="38" rx="15" ry="12" fill="#23232b"/>
+    <path d="M34 48 l-9 14 M42 34 l7 -13 M54 62 l-8 14 M64 50 l9 -12" stroke="#23232b" stroke-width="6" stroke-linecap="round"/>
+    <g fill="#ffd23f"><ellipse cx="34" cy="38" rx="5" ry="3.4"/><ellipse cx="46" cy="50" rx="5" ry="4"/><ellipse cx="58" cy="54" rx="4" ry="3"/><circle cx="72" cy="60" r="3"/><circle cx="86" cy="50" r="2.6"/><ellipse cx="22" cy="46" rx="4" ry="2.4"/></g>
+    <circle cx="13" cy="33" r="3.4" fill="#fff"/><circle cx="12.4" cy="33" r="1.8" fill="#000"/>
+    <path d="M7 42 q6 4 11 2" stroke="#ffd23f" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  </symbol>
+</svg>
+<header>
+  <div class="head-left">
+    <a class="home" href="../../index.html" aria-label="Home">🏠</a>
+    <h1>Animal Detectives</h1>
+  </div>
+  <div class="head-right">
+    <div id="stars" aria-label="Stars">⭐ 0</div>
+    <button class="chip" id="settingsBtn" aria-expanded="false" aria-label="Settings">⚙️</button>
+  </div>
+</header>
+
+<div id="setup" aria-label="Settings">
+  <div class="opt">
+    <span>Game</span>
+    <button class="chip" data-group="mode" data-val="meet" aria-pressed="false">Meet the groups</button>
+    <button class="chip" data-group="mode" data-val="quiz" aria-pressed="false">Which group?</button>
+    <button class="chip" data-group="mode" data-val="both" aria-pressed="true">Both</button>
+  </div>
+  <div class="opt">
+    <span>Level</span>
+    <button class="chip" data-group="level" data-val="little" aria-pressed="true">Little explorer</button>
+    <button class="chip" data-group="level" data-val="big" aria-pressed="false">Big explorer</button>
+  </div>
+  <div class="opt">
+    <span>Groups to meet</span>
+    <button class="chip" data-group="meets" data-val="1" aria-pressed="false">1</button>
+    <button class="chip" data-group="meets" data-val="2" aria-pressed="false">2</button>
+    <button class="chip" data-group="meets" data-val="5" aria-pressed="true">All</button>
+  </div>
+  <div class="opt">
+    <span>Quiz questions</span>
+    <button class="chip" data-group="round" data-val="4" aria-pressed="true">4</button>
+    <button class="chip" data-group="round" data-val="6" aria-pressed="false">6</button>
+    <button class="chip" data-group="round" data-val="8" aria-pressed="false">8</button>
+  </div>
+  <div class="opt">
+    <span>Voice</span>
+    <select id="voice" class="voice-select" aria-label="Voice">
+      <option value="girl">Girl voice (built in)</option>
+      <option value="boy">Boy voice (built in)</option>
+    </select>
+  </div>
+</div>
+
+<main>
+  <div id="progress" aria-label="Round progress"></div>
+  <div id="prompt" aria-live="polite"></div>
+  <div id="stage">
+    <div id="picker" class="hidden" role="group" aria-label="Animals to look at"></div>
+    <div id="scene" class="hidden">
+      <!-- The pictures are images; the targets are their siblings, so screen readers still reach them as buttons. -->
+      <!-- MAMMAL: a dog and her puppies -->
+      <svg class="pic s-mammal" viewBox="0 0 400 250" role="img" focusable="false">
+        <rect width="400" height="250" fill="#d7f0ff"/><path d="M0 170 Q200 140 400 170 L400 250 L0 250 Z" fill="#8fd694"/>
+        <path d="M286 150 q44 -10 46 -46" stroke="#a5693c" stroke-width="16" fill="none" stroke-linecap="round"/>
+        <ellipse cx="200" cy="160" rx="104" ry="52" fill="#b5784a"/><ellipse cx="216" cy="186" rx="76" ry="24" fill="#f0d3b0"/>
+        <g class="tufts" stroke="#8a5530" stroke-width="5" stroke-linecap="round">
+          <path class="tuft" d="M150 122 l-4 -13"/><path class="tuft" d="M166 116 l-2 -14"/><path class="tuft" d="M182 113 l0 -14"/><path class="tuft" d="M198 112 l1 -14"/><path class="tuft" d="M214 113 l3 -14"/><path class="tuft" d="M230 115 l4 -13"/>
+        </g>
+        <path d="M120 190 q-36 12 -62 10" stroke="#a5693c" stroke-width="20" stroke-linecap="round" fill="none"/>
+        <circle cx="96" cy="122" r="44" fill="#b5784a"/>
+        <path d="M120 88 q34 4 26 52 q-24 6 -30 -22 z" fill="#8a5530"/><path d="M66 90 q-22 8 -20 40 q18 2 24 -20 z" fill="#8a5530"/>
+        <ellipse cx="82" cy="142" rx="27" ry="19" fill="#f0d3b0"/><ellipse cx="74" cy="133" rx="9" ry="6.5" fill="#33221a"/>
+        <path d="M74 140 q4 10 16 8" stroke="#33221a" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <circle cx="80" cy="112" r="5.5" fill="#33221a"/><circle cx="109" cy="114" r="5.5" fill="#33221a"/><circle cx="82" cy="110" r="1.8" fill="#fff"/><circle cx="111" cy="112" r="1.8" fill="#fff"/>
+        <g class="a1 lens">
+          <path d="M258 78 l26 26" stroke="#7a4c2a" stroke-width="11" stroke-linecap="round"/>
+          <circle cx="232" cy="52" r="38" fill="#c98b5b" stroke="#1d3557" stroke-width="6"/>
+          <path d="M208 76 q-4 -20 4 -30 M220 82 q-4 -26 4 -40 M234 84 q-2 -30 6 -44 M247 78 q-1 -22 7 -32 M214 48 q0 -14 6 -20 M240 36 q2 -10 8 -13" stroke="#7a4c2a" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+        </g>
+        <!-- puppies: before, a step away; after, snuggled in and drinking -->
+        <g class="pup" style="--off: 46px">
+          <ellipse cx="216" cy="212" rx="30" ry="18" fill="#d9a066"/><path d="M244 208 q16 -4 14 -16" stroke="#d9a066" stroke-width="7" fill="none" stroke-linecap="round"/>
+          <circle cx="188" cy="202" r="17" fill="#d9a066"/><path d="M196 190 q12 4 8 20 q-9 0 -11 -9 z" fill="#8a5530"/>
+          <ellipse cx="177" cy="206" rx="7" ry="5.5" fill="#f0d3b0"/><circle cx="173" cy="203" r="3" fill="#33221a"/>
+          <path class="a2" d="M180 198 q4 4 8 0" stroke="#33221a" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle class="x2" cx="184" cy="198" r="2.8" fill="#33221a"/>
+        </g>
+        <g class="pup" style="--off: 62px">
+          <ellipse cx="288" cy="214" rx="28" ry="17" fill="#f4e3cd"/><path d="M314 210 q14 -4 12 -15" stroke="#f4e3cd" stroke-width="7" fill="none" stroke-linecap="round"/>
+          <circle cx="262" cy="204" r="16" fill="#f4e3cd"/><path d="M270 192 q11 4 8 19 q-9 0 -11 -9 z" fill="#b5784a"/>
+          <circle cx="247" cy="204" r="3" fill="#33221a"/>
+          <path class="a2" d="M254 200 q4 4 8 0" stroke="#33221a" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle class="x2" cx="258" cy="200" r="2.8" fill="#33221a"/>
+        </g>
+        <g class="a2"><path class="heart" d="M322 150 c-14 -18 -34 4 0 26 c34 -22 14 -44 0 -26 z" fill="#ff6b6b"/></g>
+      </svg>
+      <!-- BIRD: a hen and her egg -->
+      <svg class="pic s-bird" viewBox="0 0 400 250" role="img" focusable="false">
+        <rect width="400" height="250" fill="#e2f3ff"/><path d="M0 188 Q200 168 400 188 L400 250 L0 250 Z" fill="#a8dc8c"/>
+        <path d="M152 200 l0 24 m-10 2 l10 -4 l10 4 M184 200 l0 24 m-10 2 l10 -4 l10 4" stroke="#f08a24" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M238 92 q34 -24 34 24 q0 70 -82 92 q-76 10 -94 -60 q-8 -50 30 -56 q28 -2 44 26 q34 16 68 -26 z" fill="#fff6e5" stroke="#d9c7a3" stroke-width="3"/>
+        <circle cx="114" cy="76" r="34" fill="#fff6e5"/><path d="M84 92 Q96 150 130 130 L146 92 Z" fill="#fff6e5"/>
+        <path d="M96 50 q-4 -20 8 -18 q2 -16 13 -6 q10 -10 13 8 q12 0 6 18 z" fill="#e63946"/>
+        <path d="M82 76 l-24 8 l24 10 z" fill="#f6a821"/><path d="M84 96 q-8 18 4 20 q8 -4 4 -20 z" fill="#e63946"/>
+        <circle cx="100" cy="70" r="5.5" fill="#1d1d1d"/><circle cx="102" cy="68" r="1.8" fill="#fff"/>
+        <g class="wing"><path d="M142 126 q62 -22 92 8 q-14 44 -62 42 q-32 -8 -30 -50 z" fill="#f2d9a8" stroke="#c9a66b" stroke-width="3"/>
+          <path d="M162 150 q18 14 34 2 M178 160 q18 10 30 -4 M166 138 q18 10 38 -2" stroke="#c9a66b" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+        <g transform="translate(22 -8)"><g class="a1 float">
+          <path d="M270 74 C276 46 306 22 338 24 C342 54 318 78 286 80 Z" fill="#f2d9a8" stroke="#c9a66b" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M260 92 Q290 60 326 36 M286 68 l-2 -14 M298 58 l-2 -14 M286 68 l15 2 M298 58 l16 1" stroke="#8a6a34" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </g></g>
+        <!-- nest and egg: before, a whole egg; after, a chick in the open shell -->
+        <g class="x2"><ellipse cx="316" cy="190" rx="24" ry="31" fill="#fff" stroke="#d9c7a3" stroke-width="3"/></g>
+        <g class="a2">
+          <g class="chick"><circle cx="316" cy="172" r="25" fill="#ffd93d"/><circle cx="308" cy="166" r="3.6" fill="#222"/><circle cx="326" cy="166" r="3.6" fill="#222"/><path d="M312 174 l10 0 l-5 8 z" fill="#f08a24"/><path d="M314 148 q-4 -8 -8 -8 M317 147 q2 -8 7 -8" stroke="#ffd93d" stroke-width="4" stroke-linecap="round" fill="none"/></g>
+          <path d="M290 186 l9 8 l8 -9 l9 9 l9 -9 l8 9 l8 -8 q2 36 -25 37 q-28 -1 -26 -37 z" fill="#fff" stroke="#d9c7a3" stroke-width="3" stroke-linejoin="round"/>
+          <path class="shell-t" d="M352 170 l7 -7 l9 8 l9 -8 l8 6 q-4 -26 -18 -26 q-14 2 -15 27 z" fill="#fff" stroke="#d9c7a3" stroke-width="3" stroke-linejoin="round"/>
+        </g>
+        <path d="M262 212 q54 34 108 0 q-4 32 -30 34 l-48 0 q-26 -2 -30 -34 z" fill="#b98b4e"/><path d="M270 222 l30 14 M290 222 l36 16 M320 224 l30 8 M352 220 l-36 20 M330 220 l-38 20" stroke="#8a6230" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <!-- FISH: an orange fish -->
+      <svg class="pic s-fish" viewBox="0 0 400 250" role="img" focusable="false">
+        <rect width="400" height="250" fill="#8fd8f5"/><path d="M0 214 Q100 200 200 214 T400 212 L400 250 L0 250 Z" fill="#f2dfa9"/>
+        <path d="M40 220 q-10 -24 2 -44 q10 -18 0 -38 M62 222 q10 -20 0 -40 M366 220 q-12 -30 0 -56 q10 -20 0 -40" stroke="#3aa76d" stroke-width="8" fill="none" stroke-linecap="round"/>
+        <g fill="none" stroke="#fff" stroke-width="3"><circle cx="40" cy="60" r="8"/><circle cx="56" cy="36" r="5"/></g>
+        <g class="swimmer">
+          <g class="tail"><path d="M282 124 Q330 70 344 84 Q330 124 346 168 Q326 178 282 130 Z" fill="#ff7b00"/><path d="M300 122 l30 -22 M302 127 l28 2 M300 132 l30 22" stroke="#c45a00" stroke-width="3" stroke-linecap="round"/></g>
+          <path d="M170 72 Q212 26 250 82 Z" fill="#ff7b00"/><path d="M180 178 Q206 214 232 174 Z" fill="#ff7b00"/>
+          <path d="M72 128 Q120 56 206 66 Q268 76 294 126 Q264 180 204 184 Q116 190 72 128 Z" fill="#ff9f1c"/>
+          <path d="M196 70 q20 56 0 112 q14 1 26 -3 q20 -54 -2 -106 z" fill="#fff" opacity=".75"/>
+          <circle cx="112" cy="112" r="12" fill="#fff"/><circle cx="109" cy="112" r="6.5" fill="#111"/>
+          <path d="M78 136 q10 10 22 6" stroke="#8a3d00" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M154 92 q-22 34 0 70" stroke="#8a3d00" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <g class="a1"><path class="flapg" d="M156 90 q-26 36 0 74 q24 -38 0 -74 z" fill="#c9302c"/>
+            <path d="M152 104 l8 0 M149 116 l14 0 M148 128 l16 0 M149 140 l14 0 M152 152 l8 0" stroke="#ff8f8a" stroke-width="3" stroke-linecap="round"/></g>
+          <g class="fin"><path d="M196 130 q34 -10 44 18 q-26 16 -46 0 z" fill="#ff7b00" stroke="#c45a00" stroke-width="3"/></g>
+        </g>
+        <g class="a1" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round">
+          <path class="stream" d="M14 134 Q50 132 72 138"/><path class="stream" d="M14 150 Q50 150 78 148"/>
+          <path class="stream" d="M166 156 Q196 196 244 206"/><path class="stream" d="M162 166 Q184 206 224 218"/>
+        </g>
+        <g class="a2" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"><path d="M352 96 q18 -8 36 0"/><path d="M356 126 q16 -8 34 0"/><path d="M352 156 q18 -8 36 0"/></g>
+      </svg>
+      <!-- REPTILE: a lizard, with a nest in the warm sand -->
+      <svg class="pic s-reptile" viewBox="0 0 400 250" role="img" focusable="false">
+        <rect width="400" height="250" fill="#ffeccb"/><circle cx="352" cy="42" r="26" fill="#ffd23f"/>
+        <path d="M0 150 Q120 124 240 146 T400 140 L400 250 L0 250 Z" fill="#f0c987"/>
+        <path d="M232 128 Q300 120 318 84 Q330 56 300 50" stroke="#57a05a" stroke-width="18" fill="none" stroke-linecap="round"/>
+        <path d="M126 142 l-26 34 m0 0 l-14 -2 m14 2 l-6 12 m6 -12 l10 10 M206 146 l24 32 m0 0 l14 -4 m-14 4 l8 12 m-8 -12 l-10 10" stroke="#57a05a" stroke-width="11" fill="none" stroke-linecap="round"/>
+        <ellipse cx="170" cy="126" rx="84" ry="32" fill="#57a05a"/>
+        <path d="M108 106 Q60 76 30 104 Q20 122 46 134 Q78 144 112 140 Z" fill="#57a05a"/>
+        <circle cx="58" cy="104" r="8" fill="#fff"/><circle cx="56" cy="104" r="4.5" fill="#111"/>
+        <path d="M30 120 q20 10 42 4" stroke="#2f6d3a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M104 146 Q170 164 236 142 Q170 152 104 146 Z" fill="#d9e8a0"/>
+        <g stroke="#2f6d3a" stroke-width="2.5" stroke-linejoin="round">
+          <path class="scale" style="--i:0" d="M110 108 l13 -10 13 10 -13 12 z"/><path class="scale" style="--i:1" d="M136 106 l13 -10 13 10 -13 12 z"/><path class="scale" style="--i:2" d="M162 105 l13 -10 13 10 -13 12 z"/><path class="scale" style="--i:3" d="M188 107 l13 -10 13 10 -13 12 z"/><path class="scale" style="--i:4" d="M214 112 l11 -8 11 8 -11 10 z"/>
+          <path class="scale" style="--i:5" d="M123 126 l13 -10 13 10 -13 12 z"/><path class="scale" style="--i:6" d="M149 126 l13 -10 13 10 -13 12 z"/><path class="scale" style="--i:7" d="M175 126 l13 -10 13 10 -13 12 z"/><path class="scale" style="--i:8" d="M201 126 l13 -10 13 10 -13 12 z"/>
+        </g>
+        <g class="a1 lens">
+          <path d="M248 66 l22 20" stroke="#7a4c2a" stroke-width="11" stroke-linecap="round"/>
+          <circle cx="224" cy="46" r="36" fill="#ffd23f" stroke="#1d3557" stroke-width="6"/>
+          <path d="M198 34 l14 -11 14 11 -14 12 z M226 34 l14 -11 14 11 -14 12 z M212 48 l14 -11 14 11 -14 12 z M198 60 l14 -11 14 11 -14 12 z M226 60 l14 -11 14 11 -14 12 z" fill="#f2b705" stroke="#2f6d3a" stroke-width="2.5" stroke-linejoin="round"/>
+        </g>
+        <!-- nest: before, whole eggs in the sand; after, a baby lizard -->
+        <ellipse cx="310" cy="212" rx="70" ry="24" fill="#d9a85c"/>
+        <ellipse cx="274" cy="202" rx="17" ry="20" fill="#fffaf0" stroke="#cdb78d" stroke-width="2.5"/>
+        <g class="x2"><ellipse cx="316" cy="198" rx="19" ry="23" fill="#fffaf0" stroke="#cdb78d" stroke-width="2.5"/></g>
+        <g class="a2">
+          <g class="baby"><path d="M304 204 q-6 -40 16 -42 q26 2 18 42 z" fill="#7bc47f"/><circle cx="314" cy="174" r="4" fill="#fff"/><circle cx="313" cy="174" r="2.2" fill="#111"/><circle cx="328" cy="174" r="4" fill="#fff"/><circle cx="327" cy="174" r="2.2" fill="#111"/><path d="M312 184 q8 6 16 0" stroke="#2f6d3a" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>
+          <path d="M296 200 l8 7 l7 -8 l8 8 l8 -8 l7 8 l7 -7 q0 24 -22 25 q-23 -1 -23 -25 z" fill="#fffaf0" stroke="#cdb78d" stroke-width="2.5" stroke-linejoin="round"/>
+        </g>
+        <path d="M240 218 Q310 206 380 218 Q372 244 310 244 Q248 244 240 218 Z" fill="#e8bb72"/>
+      </svg>
+      <!-- AMPHIBIAN: a frog by a pond, and how it grows -->
+      <svg class="pic s-amphibian" viewBox="0 0 400 250" role="img" focusable="false">
+        <rect width="400" height="250" fill="#dff5e6"/><path d="M0 120 Q120 96 400 118 L400 250 L0 250 Z" fill="#9fd8a0"/>
+        <ellipse cx="286" cy="184" rx="112" ry="60" fill="#4cb7e8"/><ellipse cx="286" cy="178" rx="98" ry="48" fill="#7fd1f5"/>
+        <path d="M384 120 l0 -60 M372 124 l-4 -48" stroke="#4d8b4f" stroke-width="5" stroke-linecap="round"/><ellipse cx="384" cy="58" rx="6" ry="18" fill="#8a5530"/><ellipse cx="367" cy="72" rx="5" ry="15" fill="#8a5530"/>
+        <!-- the frog -->
+        <ellipse cx="92" cy="206" rx="78" ry="16" fill="#7fb98a"/>
+        <path d="M42 196 q-34 -6 -22 -40 q14 -26 42 -8 z M142 196 q34 -6 22 -40 q-14 -26 -42 -8 z" fill="#3f9b4b"/>
+        <ellipse cx="92" cy="152" rx="58" ry="52" fill="#55b85f"/><ellipse cx="92" cy="172" rx="36" ry="30" fill="#e3f2bd"/>
+        <circle cx="64" cy="98" r="20" fill="#55b85f"/><circle cx="120" cy="98" r="20" fill="#55b85f"/>
+        <circle cx="64" cy="96" r="12" fill="#fff"/><circle cx="120" cy="96" r="12" fill="#fff"/><circle cx="66" cy="97" r="6.5" fill="#111"/><circle cx="118" cy="97" r="6.5" fill="#111"/>
+        <path d="M60 132 Q92 154 124 132" stroke="#245c2c" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M62 186 l-10 20 m-10 2 l10 -4 l8 6 M122 186 l10 20 m10 2 l-10 -4 l-8 6" stroke="#3f9b4b" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <g class="a1">
+          <g class="shine" stroke="#ffffff" stroke-width="5" fill="none" stroke-linecap="round"><path d="M44 130 q-6 16 -2 30"/><path d="M140 130 q6 14 3 28"/><path d="M84 116 q8 -4 16 0"/></g>
+          <g class="roll" fill="#4cc9f0" stroke="#2a7fc4" stroke-width="1.5"><path d="M34 152 q9 12 0 19 q-9 -7 0 -19 z"/><path d="M152 148 q9 12 0 19 q-9 -7 0 -19 z"/><path d="M138 182 q8 11 0 17 q-8 -6 0 -17 z"/></g>
+        </g>
+        <g class="a1 lens">
+          <path d="M196 72 l22 20" stroke="#7a4c2a" stroke-width="11" stroke-linecap="round"/>
+          <circle cx="172" cy="50" r="36" fill="#6fcf79" stroke="#1d3557" stroke-width="6"/>
+          <path d="M152 34 q10 -10 24 -8" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <path d="M160 48 q11 14 0 23 q-11 -9 0 -23 z M186 40 q10 13 0 21 q-10 -8 0 -21 z" fill="#4cc9f0" stroke="#2a7fc4" stroke-width="2"/>
+        </g>
+        <!-- in the pond: eggs, tadpole, tadpole with legs, little frog -->
+        <g class="st st0"><g fill="#ffffff" fill-opacity=".75" stroke="#2a7fc4" stroke-width="2"><circle cx="262" cy="174" r="17"/><circle cx="292" cy="168" r="17"/><circle cx="278" cy="196" r="17"/><circle cx="310" cy="192" r="17"/></g><g fill="#223"><circle cx="262" cy="174" r="6"/><circle cx="292" cy="168" r="6"/><circle cx="278" cy="196" r="6"/><circle cx="310" cy="192" r="6"/></g></g>
+        <g class="st st1"><path d="M282 182 q26 -22 44 2 q14 14 30 -6" stroke="#33473a" stroke-width="11" fill="none" stroke-linecap="round"/><ellipse cx="264" cy="182" rx="32" ry="23" fill="#33473a"/><circle cx="246" cy="176" r="5.5" fill="#fff"/><circle cx="245" cy="176" r="2.8" fill="#000"/><path d="M238 190 q6 5 12 2" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>
+        <g class="st st2"><path d="M286 182 q24 -16 38 2 q12 10 22 -4" stroke="#3f7d45" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M284 194 q16 4 8 18 q-4 6 8 8 M290 170 q18 -4 12 -18 q-2 -6 8 -8" stroke="#3f7d45" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M248 200 l-8 12 M244 164 l-8 -10" stroke="#3f7d45" stroke-width="6" stroke-linecap="round"/><ellipse cx="262" cy="182" rx="32" ry="22" fill="#3f7d45"/><circle cx="244" cy="175" r="5.5" fill="#fff"/><circle cx="243" cy="175" r="2.8" fill="#000"/><path d="M236 190 q6 5 12 2" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>
+        <g class="st st3"><ellipse cx="284" cy="206" rx="56" ry="13" fill="#3aa76d"/><path d="M252 202 q-20 -4 -12 -24 q10 -14 24 -4 z M316 202 q20 -4 12 -24 q-10 -14 -24 -4 z" fill="#3f9b4b"/><ellipse cx="284" cy="180" rx="33" ry="27" fill="#55b85f"/><circle cx="268" cy="152" r="11" fill="#55b85f"/><circle cx="300" cy="152" r="11" fill="#55b85f"/><circle cx="268" cy="151" r="6.5" fill="#fff"/><circle cx="300" cy="151" r="6.5" fill="#fff"/><circle cx="269" cy="152" r="3.4" fill="#111"/><circle cx="299" cy="152" r="3.4" fill="#111"/><path d="M266 172 Q284 184 302 172" stroke="#245c2c" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+      </svg>
+    </div>
+    <div id="card" class="hidden">
+      <div id="animal" role="img"></div>
+      <svg id="glass" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="#glass-art"/><svg x="18" y="18" width="48" height="48"><use id="glassCue" href=""/></svg></svg>
+    </div>
+  </div>
+  <div id="word" aria-hidden="true"></div>
+  <div id="msg" aria-live="polite"></div>
+  <div id="choices" aria-label="Choices"></div>
+  <div class="buttons">
+    <button class="btn" id="sayBtn" aria-label="Say it">🔊<span class="lbl"> Say it</span></button>
+    <button class="btn" id="hintBtn" aria-label="Look for a clue">🔍<span class="lbl"> Clue</span></button>
+  </div>
+</main>
+
+<button class="arrow" id="back" aria-label="Previous">◀</button>
+<button class="arrow primary" id="next" aria-label="Next">▶</button>
+<canvas id="confetti"></canvas>
+
+<script>
+/* ---------- content ---------- */
+// The five groups. Each has two clue beats the child makes happen (tap target, then the line); the group's name
+// comes last (`is`). pic: what the picture shows (for screen readers); at: where the target is, % of the scene.
+// big: Big explorer only. A grown-up checks every line before release. Kept true on purpose: never "birds fly"
+// (penguins), "mammals aren't hatched" (platypus), "fish have scales" (some don't), "all reptiles lay eggs".
+// Clips: beat-<beat k> says `line`, tap-<target> says `tap`, is-<group> says `is`, grp-<group> says the group.
+const GROUPS = [
+  { k: "mammal", name: "Mammal", e: "🐶", pic: "A dog with two puppies", is: "Hair and milk. That's a mammal!", beats: [
+    { k: "hair", target: "fur", tap: "Tap the fur!", at: [49, 45], seen: "fur under the magnifying glass",
+      line: "Mammals have hair or fur, even if it's only a little." },
+    { k: "milk", target: "puppies", tap: "Tap the puppies!", at: [66, 83], seen: "puppies drinking milk",
+      line: "Baby mammals drink their mother's milk." } ] },
+  { k: "bird", name: "Bird", e: "🐔", pic: "A hen with an egg in a nest", is: "Feathers and eggs. That's a bird!", beats: [
+    { k: "feathers", target: "wing", tap: "Tap the wing!", at: [47, 60], seen: "a feather floating down",
+      line: "Only birds have feathers." },
+    { k: "eggs", target: "egg", tap: "Tap the egg!", at: [79, 76], seen: "a chick hatched from its egg",
+      line: "Baby birds hatch from eggs." } ] },
+  { k: "fish", name: "Fish", e: "🐠", pic: "An orange fish in the water", is: "Gills and fins. That's a fish!", beats: [
+    { k: "gills", target: "gill", tap: "Tap the gill!", at: [36, 51], seen: "water going through its gill",
+      line: "Fish breathe in the water with gills." },
+    { k: "fins", target: "fin", tap: "Tap the fin!", at: [57, 58], seen: "its fins swishing",
+      line: "Fish swim with fins." } ] },
+  { k: "reptile", name: "Reptile", e: "🦎", big: true, pic: "A lizard by a nest in warm sand", is: "Dry scales. That's a reptile!", beats: [
+    { k: "scales", target: "back", tap: "Tap the lizard's back!", at: [43, 48], seen: "dry scales lighting up",
+      line: "Reptiles have dry, scaly skin." },
+    { k: "nest", target: "nest", tap: "Tap the nest!", at: [78, 80], seen: "a baby lizard hatched from its egg",
+      line: "Most reptiles hatch from eggs on land." } ] },
+  { k: "amphibian", name: "Amphibian", e: "🐸", big: true, pic: "A frog by a pond", is: "Damp skin and a big change. That's an amphibian!", beats: [
+    { k: "skin", target: "skin", tap: "Tap the frog's skin!", at: [23, 63], seen: "smooth, damp skin with drops rolling off",
+      line: "Amphibians have smooth, damp skin." },
+    { k: "change", target: "pond", tap: "Tap the pond!", at: [71, 73], steps: 3, seen: "a little frog, all grown from a tadpole",
+      line: "Most start life in water and change as they grow." } ] },
+];
+// What the pond shows after each tap (the beat with steps: 3). The first two have clips (change-1, change-2).
+const CHANGES = ["eggs in the pond", "a tadpole", "a tadpole with legs", "a little frog"];
+// k = clip key (a-<k> says "A bat", clue-<k> says `clue`), e = emoji (Unicode ≤ 13) or art = a drawn symbol (art-<k>),
+// group = a GROUPS key, like = its lookalike from another group (Big explorer asks the two one after the other).
+const ANIMALS = [
+  { k: "dog", say: "dog", e: "🐶", group: "mammal", clue: "It has fur, and its puppies drink milk." },
+  { k: "elephant", say: "elephant", e: "🐘", group: "mammal", clue: "It has a little hair, and its baby drinks milk." },
+  { k: "bat", say: "bat", e: "🦇", group: "mammal", clue: "It flies, but it has fur, and its baby drinks milk.", like: "owl" },
+  { k: "dolphin", say: "dolphin", e: "🐬", group: "mammal", clue: "It swims like a fish, but its baby drinks milk.", like: "shark" },
+  { k: "owl", say: "owl", e: "🦉", group: "bird", clue: "It has soft feathers.", like: "bat" },
+  { k: "duck", say: "duck", e: "🦆", group: "bird", clue: "It swims, but it has feathers." },
+  { k: "penguin", say: "penguin", e: "🐧", group: "bird", clue: "It can't fly, but it has feathers." },
+  { k: "parrot", say: "parrot", e: "🦜", group: "bird", clue: "It has bright feathers." },
+  { k: "clownfish", say: "clownfish", e: "🐠", group: "fish", clue: "It has fins, and it breathes with gills." },
+  { k: "shark", say: "shark", e: "🦈", group: "fish", clue: "It breathes in the water with gills.", like: "dolphin" },
+  { k: "puffer", say: "pufferfish", e: "🐡", group: "fish", clue: "It puffs up big, and it has gills and fins." },
+  { k: "eel", say: "eel", art: "art-eel", group: "fish", clue: "It looks like a snake, but it breathes with gills.", like: "snake" },
+  { k: "lizard", say: "lizard", e: "🦎", group: "reptile", clue: "Its skin is dry and scaly.", like: "newt" },
+  { k: "snake", say: "snake", e: "🐍", group: "reptile", clue: "It has no legs, but its skin is dry and scaly.", like: "eel" },
+  { k: "turtle", say: "turtle", e: "🐢", group: "reptile", clue: "Its skin is scaly, and it hatches from an egg on land." },
+  { k: "crocodile", say: "crocodile", e: "🐊", group: "reptile", clue: "It swims, but its skin is scaly, and it hatches on land." },
+  { k: "frog", say: "frog", e: "🐸", group: "amphibian", clue: "It starts as a tadpole, then it grows legs." },
+  { k: "toad", say: "toad", art: "art-toad", group: "amphibian", clue: "It starts life in water as a tadpole." },
+  { k: "newt", say: "newt", art: "art-newt", group: "amphibian", clue: "It looks like a lizard, but its skin is damp, with no scales.", like: "lizard" },
+  { k: "salamander", say: "salamander", art: "art-salamander", group: "amphibian", clue: "Its skin is smooth and damp, with no scales." },
+];
+const PRAISE = ["Amazing!", "You found the clue!", "Super detective!", "Wow, you're a star!", "Hooray!"];
+// Spoken text for the device voices (the clip files use the same words)
+const PHRASES = {
+  "pick-animal": "Pick an animal to look at!", "which-group": "Which group is it in?", "try-again": "Try again!",
+  "is-a": "is a", "is-an": "is an", "change-1": "A tadpole!", "change-2": "Now it has legs!",
+  "great": "Great detective work! Can you spot an animal outside, with a grown-up?",
+};
+const DEVICE_PHRASES = {};
+// The girl/boy clips (audio/, audio-m/) are made with Kokoro (tools/voices) from clipText(), so they say
+// the same words as the device voice. false = the built-in voices use the device voice instead
+// (tests/animal-detectives/content.spec.js fails if this is out of date either way).
+let CLIPS_RECORDED = true;
+const TILE_COLORS = ["#ffd23f", "#ff9f1c", "#4cc9f0", "#06d6a0", "#b388ff", "#ff8fab"];
+
+/* ---------- state ---------- */
+const $ = id => document.getElementById(id);
+let mode = "both", level = "little", roundSize = 4, meetSize = 5; // meetSize 5 = all of the level's groups
+// deck: this round's items. { type: "meet" } is one group the child picks and meets; { type: "quiz", animal, choices }
+// is one "Which group?" question.
+let deck = [];
+// states[i]: { solved, tries, missed, picked (quiz: heard first), group (meet: the one picked), at (clues found),
+// change (pond taps) }
+let states = [];
+let index = 0;       // deck.length means the finish screen
+let hintTimer = null;
+let sceneTimers = []; // replaying the pond
+let seq = 0;         // changes whenever audio is stopped, so old callbacks do nothing
+// One shared audio element: iOS only keeps an element allowed once a touch has started it.
+const player = new Audio();
+let blocked = null;  // clips the browser refused to play before the child touched the page
+
+/* ---------- helpers ---------- */
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function solvedCount() { return states.filter(s => s.solved).length; }
+function groupOf(k) { return GROUPS.find(g => g.k === k); }
+function animalOf(k) { return ANIMALS.find(a => a.k === k); }
+function article(w) { return /^[aeiou]/i.test(w) ? "an" : "a"; }
+function withA(w) { return `${article(w) === "an" ? "An" : "A"} ${w}`; }   // "An owl"
+function isClip(w) { return `is-${article(w)}`; }                          // clip "is a" / "is an"
+function answerText(a) { return `${withA(a.say)} is ${article(a.group)} ${a.group}!`; }
+// Little explorer: mammal, bird, fish. Big explorer: all five.
+function activeGroups() { return GROUPS.filter(g => level === "big" || !g.big); }
+
+/* ---------- play log: finished rounds, on this device only (shown in the hub's grown-ups corner) ---------- */
+const PLAYS_KEY = "ll.plays";
+let logged = false; // this round's finish is already in the log
+function dayKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function recordRound(app, stars) {
+  try {
+    let log = null;
+    try { log = JSON.parse(localStorage.getItem(PLAYS_KEY)); } catch (e) {}
+    if (!log || log.v !== 1 || typeof log.days !== "object" || !log.days) log = { v: 1, days: {} };
+    const cut = new Date(); cut.setDate(cut.getDate() - 30);
+    const oldest = dayKey(cut);
+    Object.keys(log.days).forEach(k => { if (k < oldest) delete log.days[k]; });
+    const today = dayKey(new Date());
+    const day = log.days[today] = log.days[today] || {};
+    const entry = day[app] = day[app] || { rounds: 0, stars: 0 };
+    entry.rounds += 1; entry.stars += stars;
+    localStorage.setItem(PLAYS_KEY, JSON.stringify(log));
+  } catch (e) {} // storage blocked or full: play goes on
+}
+
+/* ---------- rounds ---------- */
+// The answer, its lookalike's group (so a pair gets the same buttons), then others: three buttons, in table order
+// so each group keeps its place.
+function quizChoices(k) {
+  const a = animalOf(k);
+  const keys = activeGroups().map(g => g.k);
+  const first = [a.group];
+  if (a.like && keys.includes(animalOf(a.like).group)) first.push(animalOf(a.like).group);
+  const rest = shuffle(keys.filter(g => !first.includes(g)));
+  const pick = [...first, ...rest].slice(0, 3);
+  return keys.filter(g => pick.includes(g));
+}
+// n questions. Big explorer: a quarter of them are lookalike pairs (dolphin, then shark). Groups are kept even and
+// no animal comes twice.
+function quizItems(n) {
+  const keys = activeGroups().map(g => g.k);
+  const used = new Set(), count = {};
+  keys.forEach(g => { count[g] = 0; });
+  const take = k => { used.add(k); count[animalOf(k).group]++; return { type: "quiz", animal: k, choices: quizChoices(k) }; };
+  const units = [];
+  if (level === "big") {
+    const firsts = shuffle(ANIMALS.filter((a, i) => a.like && i < ANIMALS.findIndex(b => b.k === a.like)));
+    for (const a of firsts.slice(0, Math.max(1, Math.floor(n / 4)))) {
+      const pair = shuffle([a.k, a.like]).map(take);
+      pair[1].choices = pair[0].choices.slice();
+      units.push(pair);
+    }
+  }
+  // Fillers: not the lookalike of an animal already in, so every pair in a round is a planned one.
+  const free = g => ANIMALS.filter(a => a.group === g && !used.has(a.k) && !(level === "big" && used.has(a.like)));
+  let left = n - units.flat().length;
+  while (left-- > 0) {
+    const open = shuffle(keys.filter(g => free(g).length));
+    const g = open.reduce((m, x) => (count[x] < count[m] ? x : m));
+    units.push([take(shuffle(free(g))[0].k)]);
+  }
+  return shuffle(units).flat();
+}
+function meetItems() { return Array.from({ length: Math.min(meetSize, activeGroups().length) }, () => ({ type: "meet" })); }
+function makeDeck() {
+  if (mode === "meet") return meetItems();
+  if (mode === "quiz") return quizItems(roundSize);
+  return [...meetItems(), ...quizItems(roundSize)];
+}
+function freshState() { return { solved: false, tries: 0, missed: [], picked: null, group: null, at: 0, change: 0 }; }
+// A meet item with no animal picked yet shows the picker.
+function picking(q, st) { return q.type === "meet" && !st.group; }
+function beatOf(st) { const g = groupOf(st.group); return g ? g.beats[st.at] || null : null; }
+function isMet(k) { return states.some(s => s.group === k && s.solved); }
+
+/* ---------- audio ---------- */
+function stopAudio() {
+  seq++;
+  blocked = null;
+  try { player.pause(); } catch (e) {}
+  try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) {}
+}
+function clipText(name) {
+  let m;
+  const beats = GROUPS.flatMap(g => g.beats);
+  if ((m = name.match(/^beat-(.+)$/))) { const b = beats.find(x => x.k === m[1]); return b ? b.line : ""; }
+  if ((m = name.match(/^tap-(.+)$/))) { const b = beats.find(x => x.target === m[1]); return b ? b.tap : ""; }
+  if (PHRASES[name]) return PHRASES[name];
+  if ((m = name.match(/^is-(.+)$/))) { const g = groupOf(m[1]); return g ? g.is : ""; }
+  if ((m = name.match(/^grp-(.+)$/))) return groupOf(m[1]) ? m[1] : "";
+  if ((m = name.match(/^a-(.+)$/))) { const a = animalOf(m[1]); return a ? withA(a.say) : ""; }
+  if ((m = name.match(/^clue-(.+)$/))) { const a = animalOf(m[1]); return a ? a.clue : ""; }
+  if (name.startsWith("p-")) return PRAISE[Number(name.slice(2))] || "";
+  return DEVICE_PHRASES[name] || "";
+}
+function speakDevice(text, voiceName, done, pitch = 1.2) {
+  let fired = false;
+  const fin = () => { if (!fired) { fired = true; setTimeout(done, 300); } };
+  try {
+    if (!("speechSynthesis" in window) || !text) return fin();
+    const u = new SpeechSynthesisUtterance(text);
+    const v = voiceName && speechSynthesis.getVoices().find(x => x.name === voiceName);
+    if (v) u.voice = v;
+    u.rate = 0.85; u.pitch = pitch;
+    u.onend = fin; u.onerror = fin;
+    window.__utter = u;
+    speechSynthesis.resume();
+    speechSynthesis.speak(u);
+    setTimeout(fin, 8000);
+  } catch (e) { fin(); }
+}
+// Play one clip with the chosen voice, then call done exactly once. If the browser refuses to play before the
+// first touch, call refused instead. A clip that fails any other way uses the device voice.
+function playOne(name, done, refused) {
+  let fired = false;
+  const d = () => { if (!fired) { fired = true; done(); } };
+  const voice = $("voice").value;
+  if (voice.startsWith("dev:")) { speakDevice(clipText(name), voice.slice(4), d); return; }
+  const pitch = voice === "boy" ? 0.95 : 1.25;
+  if (!CLIPS_RECORDED) { speakDevice(clipText(name), null, d, pitch); return; }
+  const token = seq;
+  let fell = false;
+  const fallback = () => {
+    if (fell || fired || token !== seq) return;
+    fell = true;
+    speakDevice(clipText(name), null, d, pitch);
+  };
+  player.onended = d;
+  player.onerror = fallback;
+  player.src = (voice === "boy" ? "audio-m/" : "audio/") + name + ".wav";
+  const p = player.play();
+  if (p && typeof p.catch === "function") p.catch(e => {
+    if (e && e.name === "NotAllowedError" && !fired && token === seq) { fired = true; refused(); }
+    else fallback();
+  });
+}
+function playSequence(names) {
+  stopAudio();
+  const token = seq;
+  let i = 0;
+  const next = () => {
+    if (token !== seq || i >= names.length) return;
+    playOne(names[i++], next, () => { blocked = names.slice(i - 1); });
+  };
+  next();
+}
+// The first touch or key press anywhere: play what the browser refused before it.
+function playBlocked() {
+  if (!blocked) return;
+  playSequence(blocked);
+}
+["click", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, playBlocked, true));
+// What the game says to start (or repeat) the current item.
+function promptClips(q, st) {
+  if (q.type === "quiz") return [`a-${q.animal}`, "which-group"];
+  if (!st.group) return ["pick-animal"];
+  if (st.solved) return [`is-${st.group}`];
+  return [`tap-${beatOf(st).target}`];
+}
+function promptText(q, st) {
+  if (q.type === "quiz") return st.solved ? answerText(animalOf(q.animal)) : `${withA(animalOf(q.animal).say)}! ${PHRASES["which-group"]}`;
+  if (!st.group) return PHRASES["pick-animal"];
+  if (st.solved) { const n = groupOf(st.group).k; return `You found ${article(n)} ${n}!`; }
+  return beatOf(st).tap;
+}
+
+/* ---------- the pictures ---------- */
+function sceneLabel(st) {
+  const g = groupOf(st.group);
+  const parts = [g.pic, ...g.beats.slice(0, st.at).map(b => b.seen)];
+  const b = beatOf(st);
+  if (b && b.steps) parts.push(CHANGES[st.change]);
+  return parts.join(", ");
+}
+// Draw the clues found so far. play (0 or 1): the clue to show moving.
+function renderScene(play = null) {
+  sceneTimers.forEach(clearTimeout);
+  sceneTimers = [];
+  const q = deck[index], st = states[index];
+  const scene = $("scene");
+  const g = groupOf(st.group);
+  const cls = [`g-${g.k}`];
+  const stepped = g.beats.find(b => b.steps);
+  if (stepped) cls.push(`ch${st.at > g.beats.indexOf(stepped) ? stepped.steps : st.change}`);
+  for (let i = 0; i < st.at; i++) cls.push(`b${i + 1}`);
+  scene.className = "";
+  void scene.offsetWidth; // restart the animations
+  if (play !== null) cls.push(`p${play + 1}`);
+  scene.className = cls.join(" ");
+  scene.querySelector(`.s-${g.k}`).setAttribute("aria-label", sceneLabel(st));
+  // The targets stay put while the group does, so keyboard focus stays on them.
+  if (scene.dataset.group !== g.k) {
+    scene.dataset.group = g.k;
+    scene.querySelectorAll(".target").forEach(t => t.remove());
+    g.beats.forEach(b => {
+      const t = document.createElement("button");
+      t.className = "target";
+      t.dataset.target = b.target;
+      t.style.left = b.at[0] + "%";
+      t.style.top = b.at[1] + "%";
+      scene.appendChild(t);
+    });
+  }
+  g.beats.forEach((b, i) => {
+    const t = scene.querySelector(`.target[data-target="${b.target}"]`);
+    t.className = "target" + (i < st.at ? " done" : "") + (i === st.at ? " glow" : "");
+    t.setAttribute("aria-label", i < st.at ? `${b.tap.replace("Tap the", "See the").replace("!", "")} again` : b.tap.replace("Tap the ", "The ").replace("!", ""));
+  });
+}
+// The pond again, from the eggs: one stage after another (reduced motion: just the last picture).
+function replayStages(steps) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const set = n => { for (let i = 0; i <= steps; i++) $("scene").classList.toggle(`ch${i}`, i === n); };
+  set(0);
+  for (let n = 1; n <= steps; n++) sceneTimers.push(setTimeout(() => set(n), n * 900));
+}
+function renderPicker() {
+  const box = $("picker");
+  box.innerHTML = "";
+  activeGroups().forEach(g => {
+    const met = isMet(g.k);
+    const b = document.createElement("button");
+    b.className = "pick" + (met ? " met" : "");
+    b.dataset.group = g.k;
+    b.setAttribute("aria-label", met ? `${g.name}, found` : g.pic);
+    b.innerHTML = `<span class="emo" aria-hidden="true">${g.e}</span>` +
+      (met ? `<span class="lbl2" aria-hidden="true">${g.name}</span><span class="badge" aria-hidden="true">⭐</span>` : "");
+    box.appendChild(b);
+  });
+}
+function renderCard(q, st) {
+  const a = animalOf(q.animal);
+  const box = $("animal");
+  box.setAttribute("aria-label", a.say);
+  box.innerHTML = a.art ? `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="#${a.art}"/></svg>` : a.e;
+  $("card").className = st.solved ? "solved" : "";
+  $("glassCue").setAttribute("href", st.solved ? `#cue-${a.group}` : "");
+}
+function look() {
+  const c = $("card");
+  c.classList.remove("look");
+  void c.offsetWidth;
+  c.classList.add("look");
+}
+function showOnly(id) {
+  ["picker", "scene", "card"].forEach(x => $(x).classList.toggle("hidden", x !== id));
+}
+function showWord(text) {
+  const w = $("word");
+  if (w.textContent === text) return;
+  w.textContent = text;
+  w.classList.remove("show");
+  if (text) { void w.offsetWidth; w.classList.add("show"); }
+}
+// The group's name is written only once it has been found.
+function wordFor(q, st) {
+  if (!st.solved) return "";
+  if (q.type === "quiz") return groupOf(animalOf(q.animal).group).name;
+  return st.group ? groupOf(st.group).name : "";
+}
+
+/* ---------- game flow ---------- */
+function newGame() {
+  logged = false;
+  stopAudio();
+  deck = makeDeck();
+  states = deck.map(freshState);
+  index = 0;
+  renderQuestion();
+  sayPrompt();
+}
+function sayPrompt() {
+  if (index >= deck.length) return;
+  const q = deck[index], st = states[index];
+  if (q.type === "quiz" && st.solved) { playSequence([`clue-${q.animal}`, ...answerClips(q.animal)]); return; }
+  playSequence(promptClips(q, st));
+}
+function answerClips(k) { const a = animalOf(k); return [`a-${k}`, isClip(a.group), `grp-${a.group}`]; }
+function renderDots() {
+  const box = $("progress");
+  box.innerHTML = "";
+  deck.forEach((q, i) => {
+    const d = document.createElement("span");
+    d.className = "dot" + (q.type === "meet" ? " loop" : "") + (states[i] && states[i].solved ? " on" : "") + (i === index ? " cur" : "");
+    box.appendChild(d);
+  });
+  box.setAttribute("aria-label", `${Math.min(index + 1, deck.length)} of ${deck.length}`);
+}
+function renderChoices(q, st) {
+  const box = $("choices");
+  box.innerHTML = "";
+  if (q.type !== "quiz") return;
+  const right = animalOf(q.animal).group;
+  q.choices.forEach(k => {
+    const g = groupOf(k);
+    const b = document.createElement("button");
+    b.className = "choice" + (st.solved && k === right ? " done" : "") +
+      (!st.solved && st.missed.includes(k) ? " faded" : "") + (!st.solved && st.picked === k ? " picked" : "");
+    b.dataset.value = k;
+    b.setAttribute("aria-label", g.name);
+    b.innerHTML = `<svg class="cue" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#cue-${k}"/></svg><span aria-hidden="true">${g.name}</span>`;
+    box.appendChild(b);
+  });
+}
+function msgFor(q, st) {
+  if (q.type === "quiz") return st.solved ? animalOf(q.animal).clue : "Tap a group to hear it. Tap it again to pick it!";
+  if (!st.group) return "Which one has a clue for you? 🔍";
+  if (st.solved) return groupOf(st.group).is;
+  if (beatOf(st).steps && st.change) return PHRASES[`change-${st.change}`];
+  return st.at ? groupOf(st.group).beats[st.at - 1].line : "Look for the glowing clue! 🔍";
+}
+function renderQuestion(play = null) {
+  if (index >= deck.length) { renderFinish(); return; }
+  const q = deck[index];
+  const st = states[index];
+  renderDots();
+  $("stars").textContent = "⭐ " + solvedCount();
+  $("prompt").textContent = promptText(q, st);
+  if (q.type === "quiz") { renderCard(q, st); showOnly("card"); }
+  else if (picking(q, st)) { renderPicker(); showOnly("picker"); }
+  else { renderScene(play); showOnly("scene"); }
+  renderChoices(q, st);
+  showWord(wordFor(q, st));
+  $("msg").textContent = msgFor(q, st);
+  setNav();
+  resetHint();
+}
+function renderFinish() {
+  const n = solvedCount();
+  if (!logged) { logged = true; recordRound("animal-detectives", n); }
+  sceneTimers.forEach(clearTimeout);
+  $("progress").innerHTML = "";
+  $("progress").setAttribute("aria-label", "All done");
+  $("stars").textContent = "⭐ " + n;
+  $("prompt").textContent = "All done!";
+  showOnly(null);
+  let fin = $("finish");
+  if (!fin) {
+    fin = document.createElement("div");
+    fin.id = "finish";
+    fin.innerHTML = '<span class="emo" role="img" aria-label="Magnifying glass">🔍</span>' +
+      "<span>Can you spot an animal outside, with a grown-up? 🐦</span>";
+    $("stage").appendChild(fin);
+  }
+  $("choices").innerHTML = "";
+  showWord("");
+  $("msg").textContent = n ? `You got ${n} ${n === 1 ? "star" : "stars"}! ${"⭐".repeat(n)}` : "Let's play again! 🔁";
+  clearTimeout(hintTimer);
+  setNav();
+}
+function setNav() {
+  const finished = index >= deck.length;
+  if (!finished && $("finish")) $("finish").remove();
+  $("back").disabled = index === 0;
+  $("next").textContent = finished ? "🔁" : (index === deck.length - 1 ? "🏆" : "▶");
+  $("next").setAttribute("aria-label", finished ? "Play again" : (index === deck.length - 1 ? "Finish" : "Next"));
+  $("sayBtn").disabled = finished;
+  $("hintBtn").disabled = finished;
+}
+function goNext() {
+  if (index >= deck.length) { newGame(); return; }
+  index++;
+  renderQuestion();
+  if (index < deck.length) sayPrompt();
+  else playSequence(["great"]);
+}
+function goBack() {
+  if (index === 0) return;
+  index = Math.min(index, deck.length) - 1;
+  renderQuestion();
+  sayPrompt();
+}
+function wobble(el) {
+  if (!el) return;
+  el.classList.remove("wobble");
+  void el.offsetWidth;
+  el.classList.add("wobble");
+}
+function popStars() {
+  const stars = $("stars");
+  stars.classList.remove("pop");
+  void stars.offsetWidth;
+  stars.classList.add("pop");
+}
+
+/* ---------- Meet the groups ---------- */
+function pickGroup(k, btn) {
+  if (index >= deck.length) return;
+  const st = states[index];
+  if (!picking(deck[index], st)) return;
+  if (isMet(k)) { wobble(btn); playSequence([`is-${k}`]); resetHint(); return; } // found already: hear its name again
+  // Started in another item and left: carry on from there.
+  const other = states.findIndex((s, i) => i !== index && s.group === k);
+  if (other >= 0) { states[index] = states[other]; states[other] = freshState(); }
+  else st.group = k;
+  renderQuestion();
+  const t = document.querySelector(".target.glow");
+  if (t && document.activeElement === document.body) t.focus({ preventScroll: true });
+  sayPrompt();
+}
+// The glowing clue happens when it's tapped; a found clue plays again; anything else just repeats what to tap.
+function tapTarget(name, btn) {
+  if (index >= deck.length) return;
+  const q = deck[index], st = states[index];
+  if (q.type !== "meet" || !st.group) return;
+  const g = groupOf(st.group);
+  const i = g.beats.findIndex(b => b.target === name);
+  if (i < 0) return;
+  const b = g.beats[i];
+  if (i < st.at) {
+    renderScene(i);
+    if (b.steps) replayStages(b.steps);
+    $("msg").textContent = b.line;
+    playSequence([`beat-${b.k}`]);
+    resetHint();
+    return;
+  }
+  if (i > st.at) {
+    wobble(btn);
+    playSequence(promptClips(q, st));
+    resetHint();
+    return;
+  }
+  if (b.steps && st.change < b.steps - 1) {
+    st.change++;
+    beep(330 + st.change * 110, 0.18, "sine");
+    renderQuestion();
+    playSequence([`change-${st.change}`]);
+    return;
+  }
+  if (b.steps) st.change = b.steps;
+  st.at++;
+  const done = st.at >= g.beats.length;
+  if (done) st.solved = true;
+  renderQuestion(i);
+  $("msg").textContent = done ? `${b.line} ${g.is}` : b.line;
+  if (done) {
+    popStars();
+    fanfare();
+    burst();
+    playSequence([`beat-${b.k}`, `is-${g.k}`]);
+  } else {
+    beep(660, 0.2);
+    playSequence([`beat-${b.k}`, ...promptClips(q, st)]);
+  }
+}
+
+/* ---------- Which group? ---------- */
+// First tap on a group says it (pre-readers can't read the buttons); a second tap on the same one picks it.
+function tapChoice(value, btn) {
+  if (index >= deck.length) return;
+  const q = deck[index], st = states[index];
+  if (q.type !== "quiz" || st.solved) return;
+  if (st.picked !== value) {
+    st.picked = value;
+    document.querySelectorAll("#choices .choice").forEach(c => c.classList.toggle("picked", c === btn));
+    playSequence([`grp-${value}`]);
+    resetHint();
+    return;
+  }
+  choose(value, btn);
+}
+// A wrong answer wobbles and fades (it can still be picked) and the clue plays again; after two misses the
+// right one glows.
+function choose(value, btn) {
+  const q = deck[index], st = states[index];
+  st.picked = null;
+  if (value !== animalOf(q.animal).group) {
+    st.tries++;
+    if (!st.missed.includes(value)) st.missed.push(value);
+    if (btn) { btn.classList.remove("picked"); btn.classList.add("faded"); }
+    wobble(btn);
+    beep(220, 0.15, "sine");
+    $("msg").textContent = `Try again! ${animalOf(q.animal).clue}`;
+    look();
+    playSequence(["try-again", `clue-${q.animal}`]);
+    resetHint();
+    if (st.tries >= 2) markHint();
+    return;
+  }
+  celebrate();
+}
+function celebrate() {
+  const q = deck[index], st = states[index];
+  st.solved = true;
+  clearTimeout(hintTimer);
+  renderQuestion();
+  popStars();
+  const done = $("choices").querySelector(".done");
+  if (done) { done.classList.add("grow"); done.focus(); }
+  const pi = Math.floor(Math.random() * PRAISE.length);
+  $("msg").textContent = `${PRAISE[pi]} ${animalOf(q.animal).clue}`;
+  playSequence([`p-${pi}`, `clue-${q.animal}`, ...answerClips(q.animal)]);
+  fanfare();
+  burst();
+}
+
+/* ---------- help ---------- */
+function resetHint() {
+  clearTimeout(hintTimer);
+  document.querySelectorAll(".hint").forEach(t => t.classList.remove("hint"));
+  if (index < deck.length && !states[index].solved) {
+    hintTimer = setTimeout(autoHint, 10000);
+  }
+}
+function autoHint() {
+  if (index >= deck.length || states[index].solved) return;
+  if ($("setup").classList.contains("open") || document.hidden) { hintTimer = setTimeout(autoHint, 10000); return; }
+  showHint();
+}
+// Make the right thing glow: the answer (quiz), the clue to tap, or the animals still to pick.
+function markHint() {
+  document.querySelectorAll(".hint").forEach(t => t.classList.remove("hint"));
+  const q = deck[index], st = states[index];
+  let els;
+  if (q.type === "quiz") els = document.querySelectorAll(`.choice[data-value="${animalOf(q.animal).group}"]`);
+  else if (!st.group) els = document.querySelectorAll(".pick:not(.met)");
+  else els = document.querySelectorAll(`.target[data-target="${beatOf(st).target}"]`);
+  els.forEach(e => e.classList.add("hint"));
+}
+// The magnifying glass: in the quiz it plays the animal's clue (the answer only glows after two misses).
+function showHint() {
+  if (index >= deck.length) return;
+  const q = deck[index], st = states[index];
+  if (st.solved) {
+    $("msg").textContent = "You already got this one! 🎉";
+    return;
+  }
+  if (q.type === "quiz") {
+    look();
+    $("msg").textContent = `${animalOf(q.animal).clue} 🔍`;
+    playSequence([`clue-${q.animal}`]);
+    if (st.tries >= 2) markHint();
+    return;
+  }
+  markHint();
+  $("msg").textContent = "Here's a clue! 🔍";
+  playSequence(promptClips(q, st));
+}
+
+/* ---------- sound effects and confetti ---------- */
+let ac = null;
+function audio() {
+  try {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") ac.resume();
+  } catch (e) { ac = null; }
+  return ac;
+}
+function beep(freq, dur = 0.2, type = "triangle", when = 0) {
+  const a = audio();
+  if (!a) return;
+  try {
+    const o = a.createOscillator(), g = a.createGain();
+    const t = a.currentTime + when;
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.25, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  } catch (e) {}
+}
+function fanfare() { [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.3, "triangle", i * 0.13)); }
+
+const cv = $("confetti");
+const cx = cv.getContext ? cv.getContext("2d") : null;
+let parts = [], running = false;
+function sizeCanvas() { cv.width = innerWidth; cv.height = innerHeight; }
+sizeCanvas();
+addEventListener("resize", sizeCanvas);
+function burst() {
+  if (!cx || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (let i = 0; i < 140; i++) {
+    parts.push({
+      x: innerWidth / 2 + (Math.random() - 0.5) * 120, y: innerHeight * 0.35,
+      vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 16 - 4,
+      s: Math.random() * 8 + 6, c: TILE_COLORS[i % TILE_COLORS.length],
+      r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, life: 0
+    });
+  }
+  if (!running) { running = true; requestAnimationFrame(tick); }
+}
+function tick() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  parts.forEach(p => {
+    p.vy += 0.35; p.vx *= 0.99;
+    p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life++;
+    cx.save();
+    cx.translate(p.x, p.y); cx.rotate(p.r);
+    cx.fillStyle = p.c;
+    cx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+    cx.restore();
+  });
+  parts = parts.filter(p => p.y < cv.height + 20 && p.life < 300);
+  if (parts.length) requestAnimationFrame(tick); else running = false;
+}
+
+/* ---------- voices ---------- */
+function fillVoices() {
+  const sel = $("voice");
+  if (!("speechSynthesis" in window)) return;
+  const prev = sel.value;
+  const keep = [...sel.querySelectorAll("option")].filter(o => !o.value.startsWith("dev:"));
+  sel.innerHTML = "";
+  keep.forEach(o => sel.appendChild(o));
+  speechSynthesis.getVoices()
+    .filter(v => /^en/i.test(v.lang))
+    .forEach(v => {
+      const o = document.createElement("option");
+      o.value = "dev:" + v.name;
+      o.textContent = "Device: " + v.name;
+      sel.appendChild(o);
+    });
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+}
+
+/* ---------- settings panel ---------- */
+function setSettings(open) {
+  $("setup").classList.toggle("open", open);
+  $("settingsBtn").setAttribute("aria-expanded", String(open));
+}
+
+/* ---------- wiring ---------- */
+$("choices").addEventListener("click", e => {
+  const c = e.target.closest(".choice");
+  if (c) { audio(); tapChoice(c.dataset.value, c); }
+});
+$("scene").addEventListener("click", e => {
+  const t = e.target.closest(".target");
+  if (t) { audio(); tapTarget(t.dataset.target, t); }
+});
+$("picker").addEventListener("click", e => {
+  const b = e.target.closest(".pick");
+  if (b) { audio(); pickGroup(b.dataset.group, b); }
+});
+// Up/Down move between the things to tap (Enter/Space taps, as on any button).
+function moveFocus(step) {
+  const items = [...document.querySelectorAll(".pick, .target, #choices button")].filter(b => b.offsetParent !== null);
+  if (!items.length) return;
+  const at = items.indexOf(document.activeElement);
+  const to = at < 0 ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length;
+  items[to].focus();
+}
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { setSettings(false); return; }
+  if (e.target.closest && e.target.closest("#setup")) return; // keys inside settings belong to the controls
+  if (e.repeat && e.key === "Enter") { e.preventDefault(); return; } // a held Enter must not race through clues or hear-then-pick
+  if (e.altKey || e.ctrlKey || e.metaKey) return; // browser shortcuts (Alt+← is Back)
+  if (e.repeat && (e.key === "ArrowRight" || e.key === "ArrowLeft")) return; // a held key must not race past the finish
+  if (e.key === "ArrowRight") { audio(); goNext(); return; }
+  if (e.key === "ArrowLeft") { audio(); goBack(); return; }
+  if (e.key === "ArrowDown") { e.preventDefault(); moveFocus(1); return; }
+  if (e.key === "ArrowUp") { e.preventDefault(); moveFocus(-1); return; }
+  if (index >= deck.length) return;
+  // 1–3 tap the group in that place (first press hears it, second picks it); 1–5 pick an animal to look at.
+  // A held key must not hear-then-pick on its own.
+  if (/^[1-9]$/.test(e.key) && !e.repeat) {
+    const pick = picking(deck[index], states[index]);
+    const btn = document.querySelectorAll(pick ? ".pick" : "#choices .choice")[Number(e.key) - 1];
+    if (btn) { audio(); if (pick) pickGroup(btn.dataset.group, btn); else tapChoice(btn.dataset.value, btn); }
+  }
+});
+// Swipe left for next, right for previous
+let swipeX = null, swipeY = null;
+document.addEventListener("touchstart", e => {
+  const t = e.changedTouches[0];
+  swipeX = t.clientX; swipeY = t.clientY;
+}, { passive: true });
+document.addEventListener("touchend", e => {
+  if (swipeX === null) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - swipeX, dy = t.clientY - swipeY;
+  swipeX = null;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    audio();
+    if (dx < 0) goNext(); else goBack();
+  }
+}, { passive: true });
+$("sayBtn").addEventListener("click", () => { audio(); sayPrompt(); });
+$("hintBtn").addEventListener("click", () => { audio(); showHint(); });
+$("next").addEventListener("click", () => { audio(); goNext(); });
+$("back").addEventListener("click", () => { audio(); goBack(); });
+$("settingsBtn").addEventListener("click", () => setSettings(!$("setup").classList.contains("open")));
+document.addEventListener("click", e => {
+  if (!$("setup").classList.contains("open")) return;
+  if ($("setup").contains(e.target) || $("settingsBtn").contains(e.target)) return;
+  setSettings(false);
+});
+document.querySelectorAll(".chip[data-group]").forEach(b => {
+  b.addEventListener("click", () => {
+    const g = b.dataset.group;
+    document.querySelectorAll(`.chip[data-group="${g}"]`).forEach(c => {
+      c.setAttribute("aria-pressed", c === b ? "true" : "false");
+    });
+    if (g === "mode") mode = b.dataset.val;
+    if (g === "level") level = b.dataset.val;
+    if (g === "meets") meetSize = Number(b.dataset.val);
+    if (g === "round") roundSize = Number(b.dataset.val);
+    audio();
+    newGame();
+  });
+});
+$("voice").addEventListener("change", () => { audio(); sayPrompt(); });
+
+// Leaving the game (🏠 or Back): stop any device speech so it doesn't talk over the hub.
+addEventListener("pagehide", stopAudio);
+fillVoices();
+[300, 1000, 2500].forEach(t => setTimeout(fillVoices, t));
+if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = fillVoices;
+newGame();
+</script>
+</body>
+</html>
