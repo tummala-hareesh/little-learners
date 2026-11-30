@@ -290,6 +290,31 @@ test("keys: numbers pick an animal, Up/Down reach the clues and Enter taps; 1–
   await expect(page.locator("#stars")).toHaveText("⭐ 2");
 });
 
+test("a held Enter taps once: it can't race through the pond or hear-then-pick", async ({ page, isMobile }) => {
+  test.skip(isMobile, "keyboard is a desktop feature");
+  await big(page);
+  await setDeck(page, ["meet", { quiz: "frog" }]);
+  await page.evaluate(() => { Object.assign(states[0], { group: "amphibian", at: 1 }); renderQuestion(); });
+  await target(page, "pond").focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.down("Enter"); // the 2nd onwards are repeats
+  await page.keyboard.up("Enter");
+  await expect(scene(page)).toHaveClass(/ch1/);
+  await page.locator("#next").click();
+  await choice(page, "amphibian").focus();
+  for (let i = 0; i < 3; i++) await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  await expect(choice(page, "amphibian")).toHaveClass(/picked/);
+  await expect(page.locator("#stars")).toHaveText("⭐ 0");
+});
+
+test("settings fit a small sideways phone (the panel scrolls)", async ({ page, isMobile }) => {
+  test.skip(isMobile, "viewport set explicitly; run once");
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.locator("#settingsBtn").click();
+  expect(await page.evaluate(() => document.getElementById("setup").getBoundingClientRect().bottom <= innerHeight)).toBe(true);
+  await page.locator("#voice").selectOption("boy");
+});
+
 test("arrow keys move between items; browser shortcuts don't", async ({ page, isMobile }) => {
   test.skip(isMobile, "keyboard is a desktop feature");
   await page.keyboard.press("ArrowRight");

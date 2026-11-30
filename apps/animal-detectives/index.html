@@ -61,7 +61,7 @@ main {
   width: min(94vw, 480px); display: none; flex-wrap: wrap; gap: 12px 20px; justify-content: center;
   background: #fff; border-radius: 24px; padding: 12px 16px; box-shadow: 0 6px 0 rgba(29, 53, 87, 0.12);
 }
-#setup.open { display: flex; }
+#setup.open { display: flex; max-height: calc(100vh - 68px); overflow-y: auto; }
 .opt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .opt > span { font-weight: 600; }
 .voice-select {
@@ -124,7 +124,6 @@ main {
 #scene.p1 .float { animation: featherfall 2.6s ease-in-out both; }
 #scene.p2 .shell-t { animation: shelltop 1.2s ease-out both; }
 #scene.p2 .chick { animation: peek 1.1s 0.9s cubic-bezier(.2, 1.4, .4, 1) both; }
-#scene.p2 .egg { animation: eggwobble 0.5s ease-in-out 2; }
 /* fish */
 #scene.p1 .flapg { animation: gill 0.7s ease-in-out 4; }
 #scene.p1 .stream { animation: stream 0.9s linear 3; }
@@ -137,7 +136,6 @@ main {
 #scene.b1 .scale { fill: #ffd23f; }
 #scene.p1 .scale { animation: lightup 0.5s both; animation-delay: calc(var(--i) * 0.16s); }
 #scene.p2 .baby { animation: peek 1.1s 0.9s cubic-bezier(.2, 1.4, .4, 1) both; }
-#scene.p2 .egg2 { animation: eggwobble 0.5s ease-in-out 2; }
 /* amphibian: the four stages swap as the pond is tapped */
 #scene.ch0 .st0, #scene.ch1 .st1, #scene.ch2 .st2, #scene.ch3 .st3 { opacity: 1; }
 #scene.ch1 .st1, #scene.ch2 .st2, #scene.ch3 .st3 { animation: grow 0.6s cubic-bezier(.2, 1.4, .4, 1) both; }
@@ -255,10 +253,9 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 @keyframes drink { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
 @keyframes floatup { from { transform: translateY(24px) scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes flap { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-12deg) translateY(-6px); } }
-@keyframes featherfall { from { transform: translate(90px, 60px) rotate(-60deg); opacity: 0; } 25% { opacity: 1; transform: translate(40px, -24px) rotate(20deg); } 50% { transform: translate(54px, -8px) rotate(-20deg); } 75% { transform: translate(8px, -6px) rotate(16deg); } to { transform: none; opacity: 1; } }
+@keyframes featherfall { from { transform: translate(-125px, 78px) rotate(-60deg); opacity: 0; } 20% { opacity: 1; transform: translate(-105px, 30px) rotate(-30deg); } 45% { transform: translate(-60px, -6px) rotate(20deg); } 70% { transform: translate(-10px, 10px) rotate(-14deg); } to { transform: none; opacity: 1; } }
 @keyframes shelltop { from { transform: translate(8px, 22px) rotate(0); } 40% { transform: translate(8px, 22px) rotate(8deg); } to { transform: none; } }
 @keyframes peek { from { transform: translateY(26px) scale(0.5); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes eggwobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
 @keyframes gill { 0%, 100% { transform: scaleX(0.35); } 50% { transform: scaleX(1.2); } }
 @keyframes stream { from { stroke-dashoffset: -32; } to { stroke-dashoffset: 0; } }
 @keyframes dart { 0% { transform: none; } 20% { transform: translateX(22px); } 50% { transform: translateX(-52px); } 100% { transform: none; } }
@@ -448,7 +445,7 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
           <path d="M260 92 Q290 60 326 36 M286 68 l-2 -14 M298 58 l-2 -14 M286 68 l15 2 M298 58 l16 1" stroke="#8a6a34" stroke-width="3" fill="none" stroke-linecap="round"/>
         </g></g>
         <!-- nest and egg: before, a whole egg; after, a chick in the open shell -->
-        <g class="x2 egg"><ellipse cx="316" cy="190" rx="24" ry="31" fill="#fff" stroke="#d9c7a3" stroke-width="3"/></g>
+        <g class="x2"><ellipse cx="316" cy="190" rx="24" ry="31" fill="#fff" stroke="#d9c7a3" stroke-width="3"/></g>
         <g class="a2">
           <g class="chick"><circle cx="316" cy="172" r="25" fill="#ffd93d"/><circle cx="308" cy="166" r="3.6" fill="#222"/><circle cx="326" cy="166" r="3.6" fill="#222"/><path d="M312 174 l10 0 l-5 8 z" fill="#f08a24"/><path d="M314 148 q-4 -8 -8 -8 M317 147 q2 -8 7 -8" stroke="#ffd93d" stroke-width="4" stroke-linecap="round" fill="none"/></g>
           <path d="M290 186 l9 8 l8 -9 l9 9 l9 -9 l8 9 l8 -8 q2 36 -25 37 q-28 -1 -26 -37 z" fill="#fff" stroke="#d9c7a3" stroke-width="3" stroke-linejoin="round"/>
@@ -502,7 +499,7 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
         <!-- nest: before, whole eggs in the sand; after, a baby lizard -->
         <ellipse cx="310" cy="212" rx="70" ry="24" fill="#d9a85c"/>
         <ellipse cx="274" cy="202" rx="17" ry="20" fill="#fffaf0" stroke="#cdb78d" stroke-width="2.5"/>
-        <g class="x2 egg2"><ellipse cx="316" cy="198" rx="19" ry="23" fill="#fffaf0" stroke="#cdb78d" stroke-width="2.5"/></g>
+        <g class="x2"><ellipse cx="316" cy="198" rx="19" ry="23" fill="#fffaf0" stroke="#cdb78d" stroke-width="2.5"/></g>
         <g class="a2">
           <g class="baby"><path d="M304 204 q-6 -40 16 -42 q26 2 18 42 z" fill="#7bc47f"/><circle cx="314" cy="174" r="4" fill="#fff"/><circle cx="313" cy="174" r="2.2" fill="#111"/><circle cx="328" cy="174" r="4" fill="#fff"/><circle cx="327" cy="174" r="2.2" fill="#111"/><path d="M312 184 q8 6 16 0" stroke="#2f6d3a" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>
           <path d="M296 200 l8 7 l7 -8 l8 8 l8 -8 l7 8 l7 -7 q0 24 -22 25 q-23 -1 -23 -25 z" fill="#fffaf0" stroke="#cdb78d" stroke-width="2.5" stroke-linejoin="round"/>
@@ -1309,6 +1306,7 @@ function moveFocus(step) {
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") { setSettings(false); return; }
   if (e.target.closest && e.target.closest("#setup")) return; // keys inside settings belong to the controls
+  if (e.repeat && e.key === "Enter") { e.preventDefault(); return; } // a held Enter must not race through clues or hear-then-pick
   if (e.altKey || e.ctrlKey || e.metaKey) return; // browser shortcuts (Alt+← is Back)
   if (e.repeat && (e.key === "ArrowRight" || e.key === "ArrowLeft")) return; // a held key must not race past the finish
   if (e.key === "ArrowRight") { audio(); goNext(); return; }
