@@ -44,7 +44,7 @@ h1 { margin: 0; font-size: clamp(1.2rem, 4vw, 1.7rem); font-weight: 700; }
 }
 #stars.pop { animation: pop 0.5s cubic-bezier(.2, 1.6, .4, 1); }
 .chip {
-  font-family: inherit; font-size: 1.05rem; font-weight: 600; min-width: 48px; min-height: 40px; padding: 6px 12px;
+  font-family: inherit; font-size: 1.05rem; font-weight: 600; min-width: 48px; min-height: 44px; padding: 6px 12px;
   border: none; border-radius: 999px; background: var(--slot); color: var(--ink); cursor: pointer;
 }
 .chip[aria-pressed="true"] { background: var(--ink); color: #fff; }
@@ -61,12 +61,13 @@ main {
   width: min(94vw, 480px); display: none; flex-wrap: wrap; gap: 12px 20px; justify-content: center;
   background: #fff; border-radius: 24px; padding: 12px 16px; box-shadow: 0 6px 0 rgba(29, 53, 87, 0.12);
 }
-#setup.open { display: flex; }
+#setup.open { display: flex; max-height: calc(100vh - 68px); overflow-y: auto; }
+#setup .opt.off { display: none; }
 .opt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .opt > span { font-weight: 600; }
 .voice-select {
   font-family: inherit; font-size: 1rem; font-weight: 600; padding: 8px 12px; max-width: 240px;
-  border-radius: 999px; border: none; background: var(--slot); color: var(--ink); min-height: 40px;
+  border-radius: 999px; border: none; background: var(--slot); color: var(--ink); min-height: 44px;
 }
 #progress { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; min-height: 18px; }
 .dot { width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--slot-edge); }
@@ -123,8 +124,104 @@ main {
 #next { right: 4px; }
 .arrow.primary { background: var(--accent); color: #fff; box-shadow: 0 5px 0 var(--accent-dark); }
 .arrow:disabled { opacity: 0.3; cursor: default; box-shadow: none; }
+/* ---------- Meet and Build: a square board (inline SVG) with buttons over it ---------- */
+.hidden { display: none !important; }
+#board {
+  --size: min(100vw - 128px, 340px, 46vh);
+  position: relative; width: var(--size); height: var(--size); flex: none; border-radius: 28px;
+  background: #fff; box-shadow: 0 8px 0 rgba(29, 53, 87, 0.15);
+}
+main.build #board { --size: min(100vw - 128px, 340px, 100vh - 406px); }
+#board > svg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 28px; overflow: hidden; }
+#board .body { stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
+#board .lit { fill: none; stroke: #7b2cbf; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+.target {
+  position: absolute; transform: translate(-50%, -50%); width: 48px; height: 48px; border-radius: 50%; border: none;
+  padding: 0; cursor: pointer; font-family: inherit; font-size: 1.3rem; font-weight: 700; color: #fff; background: transparent;
+}
+.target::before { /* a glowing dot smaller than the touch area, so the shape stays visible */
+  content: attr(data-n); position: absolute; inset: 9px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--hl); box-shadow: 0 0 0 3px #fff, 0 0 12px 4px rgba(255, 178, 0, 0.8); animation: pulse 1.1s ease-in-out infinite;
+}
+.target.on::before { background: var(--ink); box-shadow: 0 0 0 3px #fff; animation: none; }
+.target.hint::before { background: var(--accent); }
+.target.whole { width: 64%; height: 64%; border-radius: 28px; }
+.target.whole::before { content: none; }
+.target.whole.glow { box-shadow: 0 0 0 5px var(--hl), 0 0 18px 6px rgba(255, 210, 63, 0.8); }
+.target.whole.hint { box-shadow: 0 0 0 7px var(--accent); }
+.place { position: absolute; transform: translate(-50%, -50%); border: none; background: transparent; padding: 0; border-radius: 14px; cursor: pointer; }
+.place.hint { outline: 5px solid var(--hl); outline-offset: -2px; }
+#tray { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%; max-width: 400px; }
+.piece {
+  width: 60px; height: 60px; flex: none; border: none; border-radius: 18px; background: #fff; padding: 4px; cursor: grab;
+  box-shadow: 0 5px 0 rgba(29, 53, 87, 0.2); touch-action: none; position: relative;
+}
+main.little .piece { width: 84px; height: 84px; }
+.piece svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+.piece polygon { stroke: var(--ink); stroke-width: 7; stroke-linejoin: round; }
+.piece.picked { outline: 4px solid var(--ink); }
+.piece.hint { outline: 5px solid var(--hl); animation: pulse 0.8s ease-in-out infinite; }
+.piece.wobble { animation: wobble 0.45s; }
+.piece.drag { z-index: 20; cursor: grabbing; background: transparent; box-shadow: none; outline: none; animation: none; }
+.piece.back { transition: transform 0.3s ease-out; }
+.slot { fill: rgba(255, 255, 255, 0.72); stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 5 4; stroke-linejoin: round; }
+.slot.under { stroke-width: 5; }
+.slot.over { stroke: none; fill: #fff; }
+.set { stroke: rgba(29, 53, 87, 0.55); stroke-width: 2; stroke-linejoin: round; }
+#board .part, #board .whole-pic { transform-box: fill-box; transform-origin: center; }
+#board .part.new { animation: land 0.4s cubic-bezier(.2, 1.5, .4, 1); }
+/* The finished picture comes alive. Each end state is also what reduced motion shows. */
+#board .r-window { transition: fill 0.6s; }
+#board svg.alive.k-house .r-window { fill: #ffd23f; }
+#board svg.alive.k-house .r-door { transform: scaleX(0.45); transform-origin: left center; transition: transform 1s 0.5s; }
+#board svg.alive.k-boat .move { animation: sail 3s ease-in-out 2; }
+#board svg.alive.k-rocket .move { animation: blast 3s ease-in both; }
+#board svg.alive.k-turtle .move { animation: walk 3s ease-in-out both; }
+#board svg.alive.k-butterfly .r-wing { animation: flutter 0.5s ease-in-out 6; }
+/* Narrow phones: the board needs the full width, so the arrows move to the bottom corners. */
+@media (max-width: 399px) {
+  main { padding: 0 10px 64px; justify-content: safe center; }
+  .arrow { top: auto; bottom: 6px; transform: none; }
+  .buttons { position: fixed; bottom: 6px; left: 50%; transform: translateX(-50%); z-index: 5; flex-wrap: nowrap; }
+  .buttons .btn { min-width: 52px; min-height: 52px; padding: 6px 12px; font-size: 1.4rem; }
+  .buttons .lbl { display: none; }
+  #board { --size: min(100vw - 40px, 340px, 100vh - 310px); }
+  main.build #board { --size: min(100vw - 40px, 340px, 100vh - 388px); }
+  .piece { width: 52px; height: 52px; }
+  main.little .piece { width: 76px; height: 76px; }
+}
+/* Phones on their side: the picture on the left, everything else on the right. */
+@media (max-height: 480px) and (min-width: 540px) {
+  header { padding: 4px 12px; }
+  main {
+    max-width: 860px; padding: 0 62px 6px; display: grid; grid-template-columns: auto minmax(0, 1fr);
+    grid-auto-rows: min-content; align-content: center; justify-items: center; gap: 5px 12px;
+  }
+  main > * { grid-column: 2; }
+  #stage, #board { grid-column: 1; grid-row: 1 / span 6; align-self: center; }
+  #board, main.build #board { --size: min(100vh - 100px, 48vw); }
+  main:not(.find) #board { grid-row: 1 / span 6; }
+  #stage { width: 130px; height: 130px; }
+  #prompt { font-size: 1rem; min-height: 0; padding: 4px 12px; line-height: 1.15; }
+  #msg { font-size: 0.85rem; line-height: 1.2; min-height: 0; }
+  .choice { min-width: 70px; min-height: 64px; padding: 4px 6px; border-radius: 18px; }
+  .choice .emo { font-size: 32px; }
+  .choice .lbl { font-size: 0.8rem; }
+  .choice.word { min-width: 84px; min-height: 48px; font-size: 1rem; }
+  #choices { gap: 8px; }
+  #tray { gap: 4px; }
+  .piece { width: 46px; height: 46px; border-radius: 14px; }
+  main.little .piece { width: 64px; height: 64px; }
+  .buttons .btn { padding: 4px 12px; }
+  .buttons .lbl { display: none; }
+}
 canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
+@keyframes land { from { transform: scale(1.4); } to { transform: none; } }
+@keyframes sail { 0%, 100% { transform: none; } 25% { transform: translate(8px, -4px) rotate(3deg); } 75% { transform: translate(-8px, -4px) rotate(-3deg); } }
+@keyframes blast { 0% { transform: none; } 15% { transform: translateY(5px); } 60% { transform: translateY(-260px); } 61% { transform: translateY(260px); } 100% { transform: none; } }
+@keyframes walk { 0%, 100% { transform: none; } 20% { transform: translate(-5px, -8px) rotate(-5deg); } 45% { transform: translate(5px, -16px) rotate(5deg); } 70% { transform: translate(-3px, -8px) rotate(-3deg); } }
+@keyframes flutter { 0%, 100% { transform: none; } 50% { transform: scaleX(0.45); } }
 @keyframes pop { 0% { transform: scale(0.6); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
 @keyframes reveal { from { transform: scale(0.2) rotate(-25deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes wobble { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px) rotate(-4deg); } 75% { transform: translateX(8px) rotate(4deg); } }
@@ -141,26 +238,37 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
     <h1>Shape Friends</h1>
   </div>
   <div class="head-right">
-    <div id="stars" aria-label="Shapes found">⭐ 0</div>
+    <div id="stars" aria-label="Stars">⭐ 0</div>
     <button class="chip" id="settingsBtn" aria-expanded="false" aria-label="Settings">⚙️</button>
   </div>
 </header>
 
 <div id="setup" aria-label="Settings">
   <div class="opt">
+    <span>Game</span>
+    <button class="chip" data-group="mode" data-val="meet" aria-pressed="true">Meet</button>
+    <button class="chip" data-group="mode" data-val="find" aria-pressed="false">Find</button>
+    <button class="chip" data-group="mode" data-val="build" aria-pressed="false">Build</button>
+  </div>
+  <div class="opt">
+    <span>Level</span>
+    <button class="chip" data-group="level" data-val="little" aria-pressed="true">Little</button>
+    <button class="chip" data-group="level" data-val="big" aria-pressed="false">Big (all shapes)</button>
+  </div>
+  <div class="opt" data-for="find">
     <span>Shapes</span>
     <button class="chip" data-group="kind" data-val="2d" aria-pressed="false">2D</button>
     <button class="chip" data-group="kind" data-val="3d" aria-pressed="false">3D</button>
     <button class="chip" data-group="kind" data-val="both" aria-pressed="true">Both</button>
   </div>
-  <div class="opt">
+  <div class="opt" data-for="find">
     <span>Choices</span>
     <button class="chip" data-group="count" data-val="2" aria-pressed="false">2</button>
     <button class="chip" data-group="count" data-val="3" aria-pressed="true">3</button>
     <button class="chip" data-group="count" data-val="4" aria-pressed="false">4</button>
   </div>
-  <div class="opt">
-    <span>Questions per round</span>
+  <div class="opt" data-for="meet find">
+    <span>How many in a round</span>
     <button class="chip" data-group="round" data-val="3" aria-pressed="false">3</button>
     <button class="chip" data-group="round" data-val="5" aria-pressed="true">5</button>
     <button class="chip" data-group="round" data-val="10" aria-pressed="false">10</button>
@@ -177,24 +285,29 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 <main>
   <div id="progress" aria-label="Round progress"></div>
   <div id="prompt" aria-live="polite"></div>
-  <div id="stage" aria-live="polite"></div>
+  <div id="stage" class="hidden" aria-live="polite"></div>
+  <div id="board" class="hidden" role="group" aria-label="Shape board"></div>
   <div id="msg" aria-live="polite"></div>
   <div id="choices" aria-label="Choices"></div>
+  <div id="tray" class="hidden" role="group" aria-label="Shapes to use"></div>
   <div class="buttons">
-    <button class="btn" id="sayBtn">🔊 Say it</button>
-    <button class="btn" id="hintBtn">💡 Help me</button>
+    <button class="btn" id="sayBtn" aria-label="Say it">🔊<span class="lbl"> Say it</span></button>
+    <button class="btn" id="hintBtn" aria-label="Help me">💡<span class="lbl"> Help me</span></button>
   </div>
 </main>
 
-<button class="arrow" id="back" aria-label="Previous question">◀</button>
-<button class="arrow primary" id="next" aria-label="Next question">▶</button>
+<button class="arrow" id="back" aria-label="Back">◀</button>
+<button class="arrow primary" id="next" aria-label="Next">▶</button>
 <canvas id="confetti"></canvas>
 
 <script>
 /* ---------- content ---------- */
 // Shapes and the real-world things that have them. "say" is the name spoken and shown.
-const SHAPES_2D = ["circle", "square", "triangle", "rectangle", "star", "oval", "heart", "diamond"];
+const SHAPES_2D = ["circle", "square", "triangle", "rectangle", "star", "oval", "heart",
+  "semicircle", "rhombus", "trapezoid", "pentagon", "hexagon", "octagon"];
 const SHAPES_3D = ["sphere", "cube", "cone", "cylinder", "pyramid", "cuboid"];
+// Objects whose emoji is drawn differently (or with a different outline) on different devices are inline SVG.
+const svg = s => `<svg viewBox="0 0 100 100" width="1em" height="1em" aria-hidden="true" focusable="false" style="vertical-align:-0.12em">${s}</svg>`;
 const OBJECTS = [
   { k: "coin", say: "coin", e: "🪙", shape: "circle" },
   { k: "pizza", say: "pizza slice", e: "🍕", shape: "triangle" },
@@ -206,7 +319,24 @@ const OBJECTS = [
   { k: "star", say: "star", e: "⭐", shape: "star" },
   { k: "egg", say: "egg", e: "🥚", shape: "oval" },
   { k: "heart", say: "heart", e: "❤️", shape: "heart" },
-  { k: "kite", say: "kite", e: "🪁", shape: "diamond" },
+  { k: "clock", say: "clock", shape: "circle", e: svg('<circle cx="50" cy="50" r="42" fill="#fff" stroke="#3a6ea5" stroke-width="8"/><path d="M50 50V24M50 50L68 60" stroke="#1d3557" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="50" r="5" fill="#1d3557"/>') },
+  { k: "cracker", say: "cracker", shape: "square", e: svg('<rect x="8" y="8" width="84" height="84" rx="4" fill="#f2c879" stroke="#b98534" stroke-width="5"/><g fill="#b98534"><circle cx="30" cy="30" r="4"/><circle cx="50" cy="30" r="4"/><circle cx="70" cy="30" r="4"/><circle cx="30" cy="50" r="4"/><circle cx="50" cy="50" r="4"/><circle cx="70" cy="50" r="4"/><circle cx="30" cy="70" r="4"/><circle cx="50" cy="70" r="4"/><circle cx="70" cy="70" r="4"/></g>') },
+  { k: "sandwich", say: "sandwich", shape: "triangle", e: svg('<path d="M50 10L94 86H6Z" fill="#f6dfae" stroke="#a8692b" stroke-width="7" stroke-linejoin="round"/><path d="M29 60h42M23 70h54" stroke="#7cb342" stroke-width="5" stroke-linecap="round"/><path d="M25 65h50" stroke="#e4574c" stroke-width="5" stroke-linecap="round"/>') },
+  { k: "starfish", say: "starfish", shape: "star", e: svg('<path d="M50 6L62 37L95 39L69 60L78 92L50 74L22 92L31 60L5 39L38 37Z" fill="#ff8a5c" stroke="#c9542a" stroke-width="4" stroke-linejoin="round"/><g fill="#ffd0b5"><circle cx="50" cy="26" r="3.5"/><circle cx="50" cy="40" r="3.5"/><circle cx="76" cy="46" r="3.5"/><circle cx="24" cy="46" r="3.5"/><circle cx="68" cy="78" r="3.5"/><circle cx="32" cy="78" r="3.5"/></g><circle cx="43" cy="53" r="3" fill="#1d3557"/><circle cx="57" cy="53" r="3" fill="#1d3557"/><path d="M44 61q6 5 12 0" stroke="#1d3557" stroke-width="2.5" fill="none"/>') },
+  { k: "lollipop", say: "lollipop", shape: "heart", e: svg('<path d="M50 60V98" stroke="#c9b79c" stroke-width="6" stroke-linecap="round"/><path d="M50 72C14 48 12 30 18 18C26 4 44 8 50 22C56 8 74 4 82 18C88 30 86 48 50 72Z" fill="#ff5c8a" stroke="#b8305c" stroke-width="4"/><path d="M28 20q-6 8-2 18" stroke="#ffd0de" stroke-width="5" fill="none" stroke-linecap="round"/>') },
+  // A kite emoji is rarely a rhombus, so this one is drawn with four equal sides.
+  { k: "kite", say: "kite", shape: "rhombus", e: svg('<path d="M50 82q10 4 2 9t4 8" fill="none" stroke="#5b4a9e" stroke-width="3"/><path d="M50 4L82 43L50 82L18 43Z" fill="#b388ff" stroke="#5b4a9e" stroke-width="4" stroke-linejoin="round"/><path d="M50 4V82M18 43H82" stroke="#5b4a9e" stroke-width="3"/>') },
+  { k: "argyle", say: "argyle patch", shape: "rhombus", e: svg('<path d="M50 5L80 50L50 95L20 50Z" fill="#4c8c6b" stroke="#24523c" stroke-width="4" stroke-linejoin="round"/><path d="M35 27.5L65 72.5M65 27.5L35 72.5" stroke="#ffe29a" stroke-width="3" stroke-dasharray="6 4"/>') },
+  { k: "bucket", say: "bucket", shape: "trapezoid", e: svg('<path d="M18 34Q50 -18 82 34" fill="none" stroke="#777" stroke-width="5"/><path d="M14 32H86L72 94H28Z" fill="#4cc9f0" stroke="#1b7a9c" stroke-width="5" stroke-linejoin="round"/>') },
+  { k: "lampshade", say: "lampshade", shape: "trapezoid", e: svg('<path d="M50 60V90M34 92H66" stroke="#8a5a2b" stroke-width="6" stroke-linecap="round"/><path d="M34 12H66L92 64H8Z" fill="#ffd23f" stroke="#b98500" stroke-width="5" stroke-linejoin="round"/>') },
+  { k: "birdhouse", say: "birdhouse", shape: "pentagon", e: svg('<path d="M50 6L90 40V94H10V40Z" fill="#d99058" stroke="#7a4420" stroke-width="5" stroke-linejoin="round"/><circle cx="50" cy="52" r="13" fill="#4a2a14"/><path d="M50 76v6" stroke="#4a2a14" stroke-width="6" stroke-linecap="round"/>') },
+  { k: "homeplate", say: "home plate", shape: "pentagon", e: svg('<path d="M10 12H90V52L50 92L10 52Z" fill="#fff" stroke="#333" stroke-width="6" stroke-linejoin="round"/>') },
+  { k: "honeycomb", say: "honeycomb cell", shape: "hexagon", e: svg('<path d="M27 10H73L96 50L73 90H27L4 50Z" fill="#ffb703" stroke="#b26a00" stroke-width="6" stroke-linejoin="round"/><path d="M36 26H64L78 50L64 74H36L22 50Z" fill="#ffd466"/>') },
+  { k: "nut", say: "metal nut", shape: "hexagon", e: svg('<path d="M27 10H73L96 50L73 90H27L4 50Z" fill="#aab4bf" stroke="#566270" stroke-width="5" stroke-linejoin="round"/><circle cx="50" cy="50" r="21" fill="#eef2f5" stroke="#566270" stroke-width="5"/>') },
+  { k: "stopsign", say: "stop sign", e: "🛑", shape: "octagon" },
+  { k: "mirror", say: "mirror", shape: "octagon", e: svg('<path d="M31 4H69L96 31V69L69 96H31L4 69V31Z" fill="#c9f0ff" stroke="#8a5a2b" stroke-width="8" stroke-linejoin="round"/><path d="M28 52L52 28M40 66L66 40" stroke="#fff" stroke-width="7" stroke-linecap="round"/>') },
+  { k: "watermelon", say: "watermelon slice", shape: "semicircle", e: svg('<path d="M4 30A46 46 0 0 0 96 30Z" fill="#3f9b4f"/><path d="M12 30A38 38 0 0 0 88 30Z" fill="#ff5c6c"/><g fill="#3a1a1a"><ellipse cx="35" cy="40" rx="2.5" ry="4"/><ellipse cx="50" cy="52" rx="2.5" ry="4"/><ellipse cx="65" cy="40" rx="2.5" ry="4"/></g>') },
+  { k: "sunset", say: "setting sun", shape: "semicircle", e: svg('<path d="M12 68A38 38 0 0 1 88 68Z" fill="#ff9f1c" stroke="#e07a00" stroke-width="4" stroke-linejoin="round"/><path d="M2 78q12-8 24 0t24 0t24 0t24 0M14 90q12-8 24 0t24 0t24 0" fill="none" stroke="#3a86c8" stroke-width="5" stroke-linecap="round"/>') },
   { k: "ball", say: "ball", e: "⚽", shape: "sphere" },
   { k: "orange", say: "orange", e: "🍊", shape: "sphere" },
   { k: "globe", say: "globe", e: "🌍", shape: "sphere" },
@@ -222,19 +352,139 @@ const OBJECTS = [
 const PRAISE = ["Amazing!", "You did it!", "Super spotting!", "Wow, you're a star!", "Hooray!"];
 // Spoken text for the device voices (the clip files use the same words)
 const PHRASES = { "find-the": "Find the", "what-shape": "What shape is this?", "try-again": "Try again!", "is-a": "is a", "is-an": "is an" };
+Object.assign(PHRASES, {
+  "this-is-a": "This is a", "this-is-an": "This is an",
+  "tap-corner": "Tap each corner and count!", "tap-side": "Tap each side and count!", "tap-point": "Tap each point and count!",
+  "tap-dot": "Tap the dot to roll it around!", "tap-track": "Tap the two sides that are like train tracks!",
+  "tap-half": "Tap the straight side and the curved side!", "tap-heart": "Tap the two round tops and the point!",
+  "tap-shape": "Now tap the shape to change it!",
+  "straight": "Straight!", "curved": "Curved!", "round-top": "Round top!", "point": "Point!",
+  "build-how": "Put each shape where it fits!", "pick-shape": "Pick a shape first!",
+});
 const DEVICE_PHRASES = { "great": "Great job! You are a super star!" };
 const TILE_COLORS = ["#ffd23f", "#ff9f1c", "#4cc9f0", "#06d6a0", "#b388ff", "#ff8fab"];
+const NUMBERS = ["one", "two", "three", "four", "five", "six", "seven", "eight"];
+// Shapes that must never be choices in the same question: a square is a rectangle and a rhombus, a ball looks
+// like a circle… so a child who picks "the other one" would be right too.
+const TWINS = [["square", "rectangle"], ["square", "rhombus"], ["trapezoid", "square"], ["trapezoid", "rectangle"],
+  ["trapezoid", "rhombus"], ["circle", "oval"], ["circle", "sphere"], ["circle", "cylinder"], ["rectangle", "cylinder"],
+  ["square", "cube"], ["rectangle", "cuboid"], ["cube", "cuboid"], ["triangle", "cone"], ["triangle", "pyramid"]];
+
+// ---- Meet: each flat shape's outline (points in a 200×200 box), what to tap, its line and its changes.
+const poly = (n, r, start = -90) => Array.from({ length: n }, (_, i) => at360(r, start + i * 360 / n));
+const at360 = (r, deg, ry = r) => [100 + r * Math.cos(deg * Math.PI / 180), 100 + ry * Math.sin(deg * Math.PI / 180)];
+const round = (rx, ry) => Array.from({ length: 48 }, (_, i) => at360(rx, -90 + i * 7.5, ry));
+const HEART = Array.from({ length: 48 }, (_, i) => {
+  const a = i * Math.PI / 24;
+  return [100 + 4.6 * 16 * Math.sin(a) ** 3, 92 - 4.6 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))];
+});
+const span = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+// big: only at the Big level · pts: outline · tap: the phrase · parts: what lights up, as point numbers (one = a corner,
+// more = a side), with an optional clip instead of the count · line: what makes the shape · changes: poses it changes
+// to (to = other points, then sx/sy stretch, then rot turns) · still: said while it changes.
+const SHAPE_INFO = {
+  circle: { c: "#ffd23f", pts: round(62, 62), tap: "tap-dot", parts: [], line: "A circle is perfectly round. No corners!",
+    changes: [{ sx: 1.4, sy: 1.4 }, { sx: 0.4, sy: 0.4 }], still: "Big! Tiny! Is it still a circle? Yes! It is perfectly round." },
+  square: { c: "#4cc9f0", pts: [[45, 45], [155, 45], [155, 155], [45, 155]], tap: "tap-side", parts: [[0, 1], [1, 2], [2, 3], [3, 0]],
+    line: "A square has four sides, all the same, and four square corners.",
+    changes: [{ rot: 45 }], still: "Tipped on a corner! Is it still a square? Yes! Four sides, all the same, and four square corners." },
+  triangle: { c: "#ff8fab", pts: [[100, 38], [166, 152], [34, 152]], tap: "tap-corner", parts: [[0], [1], [2]],
+    line: "A triangle has three straight sides and three corners.",
+    changes: [{ sx: 0.4, sy: 1.2 }, { sx: 0.4, sy: 1.2, rot: 180 }], still: "Skinny! Upside down! Is it still a triangle? Yes! Three sides and three corners." },
+  rectangle: { c: "#06d6a0", pts: [[35, 60], [165, 60], [165, 140], [35, 140]], tap: "tap-corner", parts: [[0], [1], [2], [3]],
+    line: "A rectangle has four straight sides and four square corners.",
+    changes: [{ sx: 0.5, sy: 2 }, { sx: 1.3, sy: 0.5 }], still: "Tall! Long! Is it still a rectangle? Yes! Four sides and four square corners." },
+  star: { c: "#ff9f1c", pts: Array.from({ length: 10 }, (_, i) => { const p = at360(i % 2 ? 36 : 84, -90 + i * 36); return [p[0], p[1] + 6]; }),
+    tap: "tap-point", parts: [[0], [2], [4], [6], [8]], line: "This star has five points.",
+    changes: [{ rot: 25 }, { rot: 25, sx: 0.5, sy: 0.5 }], still: "Tilted! Small! Is it still a star? Yes! Five points." },
+  heart: { c: "#ff6b6b", pts: HEART, tap: "tap-heart", parts: [span(3, 9), span(39, 45), [24]], says: ["round-top", "round-top", "point"],
+    line: "A heart has two round tops and one point.",
+    changes: [{ sx: 1.25, sy: 0.8 }, { rot: -25 }], still: "Wide! Tilted! Is it still a heart? Yes! Two round tops and one point." },
+  oval: { c: "#b388ff", pts: round(84, 54), tap: "tap-dot", parts: [], line: "An oval is round and stretched.",
+    changes: [{ rot: 90 }, { sx: 0.5, sy: 0.5 }], still: "Standing up! Small! Is it still an oval? Yes! It is round and stretched." },
+  semicircle: { big: true, c: "#ff9f1c", pts: Array.from({ length: 33 }, (_, i) => { const p = at360(72, 180 + i * 5.625); return [p[0], p[1] + 34]; }),
+    tap: "tap-half", parts: [[32, 0], span(0, 32)], spots: [[100, 134], [100, 62]], says: ["straight", "curved"], line: "A semicircle is half of a circle.",
+    changes: [{ rot: 180 }, { rot: 90 }], still: "Upside down! Sideways! Is it still a semicircle? Yes! It is half of a circle." },
+  rhombus: { big: true, c: "#b388ff", pts: [[100, 28], [150, 100], [100, 172], [50, 100]], tap: "tap-side", parts: [[0, 1], [1, 2], [2, 3], [3, 0]],
+    line: "A rhombus has four sides, all the same length. Some people call it a diamond.",
+    changes: [{ rot: 35 }, { to: [[100, 60], [175, 100], [100, 140], [25, 100]] }], still: "Leaning! Wide! Is it still a rhombus? Yes! Four sides, all the same length." },
+  trapezoid: { big: true, c: "#4cc9f0", pts: [[65, 55], [135, 55], [180, 145], [20, 145]], tap: "tap-track", parts: [[0, 1], [2, 3]],
+    line: "A trapezoid has four sides. Two run side by side like train tracks.",
+    changes: [{ rot: 180 }, { to: [[40, 55], [105, 55], [165, 145], [40, 145]] }],
+    still: "Upside down! One steep side! Is it still a trapezoid? Yes! Two sides run side by side like train tracks." },
+  pentagon: { big: true, c: "#06d6a0", pts: poly(5, 80).map(p => [p[0], p[1] + 6]), tap: "tap-side", parts: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]],
+    line: "A pentagon has five straight sides.",
+    changes: [{ to: [[100, 40], [155, 95], [155, 160], [45, 160], [45, 95]] }, { to: [[100, 40], [155, 95], [155, 160], [45, 160], [45, 95]], rot: 180 }],
+    still: "Like a house! Like home plate! Is it still a pentagon? Yes! Five straight sides." },
+  hexagon: { big: true, c: "#ffd23f", pts: poly(6, 80, -120), tap: "tap-side", parts: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0]],
+    line: "A hexagon has six straight sides.",
+    changes: [{ sx: 1.15, sy: 0.6 }, { to: [[60, 45], [125, 30], [175, 95], [140, 160], [75, 170], [30, 110]] }],
+    still: "Stretched! Uneven! Is it still a hexagon? Yes! Six straight sides." },
+  octagon: { big: true, c: "#ff6b6b", pts: poly(8, 82, -112.5), tap: "tap-side", parts: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 0]],
+    line: "An octagon has eight straight sides.",
+    changes: [{ sx: 1.15, sy: 0.6 }], still: "Stretched! Is it still an octagon? Yes! Eight straight sides." },
+};
+// ---- Build: pictures made of shapes. Parts go back to front. at = [centre x, centre y, width, height?] in a 200×200
+// picture (no height = the shape's own proportions), rot turns it. role (default: k) is what the voice calls it:
+// clip part-<scene>-<role>. merge: parts that share one outline at the Big level.
+// open: the dark opening seen when the part swings open at the end. still: parts that don't move at the end.
+const SCENES = [
+  { k: "house", name: "house", done: "You built a house! The lights are on!", merge: ["wall", "roof"],
+    bg: '<rect width="200" height="200" fill="#cfeeff"/><path d="M0 172Q100 160 200 172V200H0Z" fill="#8fd694"/>', parts: [
+    { k: "wall", shape: "rectangle", c: "#ffb4a2", at: [100, 135, 112, 80], say: "A rectangle makes the wall!" },
+    { k: "roof", shape: "triangle", c: "#d1495b", at: [100, 67, 140, 56], say: "A triangle makes the roof!" },
+    { k: "door", shape: "rectangle", c: "#8a5a2b", at: [100, 151, 26, 48], open: "#3b2412", say: "A rectangle makes the door!" },
+    { k: "window1", role: "window", shape: "square", c: "#7a93ac", at: [66, 124, 26], say: "A square makes a window!" },
+    { k: "window2", role: "window", shape: "square", c: "#7a93ac", at: [134, 124, 26], say: "A square makes a window!" },
+    { k: "sun", shape: "circle", c: "#ffd23f", at: [172, 30, 38], say: "A circle makes the sun!" }] },
+  { k: "butterfly", name: "butterfly", done: "You built a butterfly! It flutters!", merge: ["body", "head"],
+    bg: '<rect width="200" height="200" fill="#e6f7d4"/><path d="M96 40Q86 22 76 18M104 40Q114 22 124 18" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="round"/>', parts: [
+    { k: "wing1", role: "wing", shape: "heart", c: "#ff8fab", at: [52, 104, 96], rot: -90, say: "A heart makes a wing!" },
+    { k: "wing2", role: "wing", shape: "heart", c: "#ff8fab", at: [148, 104, 96], rot: 90, say: "A heart makes a wing!" },
+    { k: "body", shape: "oval", c: "#6d597a", at: [100, 112, 22, 98], say: "An oval makes the body!" },
+    { k: "head", shape: "circle", c: "#6d597a", at: [100, 50, 32], say: "A circle makes the head!" }] },
+  { k: "boat", big: true, name: "boat", done: "You built a boat! Off it sails!", merge: ["sail1", "hull"], still: ["sun", "star"],
+    bg: '<rect width="200" height="200" fill="#ffe0c2"/><path d="M0 140H200V200H0Z" fill="#4fa3d1"/><path d="M8 178q12-8 24 0t24 0t24 0t24 0t24 0t24 0t24 0" fill="none" stroke="#bfe3f5" stroke-width="4"/>', parts: [
+    { k: "sun", shape: "semicircle", c: "#ff9f1c", at: [164, 124, 64], say: "A semicircle makes the setting sun!" },
+    { k: "star", shape: "star", c: "#ffd23f", at: [32, 34, 36], say: "A star shines in the sky!" },
+    { k: "sail1", role: "sail", shape: "triangle", c: "#ffffff", at: [72, 88, 58, 88], say: "A triangle makes a sail!" },
+    { k: "sail2", role: "sail", shape: "triangle", c: "#ff8fab", at: [123, 98, 44, 64], say: "A triangle makes a sail!" },
+    { k: "hull", shape: "trapezoid", c: "#a0522d", at: [95, 150, 140, 36], rot: 180, say: "A trapezoid makes the boat!" }] },
+  { k: "rocket", big: true, name: "rocket", done: "You built a rocket! Blast off!", merge: ["body", "nose"], still: ["star"],
+    bg: '<rect width="200" height="200" fill="#2b2d6e"/><g fill="#fff"><circle cx="24" cy="60" r="2"/><circle cx="40" cy="130" r="2.5"/><circle cx="168" cy="110" r="2"/><circle cx="30" cy="22" r="2.5"/><circle cx="180" cy="170" r="2"/></g>', parts: [
+    { k: "body", shape: "rectangle", c: "#e8edf2", at: [100, 100, 54, 84], say: "A rectangle makes the rocket!" },
+    { k: "nose", shape: "triangle", c: "#ff6b6b", at: [100, 35, 54, 46], say: "A triangle makes the nose!" },
+    { k: "window", shape: "hexagon", c: "#4cc9f0", at: [100, 92, 36], say: "A hexagon makes the window!" },
+    { k: "base", shape: "trapezoid", c: "#ff6b6b", at: [100, 153, 88, 22], say: "A trapezoid makes the bottom!" },
+    { k: "flame", shape: "rhombus", c: "#ff9f1c", at: [100, 181, 26, 34], say: "A rhombus makes the fire!" },
+    { k: "star", shape: "star", c: "#ffd23f", at: [166, 40, 40], say: "A star shines in the sky!" }] },
+  { k: "turtle", big: true, name: "turtle", done: "You built a turtle! It walks!", merge: ["head", "shell"],
+    bg: '<rect width="200" height="200" fill="#f6e7b8"/><path d="M0 150Q60 176 200 160V200H0Z" fill="#ecd48c"/>', parts: [
+    { k: "leg1", role: "leg", shape: "oval", c: "#7cb342", at: [56, 66, 48, 28], rot: 45, say: "An oval makes a leg!" },
+    { k: "leg2", role: "leg", shape: "oval", c: "#7cb342", at: [144, 66, 48, 28], rot: -45, say: "An oval makes a leg!" },
+    { k: "leg3", role: "leg", shape: "oval", c: "#7cb342", at: [56, 152, 48, 28], rot: -45, say: "An oval makes a leg!" },
+    { k: "leg4", role: "leg", shape: "oval", c: "#7cb342", at: [144, 152, 48, 28], rot: 45, say: "An oval makes a leg!" },
+    { k: "head", shape: "circle", c: "#7cb342", at: [100, 42, 42], say: "A circle makes the head!" },
+    { k: "shell", shape: "octagon", c: "#b5793a", at: [100, 109, 94], say: "An octagon makes the shell!" },
+    { k: "pattern", shape: "pentagon", c: "#e0aa5e", at: [100, 107, 46], say: "A pentagon makes the pattern!" }] },
+];
 const OBJ_TEXT = Object.fromEntries(OBJECTS.map(o => ["obj-" + o.k, o.say]));
 
 /* ---------- state ---------- */
 const $ = id => document.getElementById(id);
-let kind = "both", choiceCount = 3, roundSize = 5;
-let deck = [];       // questions in this round
-let states = [];     // per question: { solved }
+let mode = "meet", level = "little", kind = "both", choiceCount = 3, roundSize = 5;
+let deck = [];       // items in this round: { type: "meet", shape } | { type: "find" | "name", … } | { type: "build", scene, tray }
+// per item: { solved } plus, for Meet, tapped (part numbers) and phase (0 tap the parts, 1 change it), and for Build,
+// placed (part keys), picked (place in the tray) and misses
+let states = [];
 let index = 0;       // deck.length means the finish screen
+let meetAt = 0;      // where the next Meet round starts, so "Play again" meets new shapes
 let hintTimer = null;
 let seq = 0;         // changes whenever audio is stopped, so old callbacks do nothing
-let playing = null;
+let anim = 0;        // changes whenever the board is drawn, so old animations stop
+// One audio element for every clip: iOS only keeps letting a page play through an element a touch started.
+const player = new Audio();
+let blocked = null;  // what the browser refused to play before the child touched the page
 
 /* ---------- helpers ---------- */
 function shuffle(a) {
@@ -245,10 +495,24 @@ function shuffle(a) {
   return a;
 }
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+function flatShapes() { return SHAPES_2D.filter(s => level === "big" || !SHAPE_INFO[s].big); }
 function shapeSet() {
-  if (kind === "2d") return SHAPES_2D;
+  if (kind === "2d") return flatShapes();
   if (kind === "3d") return SHAPES_3D;
-  return SHAPES_2D.concat(SHAPES_3D);
+  return flatShapes().concat(SHAPES_3D);
+}
+function activeScenes() { return SCENES.filter(s => level === "big" || !s.big); }
+function sceneOf(k) { return SCENES.find(s => s.k === k); }
+function roleOf(p) { return p.role || p.k; }
+function reduced() { return matchMedia("(prefers-reduced-motion: reduce)").matches; }
+function isTwin(a, b) { return TWINS.some(([x, y]) => (x === a && y === b) || (x === b && y === a)); }
+// n other shapes, none of which could also be a right answer (or be confused with each other)
+function distractors(target, n) {
+  const out = [];
+  for (const s of shuffle(shapeSet().filter(s => s !== target))) {
+    if (out.length < n && ![target, ...out].some(x => isTwin(x, s))) out.push(s);
+  }
+  return out;
 }
 function objectPool() { const s = shapeSet(); return OBJECTS.filter(o => s.includes(o.shape)); }
 function solvedCount() { return states.filter(s => s.solved).length; }
@@ -286,71 +550,115 @@ function makeQuestion() {
     const shapes = shapeSet();
     const target = pick(shapes);
     const obj = pick(OBJECTS.filter(o => o.shape === target && shapeSet().includes(o.shape)));
-    const others = shuffle(shapes.filter(s => s !== target)).slice(0, choiceCount - 1);
+    const others = distractors(target, choiceCount - 1);
     const distract = others.map(s => pick(OBJECTS.filter(o => o.shape === s)));
     return { type: "find", target, obj, choices: shuffle([obj, ...distract]) };
   }
   const obj = pick(objectPool());
-  const others = shuffle(shapeSet().filter(s => s !== obj.shape)).slice(0, choiceCount - 1);
+  const others = distractors(obj.shape, choiceCount - 1);
   return { type: "name", target: obj.shape, obj, choices: shuffle([obj.shape, ...others]) };
 }
+
+function makeDeck() {
+  if (mode === "find") return Array.from({ length: roundSize }, makeQuestion);
+  if (mode === "build") return activeScenes().map(s => ({ type: "build", scene: s.k, tray: shuffle(s.parts.map(p => p.shape)) }));
+  const all = flatShapes(), n = Math.min(roundSize, all.length), from = meetAt;
+  meetAt = (meetAt + n) % all.length;
+  return Array.from({ length: n }, (_, i) => ({ type: "meet", shape: all[(from + i) % all.length] }));
+}
+function freshState() { return { solved: false, tapped: [], phase: 0, placed: [], picked: null, misses: 0 }; }
 
 /* ---------- audio ---------- */
 function stopAudio() {
   seq++;
-  if (playing) { try { playing.pause(); } catch (e) {} playing = null; }
+  blocked = null;
+  try { player.pause(); } catch (e) {}
   try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) {}
 }
 function clipText(n) {
+  let m;
+  if (PHRASES[n]) return PHRASES[n];
+  if (DEVICE_PHRASES[n]) return DEVICE_PHRASES[n];
   if (n.startsWith("shape-")) return n.slice(6);
   if (n.startsWith("obj-")) return OBJ_TEXT[n] || "";
   if (n.startsWith("p-")) return PRAISE[Number(n.slice(2))] || "";
-  return PHRASES[n] || DEVICE_PHRASES[n] || "";
+  if (n.startsWith("n-")) return NUMBERS[Number(n.slice(2)) - 1] || "";
+  if ((m = n.match(/^line-(.+)$/))) return (SHAPE_INFO[m[1]] || {}).line || "";
+  if ((m = n.match(/^still-(.+)$/))) return (SHAPE_INFO[m[1]] || {}).still || "";
+  if ((m = n.match(/^scene-(.+)$/)) && sceneOf(m[1])) return sceneText(sceneOf(m[1]));
+  if ((m = n.match(/^done-(.+)$/)) && sceneOf(m[1])) return sceneOf(m[1]).done;
+  if ((m = n.match(/^part-([a-z]+)-(.+)$/)) && sceneOf(m[1])) return (sceneOf(m[1]).parts.find(p => roleOf(p) === m[2]) || {}).say || "";
+  return "";
 }
-function speakDevice(text, voiceName, done) {
+function sceneText(s) { return `Let's build ${article(s.name)} ${s.name}!`; }
+function speakDevice(text, voiceName, done, pitch = 1.2) {
   let fired = false;
   const fin = () => { if (!fired) { fired = true; setTimeout(done, 300); } };
   try {
     if (!("speechSynthesis" in window) || !text) return fin();
     const u = new SpeechSynthesisUtterance(text);
-    const v = speechSynthesis.getVoices().find(x => x.name === voiceName);
+    const v = voiceName && speechSynthesis.getVoices().find(x => x.name === voiceName);
     if (v) u.voice = v;
-    u.rate = 0.85; u.pitch = 1.2;
+    u.rate = 0.85; u.pitch = pitch;
     u.onend = fin; u.onerror = fin;
     window.__utter = u;
     speechSynthesis.resume();
     speechSynthesis.speak(u);
-    setTimeout(fin, 4000);
+    setTimeout(fin, 8000);
   } catch (e) { fin(); }
 }
-// Play one clip with the chosen voice, then call done exactly once.
-function playOne(name, done) {
+// Play one clip with the chosen voice, then call done exactly once. If the browser refuses to play before the
+// first touch, call refused instead. A clip that fails any other way uses the device voice.
+function playOne(name, done, refused) {
   let fired = false;
   const d = () => { if (!fired) { fired = true; done(); } };
-  if (name === null) { setTimeout(d, 450); return; }
   const voice = $("voice").value;
   if (voice.startsWith("dev:")) { speakDevice(clipText(name), voice.slice(4), d); return; }
-  const a = new Audio((voice === "boy" ? "audio-m/" : "audio/") + name + ".wav");
-  playing = a;
-  a.onended = d;
-  a.onerror = d;
-  const p = a.play();
-  if (p && typeof p.catch === "function") p.catch(d);
+  const token = seq;
+  let fell = false;
+  const fallback = () => {
+    if (fell || fired || token !== seq) return;
+    fell = true;
+    speakDevice(clipText(name), null, d, voice === "boy" ? 0.95 : 1.25);
+  };
+  player.onended = d;
+  player.onerror = fallback;
+  player.src = (voice === "boy" ? "audio-m/" : "audio/") + name + ".wav";
+  const p = player.play();
+  if (p && typeof p.catch === "function") p.catch(e => {
+    if (e && e.name === "NotAllowedError" && !fired && token === seq) { fired = true; refused(); }
+    else fallback();
+  });
 }
-function playSequence(names) {
+// Say the clips one after another; onStart(name, i) runs as each one starts.
+function playSequence(names, onStart) {
   stopAudio();
   const token = seq;
   let i = 0;
   const next = () => {
-    if (token !== seq) return;
-    if (i >= names.length) return;
-    playOne(names[i++], next);
+    if (token !== seq || i >= names.length) return;
+    if (onStart) onStart(names[i], i);
+    playOne(names[i++], next, () => { blocked = names.slice(i - 1); });
   };
   next();
 }
+// The first touch or key press anywhere: play what the browser refused before it.
+function playBlocked() {
+  if (blocked) playSequence(blocked);
+}
+["click", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, playBlocked, true));
+function thisIs(shape) { return article(shape) === "an" ? "this-is-an" : "this-is-a"; }
 // Spoken prompt before the child answers
-function promptClips(q) {
+function promptClips(q, st) {
+  if (q.type === "meet") return st.phase ? ["tap-shape"] : [thisIs(q.shape), "shape-" + q.shape, SHAPE_INFO[q.shape].tap];
+  if (q.type === "build") return ["scene-" + q.scene, "build-how"];
   return q.type === "find" ? ["find-the", "shape-" + q.target] : ["what-shape"];
+}
+function promptText(q, st) {
+  if (q.type === "meet") return st.solved || !st.phase ? `${PHRASES[thisIs(q.shape)]} ${q.shape}!` : PHRASES["tap-shape"];
+  if (q.type === "build") return st.solved ? `You built ${article(sceneOf(q.scene).name)} ${sceneOf(q.scene).name}!` : sceneText(sceneOf(q.scene));
+  if (st.solved) return `${Article(q.obj.say)} ${q.obj.say} is ${article(q.target)} ${q.target}!`;
+  return q.type === "find" ? `Find the ${q.target}` : "What shape is this?";
 }
 // Spoken celebration: "A pizza slice is a triangle"
 function solvedClips(q) {
@@ -361,17 +669,19 @@ function solvedClips(q) {
 function newGame() {
   logged = false;
   stopAudio();
-  deck = Array.from({ length: roundSize }, makeQuestion);
-  states = deck.map(() => ({ solved: false }));
+  deck = makeDeck();
+  states = deck.map(freshState);
   index = 0;
   renderQuestion();
   sayPrompt();
 }
 function sayPrompt() {
   if (index >= deck.length) return;
-  const q = deck[index];
-  if (states[index].solved) playSequence(solvedClips(q));
-  else playSequence(promptClips(q));
+  const q = deck[index], st = states[index];
+  if (!st.solved) { playSequence(promptClips(q, st)); return; }
+  if (q.type === "meet") replayMeet(q);
+  else if (q.type === "build") { drawScene(q, st); playSequence(["done-" + q.scene]); }
+  else playSequence(solvedClips(q));
 }
 function renderDots() {
   const box = $("progress");
@@ -381,7 +691,7 @@ function renderDots() {
     d.className = "dot" + (states[i] && states[i].solved ? " on" : "") + (i === index ? " cur" : "");
     box.appendChild(d);
   });
-  box.setAttribute("aria-label", `Question ${Math.min(index + 1, deck.length)} of ${deck.length}`);
+  box.setAttribute("aria-label", `${Math.min(index + 1, deck.length)} of ${deck.length}`);
 }
 function renderQuestion() {
   if (index >= deck.length) { renderFinish(); return; }
@@ -391,10 +701,26 @@ function renderQuestion() {
   renderDots();
   $("stars").textContent = "⭐ " + solvedCount();
 
-  const prompt = $("prompt");
-  if (st.solved) prompt.textContent = `${Article(q.obj.say)} ${q.obj.say} is ${article(q.target)} ${q.target}!`;
-  else prompt.textContent = q.type === "find" ? `Find the ${q.target}` : "What shape is this?";
-
+  $("prompt").textContent = promptText(q, st);
+  showParts(q.type);
+  if (q.type === "meet") renderMeet(q, st);
+  else if (q.type === "build") renderBuild(q, st);
+  else renderFind(q, st);
+  setNav();
+  resetHint();
+}
+function showParts(type) {
+  const boardOn = type === "meet" || type === "build";
+  $("board").classList.toggle("hidden", !boardOn);
+  $("tray").classList.toggle("hidden", type !== "build");
+  $("stage").classList.toggle("hidden", boardOn);
+  $("choices").classList.toggle("hidden", boardOn);
+  document.querySelector("main").className = `${boardOn ? type : "find"} ${level}`;
+  anim++;
+  if (!boardOn) $("board").innerHTML = "";
+  if (type !== "build") $("tray").innerHTML = "";
+}
+function renderFind(q, st) {
   // Stage: name questions always show the real object; find questions reveal it once solved
   const stage = $("stage");
   stage.classList.toggle("reveal", st.solved);
@@ -421,8 +747,6 @@ function renderQuestion() {
   });
 
   $("msg").textContent = st.solved ? `Yes! ${q.obj.say}!` : "Tap the right one!";
-  setNav();
-  resetHint();
 }
 function renderFinish() {
   const n = solvedCount();
@@ -431,9 +755,11 @@ function renderFinish() {
   $("progress").setAttribute("aria-label", "All done");
   $("stars").textContent = "⭐ " + n;
   $("prompt").textContent = "All done!";
-  $("stage").innerHTML = '<span class="emo">🏆</span>';
+  showParts("finish");
+  $("stage").classList.remove("reveal");
+  $("stage").innerHTML = '<span class="emo" role="img" aria-label="Trophy">🏆</span>';
   $("choices").innerHTML = "";
-  $("msg").textContent = `You got ${n} of ${deck.length} right! ${"⭐".repeat(n)}`;
+  $("msg").textContent = n || mode === "find" ? `You got ${n} of ${deck.length}${mode === "find" ? " right" : ""}! ${"⭐".repeat(n)}` : "Let's play again! 🔁";
   clearTimeout(hintTimer);
   setNav();
 }
@@ -441,7 +767,7 @@ function setNav() {
   const finished = index >= deck.length;
   $("back").disabled = index === 0;
   $("next").textContent = finished ? "🔁" : (index === deck.length - 1 ? "🏆" : "▶");
-  $("next").setAttribute("aria-label", finished ? "Play again" : (index === deck.length - 1 ? "Finish" : "Next question"));
+  $("next").setAttribute("aria-label", finished ? "Play again" : (index === deck.length - 1 ? "Finish" : "Next"));
   $("sayBtn").disabled = finished;
   $("hintBtn").disabled = finished;
 }
@@ -459,6 +785,399 @@ function goBack() {
   sayPrompt();
 }
 
+function wobble(el) {
+  if (!el) return;
+  el.classList.remove("wobble");
+  void el.offsetWidth;
+  el.classList.add("wobble");
+}
+function popStars() {
+  const stars = $("stars");
+  stars.textContent = "⭐ " + solvedCount();
+  stars.classList.remove("pop");
+  void stars.offsetWidth;
+  stars.classList.add("pop");
+}
+
+/* ---------- drawing shapes ---------- */
+const ptsAttr = pts => pts.map(p => p.map(n => +n.toFixed(2)).join(",")).join(" ");
+// A shape's points in a pose: other points (to), then stretched, then turned about the middle.
+function pose(shape, { to, sx = 1, sy = 1, rot = 0 } = {}) { return turn(to || SHAPE_INFO[shape].pts, sx, sy, rot); }
+function turn(pts, sx, sy, rot, cx = 100, cy = 100) {
+  const c = Math.cos(rot * Math.PI / 180), s = Math.sin(rot * Math.PI / 180);
+  return pts.map(([x, y]) => {
+    const dx = (x - cx) * sx, dy = (y - cy) * sy;
+    return [cx + dx * c - dy * s, cy + dx * s + dy * c];
+  });
+}
+function between(shape, a, b, f) {
+  const A = a.to || SHAPE_INFO[shape].pts, B = b.to || SHAPE_INFO[shape].pts, mix = (x, y) => x + (y - x) * f;
+  return turn(A.map((p, i) => [mix(p[0], B[i][0]), mix(p[1], B[i][1])]),
+    mix(a.sx || 1, b.sx || 1), mix(a.sy || 1, b.sy || 1), mix(a.rot || 0, b.rot || 0));
+}
+function bbox(pts) {
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+// A scene part's outline: the shape fitted into its place, then turned.
+function partPts(p) {
+  const base = SHAPE_INFO[p.shape].pts, b = bbox(base);
+  const [cx, cy, w, h = w * b.h / b.w] = p.at;
+  return turn(base.map(([x, y]) => [cx + ((x - b.x) / b.w - 0.5) * w, cy + ((y - b.y) / b.h - 0.5) * h]), 1, 1, p.rot || 0, cx, cy);
+}
+
+/* ---------- Meet: tap the parts, hear what makes the shape, then change it ---------- */
+function spotsOf(shape) {
+  const info = SHAPE_INFO[shape];
+  if (info.spots) return info.spots;
+  if (!info.parts.length) return [info.pts[0]]; // round: the dot that rolls
+  return info.parts.map(part => {
+    if (part.length === 2) { const [a, b] = part.map(i => info.pts[i]); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
+    return info.pts[part[Math.floor(part.length / 2)]];
+  });
+}
+function litPart(shape, i) {
+  const info = SHAPE_INFO[shape];
+  const part = info.parts[i];
+  if (!part) return `<polygon class="lit" points="${ptsAttr(info.pts)}"/>`; // round: all the way around
+  if (part.length === 1) { const [x, y] = info.pts[part[0]]; return `<circle cx="${x}" cy="${y}" r="10" fill="#7b2cbf"/>`; }
+  return `<polyline class="lit" points="${ptsAttr(part.map(j => info.pts[j]))}"/>`;
+}
+function bodyOf(shape, pts) { return `<polygon class="body" fill="${SHAPE_INFO[shape].c}" points="${ptsAttr(pts)}"/>`; }
+// Before and after side by side: what a solved card shows when motion is reduced.
+function frames(shape) {
+  const all = [{}, ...SHAPE_INFO[shape].changes], w = 200 / all.length;
+  return all.map((c, i) => `<svg class="frame" x="${i * w}" y="${100 - w / 2}" width="${w}" height="${w}" viewBox="0 0 200 200">${bodyOf(shape, pose(shape, c))}</svg>`).join("");
+}
+function meetLabel(q, st) {
+  const info = SHAPE_INFO[q.shape];
+  return st.solved ? `${q.shape}. ${info.line} ${info.still}` : `${Article(q.shape)} ${q.shape}`;
+}
+function drawMeet(q, st, lit = st.phase ? [] : st.tapped) {
+  anim++;
+  const info = SHAPE_INFO[q.shape], board = $("board");
+  const still = st.solved && reduced();
+  const last = info.changes[info.changes.length - 1];
+  let el = board.querySelector("svg");
+  if (!el) {
+    board.innerHTML = '<svg viewBox="0 0 200 200" role="img" focusable="false"></svg>';
+    el = board.querySelector("svg");
+  }
+  el.setAttribute("class", "");
+  el.setAttribute("aria-label", meetLabel(q, st));
+  el.innerHTML = still && !lit.length ? frames(q.shape)
+    : bodyOf(q.shape, st.solved && !lit.length ? pose(q.shape, last) : info.pts) + lit.map(i => litPart(q.shape, i)).join("");
+}
+function renderMeet(q, st) {
+  const board = $("board"), info = SHAPE_INFO[q.shape];
+  board.innerHTML = "";
+  drawMeet(q, st);
+  if (st.phase) {
+    const b = document.createElement("button");
+    b.className = "target whole" + (st.solved ? "" : " glow");
+    b.style.left = b.style.top = "50%";
+    b.setAttribute("aria-label", st.solved ? `Change the ${q.shape} again` : `Change the ${q.shape}`);
+    board.appendChild(b);
+  } else {
+    spotsOf(q.shape).forEach(([x, y], i) => {
+      const b = document.createElement("button");
+      b.className = "target";
+      b.dataset.part = i;
+      b.style.left = x / 2 + "%";
+      b.style.top = y / 2 + "%";
+      board.appendChild(b);
+    });
+    markSpots(q, st);
+  }
+  $("msg").textContent = st.solved ? info.line : st.phase ? info.line : PHRASES[info.tap];
+}
+function partName(shape, i) {
+  const says = SHAPE_INFO[shape].says;
+  if (says) return clipText(says[i]).replace("!", "");
+  return { "tap-corner": "Corner", "tap-point": "Point", "tap-dot": "Dot" }[SHAPE_INFO[shape].tap] || "Side";
+}
+function markSpots(q, st) {
+  document.querySelectorAll("#board .target").forEach((b, i) => {
+    const n = st.tapped.indexOf(i);
+    b.classList.toggle("on", n >= 0);
+    b.dataset.n = n >= 0 && SHAPE_INFO[q.shape].parts.length ? n + 1 : "";
+    const name = partName(q.shape, i), one = SHAPE_INFO[q.shape].parts.length < 2;
+    b.setAttribute("aria-label", one ? name : `${name} ${i + 1}${n >= 0 ? ", counted" : ""}`);
+  });
+}
+function partClip(shape, i, n) { const says = SHAPE_INFO[shape].says; return says ? says[i] : `n-${n}`; }
+function tapPart(i, btn) {
+  if (index >= deck.length) return;
+  const q = deck[index], st = states[index], info = SHAPE_INFO[q.shape];
+  if (q.type !== "meet" || st.phase) return;
+  resetHint();
+  if (st.tapped.includes(i)) { wobble(btn); playSequence([partClip(q.shape, i, st.tapped.indexOf(i) + 1)]); return; } // counted already: hear it again
+  st.tapped.push(i);
+  const clips = info.parts.length ? [partClip(q.shape, i, st.tapped.length)] : [];
+  beep(330 + st.tapped.length * 60, 0.15, "sine");
+  if (st.tapped.length < Math.max(1, info.parts.length)) {
+    drawMeet(q, st);
+    markSpots(q, st);
+    playSequence(clips);
+    return;
+  }
+  // All counted: say what makes the shape, then ask for the change.
+  const hadFocus = document.activeElement === btn;
+  st.phase = 1;
+  renderQuestion();
+  if (hadFocus) document.querySelector("#board .target").focus({ preventScroll: true });
+  drawMeet(q, st, st.tapped);
+  if (!info.parts.length) roll(q.shape);
+  playSequence([...clips, "line-" + q.shape, "tap-shape"]);
+}
+// A dot rolls all the way around a round shape (reduced motion: the lit outline says it).
+function roll(shape) {
+  if (reduced()) return;
+  const token = anim, pts = SHAPE_INFO[shape].pts, t0 = performance.now(), T = 2000;
+  const el = document.querySelector("#board svg");
+  el.insertAdjacentHTML("beforeend", '<circle class="roller" r="11" fill="#1d3557"/>');
+  const dot = el.lastElementChild;
+  const step = now => {
+    if (token !== anim) return;
+    const f = Math.min(1, Math.max(0, (now - t0) / T)), p = pts[Math.round(f * pts.length) % pts.length];
+    dot.setAttribute("cx", p[0]); dot.setAttribute("cy", p[1]);
+    if (f < 1) requestAnimationFrame(step);
+  };
+  step(t0);
+}
+// The shape changes: from its usual look through each pose.
+function playChange(q, st) {
+  if (reduced()) { drawMeet(q, st, []); return; }
+  drawMeet(q, st, []);
+  const token = anim, body = document.querySelector("#board .body");
+  const stops = [{}, ...SHAPE_INFO[q.shape].changes], MOVE = 800, REST = 700, t0 = performance.now();
+  const step = now => {
+    if (token !== anim) return;
+    const t = Math.max(0, now - t0), k = Math.min(stops.length - 2, Math.floor(t / (MOVE + REST)));
+    const f = Math.min(1, (t - k * (MOVE + REST)) / MOVE), e = f * f * (3 - 2 * f);
+    body.setAttribute("points", ptsAttr(between(q.shape, stops[k], stops[k + 1], e)));
+    if (k < stops.length - 2 || f < 1) requestAnimationFrame(step);
+  };
+  step(t0);
+}
+function tapShape() {
+  if (index >= deck.length) return;
+  const q = deck[index], st = states[index];
+  if (q.type !== "meet" || !st.phase) return;
+  const info = SHAPE_INFO[q.shape], first = !st.solved;
+  if (!first) { playChange(q, st); $("msg").textContent = info.still; playSequence(["still-" + q.shape]); return; }
+  const hadFocus = document.activeElement && document.activeElement.classList.contains("whole");
+  st.solved = true;
+  renderQuestion();
+  if (hadFocus) document.querySelector("#board .target").focus({ preventScroll: true });
+  playChange(q, st);
+  $("msg").textContent = info.still;
+  popStars();
+  fanfare();
+  burst();
+  playSequence(["still-" + q.shape, `p-${Math.floor(Math.random() * PRAISE.length)}`]);
+}
+// 🔊 on a finished card: count the parts again, say the line, change the shape.
+function replayMeet(q) {
+  const st = states[index], info = SHAPE_INFO[q.shape], n = info.parts.length;
+  const counts = info.parts.map((_, i) => partClip(q.shape, i, i + 1));
+  const clips = [thisIs(q.shape), "shape-" + q.shape, ...counts, "line-" + q.shape, "still-" + q.shape];
+  playSequence(clips, (name, i) => {
+    if (i >= 2 && i < 2 + n) drawMeet(q, st, span(0, i - 2));
+    else if (name.startsWith("line-")) { drawMeet(q, st, n ? span(0, n - 1) : [0]); if (!n) roll(q.shape); $("msg").textContent = info.line; }
+    else if (name.startsWith("still-")) { playChange(q, st); $("msg").textContent = info.still; }
+  });
+}
+
+/* ---------- Build: put shapes together to make a picture ---------- */
+let dragging = null;   // { el, i, id, x, y, moved }
+let dragged = false;   // the click that ends a drag is not a tap
+function openParts(q, st) { return sceneOf(q.scene).parts.filter(p => !st.placed.includes(p.k)); }
+function merged(q, p) { const s = sceneOf(q.scene); return level === "big" && s.merge.includes(p.k); }
+// The tray: every piece at Big; at Little just the next one, already picked up.
+function trayOf(q, st) {
+  if (level === "little") { const p = openParts(q, st)[0]; return p ? [p.shape] : []; }
+  const left = q.tray.slice();
+  st.placed.forEach(k => left.splice(left.indexOf(sceneOf(q.scene).parts.find(p => p.k === k).shape), 1));
+  return left;
+}
+function pickedShape(q, st) {
+  const tray = trayOf(q, st);
+  return st.picked === null ? null : tray[st.picked] || null;
+}
+function drawScene(q, st, fresh = null) {
+  anim++;
+  const s = sceneOf(q.scene), open = openParts(q, st);
+  const group = open.filter(p => merged(q, p));
+  let groupDrawn = false;
+  const draw = p => {
+    const pts = ptsAttr(partPts(p));
+    const behind = p.open && st.solved ? `<polygon fill="${p.open}" points="${pts}"/>` : "";
+    if (st.placed.includes(p.k)) return behind + `<polygon class="set part r-${roleOf(p)}${p.k === fresh ? " new" : ""}" data-part="${p.k}" fill="${p.c}" points="${pts}"/>`;
+    if (!merged(q, p) || group.length < 2) return `<polygon class="slot" points="${pts}"/>`;
+    if (groupDrawn) return "";
+    groupDrawn = true; // one outline around all of them: thick outlines first, then fills that hide the inside lines
+    return group.map(g => `<polygon class="slot under" points="${ptsAttr(partPts(g))}"/>`).join("") +
+      group.map(g => `<polygon class="slot over" points="${ptsAttr(partPts(g))}"/>`).join("");
+  };
+  const stays = s.parts.filter(p => (s.still || []).includes(p.k)), moves = s.parts.filter(p => !stays.includes(p));
+  const board = $("board");
+  let el = board.querySelector("svg");
+  if (!el) { board.innerHTML = '<svg viewBox="0 0 200 200" role="img" focusable="false"></svg>'; el = board.querySelector("svg"); }
+  el.setAttribute("class", `k-${s.k}`);
+  el.setAttribute("aria-label", st.solved ? `${Article(s.name)} ${s.name}` :
+    `${Article(s.name)} ${s.name} to build, ${open.length} ${open.length === 1 ? "shape" : "shapes"} to go`);
+  el.innerHTML = s.bg + stays.map(draw).join("") + `<g class="move whole-pic">${moves.map(draw).join("")}</g>`;
+  if (st.solved) { void board.offsetWidth; el.classList.add("alive"); }
+}
+function renderBuild(q, st, fresh = null) {
+  const s = sceneOf(q.scene), board = $("board");
+  if (level === "little" && !st.solved) st.picked = 0;
+  board.querySelectorAll("button").forEach(b => b.remove());
+  drawScene(q, st, fresh);
+  openParts(q, st).forEach(p => {
+    const b = bbox(partPts(p)), el = document.createElement("button");
+    el.className = "place";
+    el.dataset.part = p.k;
+    el.style.left = (b.x + b.w / 2) / 2 + "%";
+    el.style.top = (b.y + b.h / 2) / 2 + "%";
+    el.style.width = `max(44px, ${b.w / 2}%)`;
+    el.style.height = `max(44px, ${b.h / 2}%)`;
+    el.setAttribute("aria-label", merged(q, p) ? `Place for the ${roleOf(p)}` : `Place for the ${roleOf(p)}, ${article(p.shape)} ${p.shape}`);
+    board.appendChild(el);
+  });
+  renderTray(q, st);
+  if (st.solved) $("msg").textContent = s.done;
+  else if (!st.placed.length) $("msg").textContent = PHRASES["build-how"];
+}
+function renderTray(q, st) {
+  const box = $("tray");
+  box.innerHTML = "";
+  trayOf(q, st).forEach((shape, i) => {
+    const b = document.createElement("button");
+    b.className = "piece" + (st.picked === i ? " picked" : "");
+    b.dataset.i = i;
+    b.dataset.shape = shape;
+    b.setAttribute("aria-label", shape);
+    b.setAttribute("aria-pressed", String(st.picked === i));
+    b.innerHTML = `<svg viewBox="0 0 200 200" aria-hidden="true" focusable="false"><polygon fill="${SHAPE_INFO[shape].c}" points="${ptsAttr(SHAPE_INFO[shape].pts)}"/></svg>`;
+    box.appendChild(b);
+  });
+}
+function pickPiece(i, speak = true) {
+  if (index >= deck.length) return;
+  const q = deck[index], st = states[index];
+  if (q.type !== "build" || st.solved) return;
+  st.picked = i;
+  document.querySelectorAll(".piece").forEach((b, j) => {
+    b.classList.toggle("picked", j === i);
+    b.setAttribute("aria-pressed", String(j === i));
+  });
+  if (speak) playSequence(["shape-" + pickedShape(q, st)]);
+  resetHint();
+}
+// Where a point on the screen is in the picture, and how many picture units 44px is there.
+function toPicture(x, y) {
+  const r = $("board").getBoundingClientRect();
+  return { x: (x - r.left) / r.width * 200, y: (y - r.top) / r.height * 200, touch: 44 / r.width * 200 };
+}
+function covers(p, at) {
+  const b = bbox(partPts(p)), px = Math.max(4, (at.touch - b.w) / 2), py = Math.max(4, (at.touch - b.h) / 2);
+  return at.x >= b.x - px && at.x <= b.x + b.w + px && at.y >= b.y - py && at.y <= b.y + b.h + py;
+}
+// The part a shape dropped at a point fills: an open place of that shape there (a shared outline counts as one
+// place), the nearest if several. null = over another shape's place, undefined = over nothing.
+function partAt(q, st, shape, at) {
+  const open = openParts(q, st), over = open.filter(p => covers(p, at));
+  if (!over.length) return undefined;
+  const inGroup = over.some(p => merged(q, p));
+  const near = p => { const b = bbox(partPts(p)); return Math.hypot(b.x + b.w / 2 - at.x, b.y + b.h / 2 - at.y); };
+  const direct = over.filter(p => p.shape === shape).sort((a, b) => near(a) - near(b));
+  if (direct.length) return direct[0];
+  const shared = inGroup ? open.filter(p => merged(q, p) && p.shape === shape) : [];
+  return shared[0] || null;
+}
+function tapPlace(k, e) {
+  if (index >= deck.length) return;
+  const q = deck[index], st = states[index];
+  if (q.type !== "build" || st.solved) return;
+  const shape = pickedShape(q, st);
+  if (!shape) { playSequence(["pick-shape"]); $("msg").textContent = PHRASES["pick-shape"]; resetHint(); return; }
+  const own = sceneOf(q.scene).parts.find(p => p.k === k);
+  // A finger or mouse tap goes by where it landed (places can overlap); a key press means this very place.
+  let part = e && e.detail ? partAt(q, st, shape, toPicture(e.clientX, e.clientY)) : undefined;
+  if (part === undefined) part = own.shape === shape ? own : (merged(q, own) && openParts(q, st).find(p => merged(q, p) && p.shape === shape)) || null;
+  if (part) place(part, !(e && e.detail)); else missed(document.querySelector(".piece.picked"));
+}
+function missed(el) {
+  const st = states[index];
+  st.misses++;
+  wobble(el);
+  beep(220, 0.15, "sine");
+  $("msg").textContent = "Try again!";
+  playSequence(["try-again"]);
+  resetHint();
+  if (st.misses >= 2) markHint();
+}
+function place(p, byKey) {
+  const q = deck[index], st = states[index], s = sceneOf(q.scene);
+  st.placed.push(p.k);
+  st.picked = null;
+  st.misses = 0;
+  const part = `part-${s.k}-${roleOf(p)}`;
+  if (openParts(q, st).length) {
+    renderBuild(q, st, p.k);
+    $("msg").textContent = p.say;
+    beep(660, 0.2);
+    playSequence([part]);
+    resetHint();
+  } else {
+    st.solved = true;
+    renderQuestion();
+    $("msg").textContent = s.done;
+    popStars();
+    fanfare();
+    burst();
+    playSequence([part, "done-" + s.k, `p-${Math.floor(Math.random() * PRAISE.length)}`]);
+  }
+  if (byKey) (document.querySelector(".piece") || $("next")).focus({ preventScroll: true });
+}
+function dragStart(e) {
+  const el = e.target.closest(".piece");
+  if (!el || dragging || (e.pointerType === "mouse" && e.button !== 0)) return;
+  dragging = { el, i: Number(el.dataset.i), id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, item: index };
+  try { el.setPointerCapture(e.pointerId); } catch (err) {}
+}
+function dragMove(e) {
+  if (!dragging || e.pointerId !== dragging.id) return;
+  const dx = e.clientX - dragging.x, dy = e.clientY - dragging.y;
+  if (!dragging.moved) {
+    if (Math.hypot(dx, dy) < 8) return;
+    dragging.moved = true;
+    pickPiece(dragging.i);
+    dragging.el.classList.add("drag");
+  }
+  dragging.el.style.transform = `translate(${dx}px, ${dy}px)`;
+}
+function dragEnd(e) {
+  if (!dragging || e.pointerId !== dragging.id) return;
+  const d = dragging;
+  dragging = null;
+  if (!d.moved) return;
+  dragged = true;
+  setTimeout(() => { dragged = false; }, 0);
+  if (d.item !== index || !d.el.isConnected) return;
+  const q = deck[index], st = states[index];
+  const part = e.type === "pointerup" ? partAt(q, st, d.el.dataset.shape, toPicture(e.clientX, e.clientY)) : undefined;
+  if (part) { place(part); return; }
+  d.el.classList.remove("drag");
+  d.el.classList.add("back");
+  d.el.style.transform = "";
+  setTimeout(() => d.el.classList.remove("back"), 320);
+  if (part === null) missed(null); // over another shape's place
+}
+
 /* ---------- answering ---------- */
 function isCorrect(q, value) {
   return q.type === "find" ? value === q.obj.k : value === q.target;
@@ -468,11 +1187,10 @@ function chooseAnswer(btn) {
   const st = states[index];
   if (st.solved) return;
   const q = deck[index];
+  if (q.type !== "find" && q.type !== "name") return;
 
   if (!isCorrect(q, btn.dataset.value)) {
-    btn.classList.remove("wobble");
-    void btn.offsetWidth;
-    btn.classList.add("wobble");
+    wobble(btn);
     beep(220, 0.15, "sine");
     $("msg").textContent = "Try again!";
     playSequence(["try-again"]);
@@ -485,10 +1203,7 @@ function celebrate() {
   states[index].solved = true;
   clearTimeout(hintTimer);
   renderQuestion();
-  const stars = $("stars");
-  stars.classList.remove("pop");
-  void stars.offsetWidth;
-  stars.classList.add("pop");
+  popStars();
   const pi = Math.floor(Math.random() * PRAISE.length);
   const q = deck[index];
   $("msg").textContent = `${PRAISE[pi]} ${Article(q.obj.say)} ${q.obj.say} is ${article(q.target)} ${q.target}!`;
@@ -500,19 +1215,39 @@ function celebrate() {
 /* ---------- help ---------- */
 function resetHint() {
   clearTimeout(hintTimer);
-  document.querySelectorAll("#choices .choice").forEach(t => t.classList.remove("hint"));
+  document.querySelectorAll(".hint").forEach(t => t.classList.remove("hint"));
   if (index < deck.length && !states[index].solved) {
-    hintTimer = setTimeout(showHint, 10000);
+    hintTimer = setTimeout(autoHint, 10000);
   }
+}
+function autoHint() {
+  if (index >= deck.length || states[index].solved) return;
+  if ($("setup").classList.contains("open") || document.hidden || dragging) { hintTimer = setTimeout(autoHint, 10000); return; }
+  showHint();
+}
+// Meet and Build: make what to tap next glow.
+function markHint() {
+  document.querySelectorAll(".hint").forEach(t => t.classList.remove("hint"));
+  const q = deck[index], st = states[index];
+  if (q.type === "meet") { document.querySelectorAll("#board .target:not(.on)").forEach(t => t.classList.add("hint")); return; }
+  const shape = pickedShape(q, st);
+  if (!shape) { const p = document.querySelector(".piece"); if (p) p.classList.add("hint"); return; }
+  openParts(q, st).filter(p => p.shape === shape).forEach(p => document.querySelector(`.place[data-part="${p.k}"]`).classList.add("hint"));
 }
 function showHint() {
   if (index >= deck.length) return;
   const st = states[index];
   if (st.solved) {
-    $("msg").textContent = "You already found this one! 🎉";
+    $("msg").textContent = "You already got this one! 🎉";
     return;
   }
   const q = deck[index];
+  if (q.type === "meet" || q.type === "build") {
+    markHint();
+    $("msg").textContent = q.type === "build" ? PHRASES["build-how"] : PHRASES[st.phase ? "tap-shape" : SHAPE_INFO[q.shape].tap];
+    playSequence(q.type === "build" ? [pickedShape(q, st) ? "shape-" + pickedShape(q, st) : "build-how"] : [st.phase ? "tap-shape" : SHAPE_INFO[q.shape].tap]);
+    return;
+  }
   document.querySelectorAll("#choices .choice").forEach(t => t.classList.remove("hint"));
   const want = q.type === "find" ? q.obj.k : q.target;
   const t = [...document.querySelectorAll("#choices .choice")].find(x => x.dataset.value === want);
@@ -557,7 +1292,7 @@ function sizeCanvas() { cv.width = innerWidth; cv.height = innerHeight; }
 sizeCanvas();
 addEventListener("resize", sizeCanvas);
 function burst() {
-  if (!cx) return;
+  if (!cx || reduced()) return;
   for (let i = 0; i < 140; i++) {
     parts.push({
       x: innerWidth / 2 + (Math.random() - 0.5) * 120, y: innerHeight * 0.35,
@@ -603,6 +1338,10 @@ function fillVoices() {
 }
 
 /* ---------- settings panel ---------- */
+// Only the settings the chosen game uses
+function showOptions() {
+  document.querySelectorAll("#setup .opt[data-for]").forEach(o => o.classList.toggle("off", !o.dataset.for.split(" ").includes(mode)));
+}
 function setSettings(open) {
   $("setup").classList.toggle("open", open);
   $("settingsBtn").setAttribute("aria-expanded", String(open));
@@ -611,16 +1350,47 @@ function setSettings(open) {
 /* ---------- wiring ---------- */
 $("choices").addEventListener("click", e => {
   const b = e.target.closest(".choice");
-  if (b) chooseAnswer(b);
+  if (b) { audio(); chooseAnswer(b); }
 });
+$("board").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  audio();
+  if (b.classList.contains("whole")) tapShape();
+  else if (b.classList.contains("target")) tapPart(Number(b.dataset.part), b);
+  else tapPlace(b.dataset.part, e);
+});
+$("tray").addEventListener("click", e => {
+  const b = e.target.closest(".piece");
+  if (b && !dragged) { audio(); pickPiece(Number(b.dataset.i)); }
+});
+$("tray").addEventListener("pointerdown", dragStart);
+document.addEventListener("pointermove", dragMove);
+document.addEventListener("pointerup", dragEnd);
+document.addEventListener("pointercancel", dragEnd);
+// Up/Down move between the things to tap (Enter/Space taps, as on any button).
+function moveFocus(step) {
+  const items = [...document.querySelectorAll("#choices .choice, #tray .piece, #board button")].filter(b => b.offsetParent !== null);
+  if (!items.length) return;
+  const at = items.indexOf(document.activeElement);
+  items[at < 0 ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length].focus();
+}
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") { setSettings(false); return; }
+  if (e.target.closest && e.target.closest("#setup")) return; // keys inside settings belong to the controls
+  if (e.repeat && e.key === "Enter") { e.preventDefault(); return; } // a held key taps once
+  if (e.altKey || e.ctrlKey || e.metaKey) return; // browser shortcuts (Alt+← is Back)
+  if (e.repeat && (e.key === "ArrowRight" || e.key === "ArrowLeft")) return;
+  if (dragging && dragging.moved) return;
   if (e.key === "ArrowRight") { audio(); goNext(); return; }
   if (e.key === "ArrowLeft") { audio(); goBack(); return; }
+  if (e.key === "ArrowDown") { e.preventDefault(); moveFocus(1); return; }
+  if (e.key === "ArrowUp") { e.preventDefault(); moveFocus(-1); }
 });
-// Swipe left for next question, right for previous
+// Swipe left for next, right for previous (a touch that starts on the pieces or the picture being built never turns the page)
 let swipeX = null, swipeY = null;
 document.addEventListener("touchstart", e => {
+  if (dragging || (e.target.closest && e.target.closest("#tray, main.build #board"))) { swipeX = null; return; }
   const t = e.changedTouches[0];
   swipeX = t.clientX; swipeY = t.clientY;
 }, { passive: true });
@@ -650,6 +1420,9 @@ document.querySelectorAll(".chip[data-group]").forEach(b => {
     document.querySelectorAll(`.chip[data-group="${g}"]`).forEach(c => {
       c.setAttribute("aria-pressed", c === b ? "true" : "false");
     });
+    if (g === "mode") mode = b.dataset.val;
+    if (g === "level") level = b.dataset.val;
+    if (g === "mode" || g === "level") { meetAt = 0; showOptions(); }
     if (g === "kind") kind = b.dataset.val;
     if (g === "count") choiceCount = Number(b.dataset.val);
     if (g === "round") roundSize = Number(b.dataset.val);
@@ -661,6 +1434,7 @@ $("voice").addEventListener("change", () => { audio(); sayPrompt(); });
 
 // Leaving the game (🏠 or Back): stop any device speech so it doesn't talk over the hub.
 addEventListener("pagehide", stopAudio);
+showOptions();
 fillVoices();
 [300, 1000, 2500].forEach(t => setTimeout(fillVoices, t));
 if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = fillVoices;

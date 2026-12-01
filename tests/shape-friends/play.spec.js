@@ -21,8 +21,12 @@ async function answerCurrent(page) {
   return q;
 }
 
+/** The quiz ("Find") is chosen in settings; the app opens on Meet. */
+const findMode = (page) => page.evaluate(() => { mode = "find"; showOptions(); newGame(); });
+
 test.beforeEach(async ({ page }) => {
   await openApp(page, "shape-friends", { seed: 3 });
+  await findMode(page);
 });
 
 test("starts a 5-question round with 3 choices and the right prompt", async ({ page }) => {
@@ -81,6 +85,7 @@ test("a hint appears by itself after 10 seconds", async ({ page }) => {
   await page.clock.install();
   await page.reload();
   await page.waitForFunction(() => typeof deck !== "undefined" && deck.length > 0);
+  await findMode(page);
   await expect(page.locator("#choices .choice.hint")).toHaveCount(0);
   await page.clock.fastForward(10_500);
   await expect(page.locator("#choices .choice.hint")).toHaveCount(1);
