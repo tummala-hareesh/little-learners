@@ -26,18 +26,26 @@ can't read yet can still play on their own. Big pictures, big buttons, short hap
 ## The games
 
 ### Playroom (the home screen)
-Each game is a big picture tile. **Tap a tile once** and it says the game's name ("Shape Friends! Find the shapes!").
+Each game is a big picture tile. **Tap a tile once** and it says the game's name ("Shape Friends! Meet and build!").
 **Tap it again**, or press the big ▶, to start. A quick double-tap only picks the tile, so the name is always
 heard first. Every game has a 🏠 button that comes back here.
 
-### 🔺 Shape Friends (ages 3–5)
-Two kinds of question, mixed in each round:
+### 🔺 Shape Friends (ages 3–6)
+Three games, chosen in ⚙ settings:
+- **Meet** (opens first): tap a shape's corners or sides to count them aloud, hear what makes it that shape, then watch
+  it change. "Skinny! Upside down! Is it still a triangle? Yes!"
+- **Build**: put shapes together to make a house, a butterfly, a boat, a rocket and a turtle, which come alive when
+  finished. Drag a piece, or tap it and then tap its place.
+- **Find**: a quiz with two kinds of question.
+
+In Find:
 - **"Find the triangle"**: tap the real-world object with that shape (a pizza slice, a kite, a dice…).
 - **"What shape is this?"**: an object is shown, tap its shape name.
 
-It covers 8 flat shapes (circle, square, triangle, rectangle, star, oval, heart, diamond) and 6 solid shapes
-(sphere, cube, cone, cylinder, pyramid, cuboid), using 21 everyday objects. Settings: 2D, 3D or both, 2–4
-choices, and 3, 5 or 10 questions per round.
+It covers 13 flat shapes (circle, square, triangle, rectangle, star, heart, oval, semicircle, rhombus, trapezoid,
+pentagon, hexagon, octagon) and, in Find, 6 solid shapes (sphere, cube, cone, cylinder, pyramid, cuboid), using 37
+everyday objects. The Little level uses the first seven flat shapes; Big uses them all. Settings: game, level, 3, 5 or
+10 in a round, and for Find 2D, 3D or both and 2–4 choices.
 
 ### 🐱 Word Pictures (ages 4–6)
 A hidden picture and scrambled letter tiles. The child spells the word letter by letter. When it's done, the

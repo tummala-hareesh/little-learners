@@ -7,7 +7,7 @@ let C;
 
 test.beforeEach(async ({ page }) => {
   await openApp(page, "shape-friends");
-  C = await page.evaluate(() => ({ SHAPES_2D, SHAPES_3D, OBJECTS, PRAISE, PHRASES, DEVICE_PHRASES }));
+  C = await page.evaluate(() => ({ SHAPES_2D, SHAPES_3D, OBJECTS, PRAISE, PHRASES, DEVICE_PHRASES, NUMBERS, SHAPE_INFO, SCENES }));
 });
 
 test("every shape has at least one real object, and every object has a known shape", () => {
@@ -41,17 +41,19 @@ test("every clip the game can play exists in both voices", () => {
 test("generated questions are always answerable, for every shape set and choice count", async ({ page }) => {
   const problems = await page.evaluate(() => {
     const out = [];
-    for (const k of ["2d", "3d", "both"]) {
+    for (const lv of ["little", "big"]) for (const k of ["2d", "3d", "both"]) {
       for (const n of [2, 3, 4]) {
-        kind = k; choiceCount = n;
+        level = lv; kind = k; choiceCount = n;
         const allowed = shapeSet();
-        for (let i = 0; i < 300; i++) {
+        for (let i = 0; i < 1700; i++) { // 2 levels × 3 sets × 3 counts = over 30,000 questions
           const q = makeQuestion();
-          const tag = `${k}/${n} ${q.type} ${q.target}`;
+          const tag = `${lv}/${k}/${n} ${q.type} ${q.target}`;
           if (!q.obj) { out.push(`${tag}: no object`); continue; }
           if (q.choices.length !== n) out.push(`${tag}: ${q.choices.length} choices`);
           if (!allowed.includes(q.target)) out.push(`${tag}: target outside ${k}`);
           if (q.obj.shape !== q.target) out.push(`${tag}: object ${q.obj.k} is a ${q.obj.shape}`);
+          const names = q.choices.map((c) => (c && c.shape) || c);
+          for (const [a, b] of TWINS) if (names.includes(a) && names.includes(b)) out.push(`${tag}: twins ${a}/${b}`);
           if (q.type === "find") {
             if (q.choices.some((c) => !c)) { out.push(`${tag}: undefined choice`); continue; }
             const shapes = q.choices.map((c) => c.shape);
@@ -128,4 +130,112 @@ test("the waffle is drawn square on every device (inline SVG, equal width and he
   expect(box.isSvg, "waffle should be an inline SVG, not the 🧇 emoji").toBe(true);
   expect(box.w).toBeGreaterThan(40);
   expect(box.w).toBe(box.h);
+});
+
+/* ---------- the shapes themselves ---------- */
+const TWELVE = ["circle", "square", "rectangle", "triangle", "rhombus", "trapezoid", "hexagon", "pentagon", "octagon", "star", "heart", "semicircle"];
+
+test("all 12 named shapes have a Meet card, two quiz objects and a place in a scene", () => {
+  for (const s of TWELVE) {
+    expect(C.SHAPES_2D, s).toContain(s);
+    expect(C.SHAPE_INFO[s], s).toBeTruthy();
+    expect(C.OBJECTS.filter((o) => o.shape === s).length, `objects for ${s}`).toBeGreaterThanOrEqual(2);
+    expect(C.SCENES.some((x) => x.parts.some((p) => p.shape === s)), `scene with ${s}`).toBe(true);
+  }
+  expect(Object.keys(C.SHAPE_INFO).sort()).toEqual([...C.SHAPES_2D].sort());
+});
+
+test("the Little level uses only its seven shapes, in Meet and in its scenes", () => {
+  const little = C.SHAPES_2D.filter((s) => !C.SHAPE_INFO[s].big);
+  expect([...little].sort()).toEqual(["circle", "heart", "oval", "rectangle", "square", "star", "triangle"]);
+  const scenes = C.SCENES.filter((s) => !s.big);
+  expect(scenes.map((s) => s.k)).toEqual(["house", "butterfly"]);
+  for (const s of scenes) for (const p of s.parts) expect(little, `${s.k} ${p.k}`).toContain(p.shape);
+});
+
+test("every line and change names the right shape, and every tap count is the number said", () => {
+  const words = ["", "one", "two", "three", "four", "five", "six", "seven", "eight"];
+  const sides = { square: 4, triangle: 3, rectangle: 4, rhombus: 4, pentagon: 5, hexagon: 6, octagon: 8, star: 5 };
+  for (const [s, i] of Object.entries(C.SHAPE_INFO)) {
+    expect(i.line, s).toContain(s);
+    expect(i.still, s).toContain(`Is it still ${/^[aeiou]/.test(s) ? "an" : "a"} ${s}? Yes!`);
+    expect(C.PHRASES[i.tap], s).toBeTruthy();
+    expect(i.changes.length, s).toBeGreaterThan(0);
+    if (i.says) expect(i.says.length, s).toBe(i.parts.length);
+    if (sides[s]) {
+      expect(i.parts.length, s).toBe(sides[s]);
+      expect(i.line, s).toContain(words[sides[s]]);
+    }
+  }
+});
+
+test("every change and every scene part really is its shape, and stays in the picture", async ({ page }) => {
+  const problems = await page.evaluate(() => {
+    const out = [];
+    const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const sides = (p) => p.map((a, i) => { const b = p[(i + 1) % p.length]; return [b[0] - a[0], b[1] - a[1]]; });
+    const cross = (a, b) => (a[0] * b[1] - a[1] * b[0]) / (Math.hypot(...a) * Math.hypot(...b));
+    const dot = (a, b) => (a[0] * b[0] + a[1] * b[1]) / (Math.hypot(...a) * Math.hypot(...b));
+    const near = (a, b, t = 0.02) => Math.abs(a - b) <= t * Math.max(Math.abs(a), Math.abs(b), 1);
+    const corners = { triangle: 3, square: 4, rectangle: 4, rhombus: 4, trapezoid: 4, pentagon: 5, hexagon: 6, octagon: 8 };
+    const check = (shape, pts, tag) => {
+      const b = bbox(pts);
+      if (b.x < 0 || b.y < 0 || b.x + b.w > 200 || b.y + b.h > 200) out.push(`${tag}: outside the picture`);
+      const s = sides(pts), L = s.map((v) => Math.hypot(...v));
+      if (corners[shape] && pts.length !== corners[shape]) out.push(`${tag}: ${pts.length} corners`);
+      if (corners[shape]) s.forEach((v, i) => { if (cross(v, s[(i + 1) % s.length]) <= 0.05) out.push(`${tag}: corner ${i} isn't a corner`); });
+      if (shape === "square" || shape === "rhombus") if (!L.every((x) => near(x, L[0]))) out.push(`${tag}: sides differ ${L}`);
+      if (shape === "square" || shape === "rectangle") s.forEach((v, i) => { if (Math.abs(dot(v, s[(i + 1) % 4])) > 0.01) out.push(`${tag}: not square corners`); });
+      if (shape === "rhombus" && Math.abs(dot(s[0], s[1])) < 0.1) out.push(`${tag}: it's a square`);
+      if (shape === "rectangle" && near(L[0], L[1], 0.1)) out.push(`${tag}: it's a square`);
+      if (shape === "trapezoid") {
+        if (Math.abs(cross(s[0], s[2])) > 0.01) out.push(`${tag}: no parallel sides`);
+        if (Math.abs(cross(s[1], s[3])) < 0.1) out.push(`${tag}: two pairs of parallel sides`);
+      }
+      if (shape === "circle") {
+        const c = [b.x + b.w / 2, b.y + b.h / 2], r = pts.map((p) => len(p, c));
+        if (!r.every((x) => near(x, r[0]))) out.push(`${tag}: not round`);
+      }
+      const mid = [b.x + b.w / 2, b.y + b.h / 2], radii = pts.map((p) => len(p, mid));
+      if (shape === "oval" && near(Math.min(...radii), Math.max(...radii), 0.15)) out.push(`${tag}: looks like a circle`);
+      if (shape === "semicircle") {
+        const m = [(pts[0][0] + pts[32][0]) / 2, (pts[0][1] + pts[32][1]) / 2], r = pts.map((p) => len(p, m));
+        if (!r.every((x) => near(x, r[0]))) out.push(`${tag}: not half a circle`);
+      }
+    };
+    for (const s of SHAPES_2D) [{}, ...SHAPE_INFO[s].changes].forEach((c, i) => {
+      if (c.to && c.to.length !== SHAPE_INFO[s].pts.length) out.push(`${s} ${i}: points don't match`);
+      check(s, pose(s, c), `${s} pose ${i}`);
+    });
+    for (const sc of SCENES) {
+      const keys = sc.parts.map((p) => p.k);
+      if (new Set(keys).size !== keys.length) out.push(`${sc.k}: duplicate part`);
+      if (sc.merge.some((k) => !keys.includes(k))) out.push(`${sc.k}: unknown merge`);
+      for (const p of sc.parts) {
+        check(p.shape, partPts(p), `${sc.k} ${p.k}`);
+        if (!p.say.startsWith(`${Article(p.shape)} ${p.shape} `)) out.push(`${sc.k} ${p.k}: "${p.say}"`);
+        const same = sc.parts.filter((o) => roleOf(o) === roleOf(p));
+        if (same.some((o) => o.say !== p.say)) out.push(`${sc.k} ${p.k}: one clip, two texts`);
+      }
+    }
+    return out;
+  });
+  expect(problems).toEqual([]);
+});
+
+test("no clip on disk is unused by the app", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const used = new Set(allClips(C).map((n) => `${n}.wav`));
+  for (const dir of ["audio", "audio-m"]) {
+    const extra = fs.readdirSync(path.join(__dirname, "../../apps/shape-friends", dir)).filter((f) => !used.has(f));
+    expect(extra, dir).toEqual([]);
+  }
+});
+
+test("the kite is drawn as a rhombus on every device, and there is no diamond", () => {
+  const kite = C.OBJECTS.find((o) => o.k === "kite");
+  expect(kite.shape).toBe("rhombus");
+  expect(kite.e).toContain("<svg");
+  expect(C.SHAPES_2D).not.toContain("diamond");
 });
