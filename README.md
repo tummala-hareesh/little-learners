@@ -88,6 +88,16 @@ What animals do in winter, and which group they belong to. Two kinds of question
 Settings: Winter ways, Animal groups or both, Little or Big explorer, and 5, 8 or 10 questions per round. A wrong
 answer fades; after two misses the right one glows. On a computer, 1–5 pick an answer.
 
+### ☁️ Cloud Makers (ages 4–6)
+The water cycle, made by the child's own taps. Two games, mixed in each round:
+- **Make it rain**: tap the ☀️ sun and the water floats up (evaporation), blow the cold wind and a cloud forms
+  (condensation), tap the cloud three times until it's full and it rains (precipitation), then tap the sea as the
+  water runs back down (collection). Each step says its real name. "Round and round it goes. That's the water cycle!"
+- **What's happening?**: a picture of one step. Tap a name to hear it, tap it again to pick it.
+
+**Big explorer** asks "Warm air or cold air?" before the rain, and cold air makes it snow. Settings: Make it rain,
+What's happening? or both, Little or Big explorer, and 4, 6 or 8 in a round. On a computer, 1–3 pick an answer.
+
 ### 🐸 Animal Detectives (ages 4–6)
 What makes a mammal a mammal? The child finds the clues, and the group's name comes last. Two games:
 - **Meet the groups**: pick an animal picture and tap its two glowing clues. The fur ruffles, the egg hatches, the
@@ -154,7 +164,7 @@ apps/
   cloud-makers/          index.html + audio/ + audio-m/
   animal-detectives/     index.html + audio/ + audio-m/
 hub/                     home-screen name clips (audio/, audio-m/)
-tests/                   Playwright tests: hub/, shape-friends/, word-pictures/, site/
+tests/                   Playwright tests: one folder per game, plus hub/ and site/
 tools/build-site.sh      assembles exactly what gets published
 tools/voices/            Kokoro clip generator (build time only, never published)
 .github/workflows/       CI: tests on every PR; deploy to GitHub Pages from main
