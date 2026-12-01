@@ -145,12 +145,12 @@ main.build #board { --size: min(100vw - 128px, 340px, 100vh - 406px); }
 }
 .target.on::before { background: var(--ink); box-shadow: 0 0 0 3px #fff; animation: none; }
 .target.hint::before { background: var(--accent); }
-.target.whole { width: 64%; height: 64%; border-radius: 28px; }
+.target.whole { width: 100%; height: 100%; border-radius: 28px; }
 .target.whole::before { content: none; }
-.target.whole.glow { box-shadow: 0 0 0 5px var(--hl), 0 0 18px 6px rgba(255, 210, 63, 0.8); }
-.target.whole.hint { box-shadow: 0 0 0 7px var(--accent); }
+/* The shape itself glows: a glowing box around it would look like another shape. */
+#board .body.glow { filter: drop-shadow(0 0 5px #ffb200) drop-shadow(0 0 9px #ffd23f); transform-box: fill-box; transform-origin: center; animation: breathe 1.3s ease-in-out infinite; }
+#board svg:has(+ .whole.hint) .body { stroke: var(--accent); stroke-width: 8; }
 .place { position: absolute; transform: translate(-50%, -50%); border: none; background: transparent; padding: 0; border-radius: 14px; cursor: pointer; }
-.place.hint { outline: 5px solid var(--hl); outline-offset: -2px; }
 #tray { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%; max-width: 400px; }
 .piece {
   width: 60px; height: 60px; flex: none; border: none; border-radius: 18px; background: #fff; padding: 4px; cursor: grab;
@@ -167,6 +167,7 @@ main.little .piece { width: 84px; height: 84px; }
 .slot { fill: rgba(255, 255, 255, 0.72); stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 5 4; stroke-linejoin: round; }
 .slot.under { stroke-width: 5; }
 .slot.over { stroke: none; fill: #fff; }
+.slot.hint { fill: var(--hl); }
 .set { stroke: rgba(29, 53, 87, 0.55); stroke-width: 2; stroke-linejoin: round; }
 #board .part, #board .whole-pic { transform-box: fill-box; transform-origin: center; }
 #board .part.new { animation: land 0.4s cubic-bezier(.2, 1.5, .4, 1); }
@@ -217,6 +218,7 @@ main.little .piece { width: 84px; height: 84px; }
 }
 canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
+@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 @keyframes land { from { transform: scale(1.4); } to { transform: none; } }
 @keyframes sail { 0%, 100% { transform: none; } 25% { transform: translate(8px, -4px) rotate(3deg); } 75% { transform: translate(-8px, -4px) rotate(-3deg); } }
 @keyframes blast { 0% { transform: none; } 15% { transform: translateY(5px); } 60% { transform: translateY(-260px); } 61% { transform: translateY(260px); } 100% { transform: none; } }
@@ -357,7 +359,7 @@ Object.assign(PHRASES, {
   "tap-corner": "Tap each corner and count!", "tap-side": "Tap each side and count!", "tap-point": "Tap each point and count!",
   "tap-dot": "Tap the dot to roll it around!", "tap-track": "Tap the two sides that are like train tracks!",
   "tap-half": "Tap the straight side and the curved side!", "tap-heart": "Tap the two round tops and the point!",
-  "tap-shape": "Now tap the shape to change it!",
+  "tap-shape": "Tap the shape to change it!",
   "straight": "Straight!", "curved": "Curved!", "round-top": "Round top!", "point": "Point!",
   "build-how": "Put each shape where it fits!", "pick-shape": "Pick a shape first!",
 });
@@ -481,6 +483,8 @@ let index = 0;       // deck.length means the finish screen
 let meetAt = 0;      // where the next Meet round starts, so "Play again" meets new shapes
 let hintTimer = null;
 let seq = 0;         // changes whenever audio is stopped, so old callbacks do nothing
+const DOUBLE_TAP_MS = 500;
+let quietUntil = 0;  // after a step finishes, the second half of a double-tap must not do the next one
 let anim = 0;        // changes whenever the board is drawn, so old animations stop
 // One audio element for every clip: iOS only keeps letting a page play through an element a touch started.
 const player = new Audio();
@@ -844,7 +848,7 @@ function litPart(shape, i) {
   if (part.length === 1) { const [x, y] = info.pts[part[0]]; return `<circle cx="${x}" cy="${y}" r="10" fill="#7b2cbf"/>`; }
   return `<polyline class="lit" points="${ptsAttr(part.map(j => info.pts[j]))}"/>`;
 }
-function bodyOf(shape, pts) { return `<polygon class="body" fill="${SHAPE_INFO[shape].c}" points="${ptsAttr(pts)}"/>`; }
+function bodyOf(shape, pts, cls = "") { return `<polygon class="body${cls}" fill="${SHAPE_INFO[shape].c}" points="${ptsAttr(pts)}"/>`; }
 // Before and after side by side: what a solved card shows when motion is reduced.
 function frames(shape) {
   const all = [{}, ...SHAPE_INFO[shape].changes], w = 200 / all.length;
@@ -867,7 +871,7 @@ function drawMeet(q, st, lit = st.phase ? [] : st.tapped) {
   el.setAttribute("class", "");
   el.setAttribute("aria-label", meetLabel(q, st));
   el.innerHTML = still && !lit.length ? frames(q.shape)
-    : bodyOf(q.shape, st.solved && !lit.length ? pose(q.shape, last) : info.pts) + lit.map(i => litPart(q.shape, i)).join("");
+    : bodyOf(q.shape, st.solved && !lit.length ? pose(q.shape, last) : info.pts, st.phase && !st.solved ? " glow" : "") + lit.map(i => litPart(q.shape, i)).join("");
 }
 function renderMeet(q, st) {
   const board = $("board"), info = SHAPE_INFO[q.shape];
@@ -925,6 +929,7 @@ function tapPart(i, btn) {
   // All counted: say what makes the shape, then ask for the change.
   const hadFocus = document.activeElement === btn;
   st.phase = 1;
+  quietUntil = performance.now() + DOUBLE_TAP_MS;
   renderQuestion();
   if (hadFocus) document.querySelector("#board .target").focus({ preventScroll: true });
   drawMeet(q, st, st.tapped);
@@ -992,7 +997,7 @@ function replayMeet(q) {
 
 /* ---------- Build: put shapes together to make a picture ---------- */
 let dragging = null;   // { el, i, id, x, y, moved }
-let dragged = false;   // the click that ends a drag is not a tap
+let dragged = false;   // the click that ends a drag is not a tap (cleared by the next touch)
 function openParts(q, st) { return sceneOf(q.scene).parts.filter(p => !st.placed.includes(p.k)); }
 function merged(q, p) { const s = sceneOf(q.scene); return level === "big" && s.merge.includes(p.k); }
 // The tray: every piece at Big; at Little just the next one, already picked up.
@@ -1015,11 +1020,11 @@ function drawScene(q, st, fresh = null) {
     const pts = ptsAttr(partPts(p));
     const behind = p.open && st.solved ? `<polygon fill="${p.open}" points="${pts}"/>` : "";
     if (st.placed.includes(p.k)) return behind + `<polygon class="set part r-${roleOf(p)}${p.k === fresh ? " new" : ""}" data-part="${p.k}" fill="${p.c}" points="${pts}"/>`;
-    if (!merged(q, p) || group.length < 2) return `<polygon class="slot" points="${pts}"/>`;
+    if (!merged(q, p) || group.length < 2) return `<polygon class="slot" data-slot="${p.k}" points="${pts}"/>`;
     if (groupDrawn) return "";
     groupDrawn = true; // one outline around all of them: thick outlines first, then fills that hide the inside lines
     return group.map(g => `<polygon class="slot under" points="${ptsAttr(partPts(g))}"/>`).join("") +
-      group.map(g => `<polygon class="slot over" points="${ptsAttr(partPts(g))}"/>`).join("");
+      group.map(g => `<polygon class="slot over" data-slot="${g.k}" points="${ptsAttr(partPts(g))}"/>`).join("");
   };
   const stays = s.parts.filter(p => (s.still || []).includes(p.k)), moves = s.parts.filter(p => !stays.includes(p));
   const board = $("board");
@@ -1123,6 +1128,7 @@ function missed(el) {
 function place(p, byKey) {
   const q = deck[index], st = states[index], s = sceneOf(q.scene);
   st.placed.push(p.k);
+  quietUntil = performance.now() + DOUBLE_TAP_MS;
   st.picked = null;
   st.misses = 0;
   const part = `part-${s.k}-${roleOf(p)}`;
@@ -1144,6 +1150,7 @@ function place(p, byKey) {
   if (byKey) (document.querySelector(".piece") || $("next")).focus({ preventScroll: true });
 }
 function dragStart(e) {
+  if (!dragging) dragged = false;
   const el = e.target.closest(".piece");
   if (!el || dragging || (e.pointerType === "mouse" && e.button !== 0)) return;
   dragging = { el, i: Number(el.dataset.i), id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, item: index };
@@ -1166,7 +1173,6 @@ function dragEnd(e) {
   dragging = null;
   if (!d.moved) return;
   dragged = true;
-  setTimeout(() => { dragged = false; }, 0);
   if (d.item !== index || !d.el.isConnected) return;
   const q = deck[index], st = states[index];
   const part = e.type === "pointerup" ? partAt(q, st, d.el.dataset.shape, toPicture(e.clientX, e.clientY)) : undefined;
@@ -1232,7 +1238,8 @@ function markHint() {
   if (q.type === "meet") { document.querySelectorAll("#board .target:not(.on)").forEach(t => t.classList.add("hint")); return; }
   const shape = pickedShape(q, st);
   if (!shape) { const p = document.querySelector(".piece"); if (p) p.classList.add("hint"); return; }
-  openParts(q, st).filter(p => p.shape === shape).forEach(p => document.querySelector(`.place[data-part="${p.k}"]`).classList.add("hint"));
+  openParts(q, st).filter(p => p.shape === shape).forEach(p =>
+    document.querySelectorAll(`.place[data-part="${p.k}"], .slot[data-slot="${p.k}"]`).forEach(e => e.classList.add("hint")));
 }
 function showHint() {
   if (index >= deck.length) return;
@@ -1356,13 +1363,14 @@ $("board").addEventListener("click", e => {
   const b = e.target.closest("button");
   if (!b) return;
   audio();
+  if (e.detail && performance.now() < quietUntil && b.matches(".whole, .place")) return;
   if (b.classList.contains("whole")) tapShape();
   else if (b.classList.contains("target")) tapPart(Number(b.dataset.part), b);
   else tapPlace(b.dataset.part, e);
 });
 $("tray").addEventListener("click", e => {
   const b = e.target.closest(".piece");
-  if (b && !dragged) { audio(); pickPiece(Number(b.dataset.i)); }
+  if (b && !(dragged && e.detail)) { audio(); pickPiece(Number(b.dataset.i)); }
 });
 $("tray").addEventListener("pointerdown", dragStart);
 document.addEventListener("pointermove", dragMove);

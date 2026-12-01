@@ -19,7 +19,9 @@ async function meet(page, shape) {
 }
 const clips = (page) => page.evaluate(() => window.__clips.map((p) => p.split("/").pop().replace(".wav", "")));
 const spot = (page, i) => page.locator(`#board .target[data-part="${i}"]`);
-const tap = (loc) => loc.click({ force: true }); // glowing things pulse, so they are never "stable"
+/** Forget the double-tap guard, as if the child waited. */
+const calm = (page) => page.evaluate(() => { quietUntil = 0; });
+const tap = async (loc) => { await calm(loc.page()); await loc.click({ force: true }); }; // glowing things pulse, so they are never "stable"
 const whole = (page) => page.locator("#board .target.whole");
 const build = (page) => page.evaluate(() => ({ tray: trayOf(deck[index], states[index]), open: openParts(deck[index], states[index]).map((p) => ({ k: p.k, shape: p.shape })), solved: states[index].solved, index }));
 /** Screen point in the middle of a part's place, on the part itself. */
@@ -109,7 +111,26 @@ test("leaving a card while it is talking doesn't draw on the next one", async ({
   await expect(page.locator("#prompt")).toHaveText("Find the square");
 });
 
+test("Meet: a double-tap on the last part doesn't skip the line", async ({ page }) => {
+  await meet(page, "circle");
+  const b = await spot(page, 0).boundingBox();
+  await page.mouse.dblclick(b.x + b.width / 2, b.y + b.height - 4);
+  expect(await page.evaluate(() => [states[0].phase, states[0].solved])).toEqual([1, false]);
+  await expect.poll(() => clips(page)).toContain("line-circle");
+});
+
 /* ---------- Build ---------- */
+test("Build: a double-tap on a place isn't a miss, and dropping a wrong shape only says Try again", async ({ page }) => {
+  await start(page, "build");
+  const { x, y } = await spotOn(page, "wall");
+  await page.mouse.dblclick(x, y - 8);
+  expect(await page.evaluate(() => [states[0].placed, states[0].misses])).toEqual([["wall"], 0]);
+  await start(page, "build", "big");
+  await drag(page, "triangle", await spotOn(page, "sun"));
+  await page.waitForTimeout(100);
+  expect(await clips(page)).toEqual(["shape-triangle", "try-again"]);
+});
+
 for (const how of ["drag", "tap", "keyboard"]) {
   for (const level of ["little", "big"]) {
     test(`Build: every ${level} scene finishes by ${how}`, async ({ page, isMobile }) => {
@@ -275,3 +296,18 @@ for (const [w, h] of [[320, 568], [360, 640], [360, 740], [412, 915], [568, 320]
     expect(out).toEqual([]);
   });
 }
+
+test("a real finger drags a piece into place without turning the page", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "touch only");
+  await start(page, "build", "big");
+  const b = await page.locator('.piece[data-shape="circle"]').boundingBox();
+  const from = { x: b.x + b.width / 2, y: b.y + b.height / 2 }, to = await spotOn(page, "sun");
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type, p) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [p] : [] });
+  await send("touchStart", from);
+  for (let f = 0.2; f <= 1.01; f += 0.2) await send("touchMove", { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f });
+  await send("touchEnd");
+  const now = await build(page);
+  expect(now.index).toBe(0);
+  expect(now.open.map((p) => p.k)).not.toContain("sun");
+});
