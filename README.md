@@ -109,7 +109,7 @@ What makes a mammal a mammal? The child finds the clues, and the group's name co
 by side (bat and owl, dolphin and shark, eel and snake, newt and lizard). Settings: Meet the groups, Which group? or
 both, how many groups to meet, and 4, 6 or 8 quiz questions. With reduced motion each clue is a still picture.
 
-### 🌍 World Puzzle (ages 3–6)
+### 🌍 World Explorer (ages 3–6)
 The seven continents on one fixed world map, like a wooden puzzle map with a colour for each continent. Four games:
 - **Meet**: tap a continent and it lifts up, says its name and one line ("Antarctica is at the bottom of the world.
   It is icy and cold."), and its animals pop up.
@@ -176,7 +176,7 @@ apps/
   animal-explorers/      index.html + audio/ + audio-m/
   cloud-makers/          index.html + audio/ + audio-m/
   animal-detectives/     index.html + audio/ + audio-m/
-  world-puzzle/          index.html + audio/ + audio-m/
+  world-explorer/          index.html + audio/ + audio-m/
 hub/                     home-screen name clips (audio/, audio-m/)
 tests/                   Playwright tests: one folder per game, plus hub/ and site/
 tools/build-site.sh      assembles exactly what gets published

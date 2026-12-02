@@ -36,8 +36,27 @@ test("every app folder on disk has a registry entry", () => {
     .readdirSync(path.join(ROOT, "apps"), { withFileTypes: true })
     .filter((d) => d.isDirectory() && fs.existsSync(path.join(ROOT, "apps", d.name, "index.html")))
     .map((d) => d.name)
+    .filter((n) => !MOVED.includes(n))
     .sort();
   expect(registry.map((a) => a.id).sort()).toEqual(folders);
+});
+
+// A renamed app leaves a tiny page at its old address that sends old bookmarks to the new one.
+const MOVED = fs
+  .readdirSync(path.join(ROOT, "apps"))
+  .filter((n) => /http-equiv="refresh"/.test(readIf(path.join(ROOT, "apps", n, "index.html"))));
+function readIf(f) { return fs.existsSync(f) ? fs.readFileSync(f, "utf8") : ""; }
+
+test("a moved app's old address sends you to an app that is on the hub, by a relative link", () => {
+  expect(MOVED).toEqual(["world-puzzle"]);
+  for (const n of MOVED) {
+    const html = readIf(path.join(ROOT, "apps", n, "index.html"));
+    const to = html.match(/url=\.\.\/([a-z0-9-]+)\/index\.html"/);
+    expect(to, n).not.toBeNull();
+    expect(registry.map((a) => a.id), n).toContain(to[1]);
+    expect(html, n).toContain(`location.replace("../${to[1]}/index.html"`);
+    expect(fs.readdirSync(path.join(ROOT, "apps", n)), n).toEqual(["index.html"]);
+  }
 });
 
 test("tile emoji are pictures, not letters (pre-readers read pictures)", () => {

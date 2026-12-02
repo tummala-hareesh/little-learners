@@ -5,7 +5,7 @@ const path = require("path");
 const { test, expect } = require("@playwright/test");
 const { openApp, openHub, APPS } = require("../helpers");
 
-const GAMES = ["shape-friends", "word-pictures", "number-pals", "sign-spotters", "animal-explorers", "cloud-makers", "animal-detectives", "world-puzzle"];
+const GAMES = ["shape-friends", "word-pictures", "number-pals", "sign-spotters", "animal-explorers", "cloud-makers", "animal-detectives", "world-explorer"];
 const RENDER = { "word-pictures": "renderWord" }; // the others use renderQuestion
 
 const plays = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("ll.plays") || "null"));
@@ -83,6 +83,7 @@ for (const app of GAMES) {
 test("every game folder records its own id", () => {
   for (const id of fs.readdirSync(APPS)) {
     const html = fs.readFileSync(path.join(APPS, id, "index.html"), "utf8");
+    if (/http-equiv="refresh"/.test(html)) continue; // an old address that only redirects
     expect(html, id).toContain(`recordRound("${id}"`);
   }
 });
@@ -128,7 +129,7 @@ test("hub: this week shows rounds, days and stars per game; older days are ignor
   await expect(rows.nth(4)).toHaveText("🦔 Animal Explorers · 0 rounds");
   await expect(rows.nth(5)).toHaveText("☁️ Cloud Makers · 0 rounds");
   await expect(rows.nth(6)).toHaveText("🐸 Animal Detectives · 0 rounds");
-  await expect(rows.nth(7)).toHaveText("🌍 World Puzzle · 0 rounds");
+  await expect(rows.nth(7)).toHaveText("🌍 World Explorer · 0 rounds");
 });
 
 test("hub: empty log shows the empty line", async ({ page }) => {

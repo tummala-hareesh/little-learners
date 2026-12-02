@@ -1,4 +1,4 @@
-// Real audio playback for World Puzzle, with the browser's real autoplay rule (a page may not play
+// Real audio playback for World Explorer, with the browser's real autoplay rule (a page may not play
 // sound before the child touches it). Unlike the other specs, play() is NOT stubbed here: each clip
 // really loads and plays, and we record whether the browser allowed it.
 const { test, expect } = require("@playwright/test");
@@ -24,7 +24,7 @@ test.beforeEach(async ({ page }) => {
       return p;
     };
   });
-  await page.goto("/apps/world-puzzle/index.html");
+  await page.goto("/apps/world-explorer/index.html");
   await page.waitForFunction(() => typeof deck !== "undefined" && deck.length > 0);
 });
 

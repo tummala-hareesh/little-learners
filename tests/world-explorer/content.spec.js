@@ -1,4 +1,4 @@
-// Content-table integrity, the one-home animal rule, grammar and round generation for World Puzzle.
+// Content-table integrity, the one-home animal rule, grammar and round generation for World Explorer.
 const { test, expect } = require("@playwright/test");
 const { openApp, missingClips } = require("../helpers");
 const { allClips: sharedAllClips } = require("./clips");
@@ -6,7 +6,7 @@ const { allClips: sharedAllClips } = require("./clips");
 let C;
 
 test.beforeEach(async ({ page }) => {
-  await openApp(page, "world-puzzle");
+  await openApp(page, "world-explorer");
   C = await page.evaluate(() => ({ CONTINENTS, ANIMALS, LITTLE, PRAISE, PHRASES, DEVICE_PHRASES, CLIPS_RECORDED }));
 });
 
@@ -110,7 +110,7 @@ test("every clip has text for the device voices", async ({ page }) => {
 // Recorded clips are the product; until both voices are recorded the built-in voices use the device
 // voice. CLIPS_RECORDED must say which: true needs every clip, and a full set means flip it to true.
 test("clips exist in both voices, or CLIPS_RECORDED says they aren't recorded yet", () => {
-  const missing = missingClips("world-puzzle", allClips());
+  const missing = missingClips("world-explorer", allClips());
   if (C.CLIPS_RECORDED) expect(missing).toEqual([]);
   else expect(missing.length, "every clip exists: set CLIPS_RECORDED = true").toBeGreaterThan(0);
 });

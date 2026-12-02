@@ -1,4 +1,4 @@
-// Browser play-through tests for World Puzzle: Meet (tap each continent), Find ("Find Africa!"),
+// Browser play-through tests for World Explorer: Meet (tap each continent), Find ("Find Africa!"),
 // Take them home (fly the animal home) and Puzzle (put the lifted-out pieces back, by tap-tap, drag or keyboard).
 const { test, expect } = require("@playwright/test");
 const { openApp, playedClips, clipExists, swipe } = require("../helpers");
@@ -36,7 +36,7 @@ const LINE = {
 };
 
 test.beforeEach(async ({ page }) => {
-  await openApp(page, "world-puzzle", { seed: 3 });
+  await openApp(page, "world-explorer", { seed: 3 });
 });
 
 test("starts with Meet, then Find and Take them home take turns; the game asks to tap a continent", async ({ page }) => {
@@ -301,7 +301,7 @@ test("swipe left goes to the next item, swipe right goes back", async ({ page, i
 
 test("Help me makes the answer glow; the hint also comes by itself after 10 seconds", async ({ page }) => {
   await page.clock.install();
-  await openApp(page, "world-puzzle", { seed: 3 });
+  await openApp(page, "world-explorer", { seed: 3 });
   await setDeck(page, [{ find: "australia" }], "big");
   await page.locator("#hintBtn").click();
   await expect(land(page, "australia")).toHaveClass(/hint/);
@@ -396,7 +396,7 @@ test("no missing audio (404) during play in either voice", async ({ page }) => {
 });
 
 test("a clip that fails to play falls back to the device voice", async ({ page }) => {
-  await openApp(page, "world-puzzle", { seed: 3, failClips: true });
+  await openApp(page, "world-explorer", { seed: 3, failClips: true });
   await setDeck(page, [{ find: "africa" }]);
   await page.locator("#sayBtn").click();
   await expect.poll(() => page.evaluate(() => window.__spoken.slice())).toEqual(["Find", "Africa!"]);
