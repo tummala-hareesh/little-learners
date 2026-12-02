@@ -109,18 +109,31 @@ What makes a mammal a mammal? The child finds the clues, and the group's name co
 by side (bat and owl, dolphin and shark, eel and snake, newt and lizard). Settings: Meet the groups, Which group? or
 both, how many groups to meet, and 4, 6 or 8 quiz questions. With reduced motion each clue is a still picture.
 
-### 🌍 World Puzzle (ages 3–6)
-The seven continents on one fixed world map, like a wooden puzzle map with a colour for each continent. Four games:
-- **Meet**: tap a continent and it lifts up, says its name and one line ("Antarctica is at the bottom of the world.
-  It is icy and cold."), and its animals pop up.
-- **Find**: "Find Africa!" A wrong tap says that continent's name and asks again; after two, the right one glows.
-- **Take them home**: a kangaroo waves from a little plane: "Take me home!" Tap its continent and the plane flies
-  there: "Kangaroos live in Australia!" Every animal lives on just one continent, so there is one right answer.
-- **Puzzle**: the continents are lifted out. Tap a piece, then its place (or drag it there) until the world is whole.
+### 🌍 World Explorer (ages 3–6)
+The seven continents on one fixed world map, like a wooden puzzle map with a colour for each continent. Two levels,
+picked in ⚙ Settings, each with its own games. (It used to be called World Puzzle; the old address still works.)
 
-**Mix** (the default) starts with Meet, then Find and Take them home take turns. **Little explorer** uses North
-America, Africa, Asia and Antarctica; **Big explorer** all seven. On a computer, ↑ ↓ move between the continents
-(west to east, Antarctica last) and Enter picks. With reduced motion the plane jumps instead of flying.
+**Little explorer (3–4): where do things come from?**
+- **Meet**: tap a continent and it lifts up, says its name and one line ("Antarctica is at the bottom of the world.
+  It is icy and cold."), and its animals and foods pop up.
+- **Find**: "Find Africa!" A wrong tap says that continent's name and asks again; after two, the right one glows.
+- **Where's it from?**: a pizza or a kangaroo waves from a little plane ("Where am I from?" / "Take me home!"). Tap
+  its continent and the plane flies there: "Pizza comes from Italy, in Europe!" Two or three things per continent
+  (Antarctica: the emperor penguin and the Weddell seal; polar bears live in the Arctic). Each has one right answer.
+- **Puzzle**: the continents are lifted out. Tap a piece, then its place (or drag it there) until the world is whole.
+- **Mix** (the default) starts with Meet, then Find and Where's it from? take turns.
+
+**Big explorer (5–6): countries and a round Earth**
+- **Countries**: tap a continent and the map zooms in: how many countries it has (Africa 54, Asia 48, Europe 44,
+  North America 23, Oceania 14, South America 12, Antarctica zero) and five well-known ones as flags to tap.
+  Flags are small drawings, not emoji (Windows shows flag emoji as letters).
+- **Fly**: a plane flies from Toronto to Hyderabad (about 12,900 km). It arches up over Greenland and the top of
+  the world beside a dashed straight line, because the Earth is round; then a little globe shows the same way is
+  straight.
+- **Find** and **Puzzle** as above. **Mix**: Countries, a few Finds, then Fly.
+
+On a computer, ↑ ↓ move between the continents (west to east, Antarctica last), the flags and buttons, and Enter
+picks. With reduced motion the plane jumps instead of flying and the globe doesn't turn.
 
 ### In every game
 - 🔊 **Say it** repeats the question, and 💡 **Help me** highlights the right answer.
@@ -176,7 +189,7 @@ apps/
   animal-explorers/      index.html + audio/ + audio-m/
   cloud-makers/          index.html + audio/ + audio-m/
   animal-detectives/     index.html + audio/ + audio-m/
-  world-puzzle/          index.html + audio/ + audio-m/
+  world-explorer/          index.html + audio/ + audio-m/
 hub/                     home-screen name clips (audio/, audio-m/)
 tests/                   Playwright tests: one folder per game, plus hub/ and site/
 tools/build-site.sh      assembles exactly what gets published
