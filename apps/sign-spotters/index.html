@@ -338,7 +338,9 @@ let states = [];     // per question: { solved, tries }
 let index = 0;       // deck.length means the finish screen
 let hintTimer = null;
 let seq = 0;         // changes whenever audio is stopped, so old callbacks do nothing
-let playing = null;
+// One audio element for every clip: iOS only keeps letting a page play through an element a touch started.
+const player = new Audio();
+let blocked = null;  // what the browser refused to play before the child touched the page
 
 /* ---------- helpers ---------- */
 function shuffle(a) {
@@ -411,7 +413,8 @@ function answerOf(q) { return q.type === "find" ? q.sign.k : q.ev.act; }
 /* ---------- audio ---------- */
 function stopAudio() {
   seq++;
-  if (playing) { try { playing.pause(); } catch (e) {} playing = null; }
+  blocked = null;
+  try { player.pause(); } catch (e) {}
   try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) {}
 }
 function clipText(name) {
@@ -441,7 +444,8 @@ function speakDevice(text, voiceName, done, pitch = 1.2) {
 }
 // Play one clip with the chosen voice, then call done exactly once.
 // Built-in voices without recorded clips (or a clip that fails to play) use the device voice.
-function playOne(name, done) {
+// If the browser refuses to play before the first touch, call refused instead (no device voice: it would be refused too).
+function playOne(name, done, refused) {
   let fired = false;
   const d = () => { if (!fired) { fired = true; done(); } };
   const voice = $("voice").value;
@@ -455,12 +459,14 @@ function playOne(name, done) {
     fell = true;
     if (token === seq) speakDevice(clipText(name), null, d, pitch); else d();
   };
-  const a = new Audio((voice === "boy" ? "audio-m/" : "audio/") + name + ".wav");
-  playing = a;
-  a.onended = d;
-  a.onerror = fallback;
-  const p = a.play();
-  if (p && typeof p.catch === "function") p.catch(fallback);
+  player.onended = d;
+  player.onerror = fallback;
+  player.src = (voice === "boy" ? "audio-m/" : "audio/") + name + ".wav";
+  const p = player.play();
+  if (p && typeof p.catch === "function") p.catch(e => {
+    if (e && e.name === "NotAllowedError" && refused && !fired && token === seq) { fired = true; refused(); }
+    else fallback();
+  });
 }
 function playSequence(names) {
   stopAudio();
@@ -468,10 +474,15 @@ function playSequence(names) {
   let i = 0;
   const next = () => {
     if (token !== seq || i >= names.length) return;
-    playOne(names[i++], next);
+    playOne(names[i++], next, () => { blocked = names.slice(i - 1); });
   };
   next();
 }
+// The first touch or key press anywhere: play what the browser refused before it.
+function playBlocked() {
+  if (blocked) playSequence(blocked);
+}
+["click", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, playBlocked, true));
 // "Find the stop sign" / "Red light. What does the car do?"
 function promptClips(q) {
   if (q.type === "find") return ["find-the", `sign-${q.sign.k}`];
