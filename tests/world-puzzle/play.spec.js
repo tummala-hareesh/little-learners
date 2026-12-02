@@ -18,7 +18,8 @@ async function setDeck(page, items, lv) {
     window.__clips.length = 0;
   }, { items, lv });
 }
-const reset = (page) => page.evaluate(() => { window.__spoken.length = 0; window.__clips.length = 0; });
+/** Forget what was said so far (stopping any sentence still playing, so none of it lands after the reset). */
+const reset = (page) => page.evaluate(() => { stopAudio(); window.__spoken.length = 0; window.__clips.length = 0; });
 /** What the game said: clip texts (in order), then device-voice speech (in order). */
 const spoken = (page) =>
   page.evaluate(() => [
