@@ -109,6 +109,19 @@ What makes a mammal a mammal? The child finds the clues, and the group's name co
 by side (bat and owl, dolphin and shark, eel and snake, newt and lizard). Settings: Meet the groups, Which group? or
 both, how many groups to meet, and 4, 6 or 8 quiz questions. With reduced motion each clue is a still picture.
 
+### 🌍 World Puzzle (ages 3–6)
+The seven continents on one fixed world map, like a wooden puzzle map with a colour for each continent. Four games:
+- **Meet**: tap a continent and it lifts up, says its name and one line ("Antarctica is at the bottom of the world.
+  It is icy and cold."), and its animals pop up.
+- **Find**: "Find Africa!" A wrong tap says that continent's name and asks again; after two, the right one glows.
+- **Take them home**: a kangaroo waves from a little plane: "Take me home!" Tap its continent and the plane flies
+  there: "Kangaroos live in Australia!" Every animal lives on just one continent, so there is one right answer.
+- **Puzzle**: the continents are lifted out. Tap a piece, then its place (or drag it there) until the world is whole.
+
+**Mix** (the default) starts with Meet, then Find and Take them home take turns. **Little explorer** uses North
+America, Africa, Asia and Antarctica; **Big explorer** all seven. On a computer, ↑ ↓ move between the continents
+(west to east, Antarctica last) and Enter picks. With reduced motion the plane jumps instead of flying.
+
 ### In every game
 - 🔊 **Say it** repeats the question, and 💡 **Help me** highlights the right answer.
 - A hint also appears by itself after 10 seconds without progress.
@@ -163,6 +176,7 @@ apps/
   animal-explorers/      index.html + audio/ + audio-m/
   cloud-makers/          index.html + audio/ + audio-m/
   animal-detectives/     index.html + audio/ + audio-m/
+  world-puzzle/          index.html + audio/ + audio-m/
 hub/                     home-screen name clips (audio/, audio-m/)
 tests/                   Playwright tests: one folder per game, plus hub/ and site/
 tools/build-site.sh      assembles exactly what gets published
