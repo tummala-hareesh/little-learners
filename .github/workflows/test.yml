@@ -18,12 +18,41 @@ permissions:
   contents: read
 
 jobs:
+  # One test job per folder under tests/ (each app, plus hub and site), so they run side by side.
+  # A new app's tests/<id>/ folder is picked up without editing this file.
+  apps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: tests
+
+      - name: List test folders
+        id: list
+        run: |
+          if ls tests/*.spec.js >/dev/null 2>&1; then
+            echo "::error::Spec files directly under tests/ would not run; move them into tests/<app>/"; exit 1
+          fi
+          list=$(find tests -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort | jq -R . | jq -sc .)
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+          echo "Test folders: $list"
+
   playwright:
+    needs: apps
+    name: tests (${{ matrix.app }})
     # Actions are pinned to commit SHAs (version in the comment); bump them deliberately.
     # Pinned: ubuntu-latest is 26.04, which Playwright 1.59 can't install Chromium on.
     # Move to ubuntu-latest when @playwright/test is upgraded to a version that supports it.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.apps.outputs.list) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -36,17 +65,32 @@ jobs:
 
       - run: npm ci
 
+      # Chromium is cached per Playwright version. No --with-deps: the runner image already has the libraries
+      # Chromium needs, and ten jobs running apt at once took up to 5 minutes. If Chromium ever fails to start
+      # with a missing .so, add --with-deps back.
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(node -p 'require("@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Chromium
+        id: pw-cache
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-24.04-${{ steps.pw.outputs.version }}
+
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
 
       - name: Run tests
-        run: npm test
+        run: npx playwright test "tests/${{ matrix.app }}/"
 
       - name: Upload traces from failed tests
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: test-results
+          name: test-results-${{ matrix.app }}
           path: test-results/
           retention-days: 7
 
