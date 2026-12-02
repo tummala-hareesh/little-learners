@@ -65,8 +65,9 @@ jobs:
 
       - run: npm ci
 
-      # Chromium is cached per Playwright version; a cache hit skips the download and the apt install
-      # (the runner image already has the libraries Chromium needs).
+      # Chromium is cached per Playwright version. No --with-deps: the runner image already has the libraries
+      # Chromium needs, and ten jobs running apt at once took up to 5 minutes. If Chromium ever fails to start
+      # with a missing .so, add --with-deps back.
       - name: Playwright version
         id: pw
         run: echo "version=$(node -p 'require("@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
@@ -80,7 +81,7 @@ jobs:
 
       - name: Install Chromium
         if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Run tests
         run: npx playwright test "tests/${{ matrix.app }}/"
