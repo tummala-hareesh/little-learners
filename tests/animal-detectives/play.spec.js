@@ -101,6 +101,8 @@ test("Meet: a found clue plays again when tapped; a later clue just repeats what
   await tap(page, "fur");
   await tap(page, "puppies");
   await expect(page.locator("#stars")).toHaveText("⭐ 1");
+  // Finding the last clue plays two clips; let the second one start before clearing, or it lands after the reset.
+  await expect.poll(async () => (await spoken(page)).at(-1)).toBe("Hair and milk. That's a mammal!");
   await reset(page);
   await tap(page, "fur");
   await expect(scene(page)).toHaveClass(/p1/);
