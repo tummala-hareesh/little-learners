@@ -99,8 +99,7 @@ test("Find: the right continent gets a star and its name; a wrong one says its o
   await hit(page, "africa").click();
   await expect(page.locator("#stars")).toHaveText("⭐ 1");
   await expect(page.locator("#msg")).toHaveText(/That's Africa!$/);
-  const said = await spoken(page);
-  expect(said[1]).toBe("Africa!");
+  await expect.poll(async () => (await spoken(page))[1]).toBe("Africa!");
   await expect(land(page, "africa")).not.toHaveClass(/hint/);
 });
 
@@ -130,8 +129,7 @@ test("Take them home: the plane carries the animal; a wrong continent loops it b
   await expect(page.locator("#stars")).toHaveText("⭐ 1");
   await expect(page.locator("#prompt")).toHaveText("Kangaroos live in Australia!");
   await expect(page.locator('.pin[data-k="kangaroo"]')).toHaveCount(1);
-  const said = await spoken(page);
-  expect(said[1]).toBe("Kangaroos live in Australia!");
+  await expect.poll(async () => (await spoken(page))[1]).toBe("Kangaroos live in Australia!");
   const pos = await page.evaluate(() => [$("plane").style.left, $("plane").style.top]);
   expect(pos).toEqual([`${345 / 4}%`, `${128 / 2}%`]);
   // The kangaroo stays home for the rest of the round.
