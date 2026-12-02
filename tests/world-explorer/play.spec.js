@@ -1,9 +1,10 @@
-// Browser play-through tests for World Explorer: Meet (tap each continent), Find ("Find Africa!"),
-// Take them home (fly the animal home) and Puzzle (put the lifted-out pieces back, by tap-tap, drag or keyboard).
+// Browser play-through tests for World Explorer. Level 1: Meet (tap each continent), Find ("Find Africa!"),
+// Where's it from? (fly an animal or food home) and Puzzle (tap-tap, drag or keyboard).
+// Level 2: Countries (zoom in: how many, five flags) and Fly (Toronto to Hyderabad, curved, then a globe).
 const { test, expect } = require("@playwright/test");
 const { openApp, playedClips, clipExists, swipe } = require("../helpers");
 
-/** Replace the round with fixed items: "meet", "puzzle", { find: k } or { home: animal }. */
+/** Replace the round with fixed items: "meet", "puzzle", "countries", "fly", { find: k } or { home: thing }. */
 async function setDeck(page, items, lv) {
   await page.evaluate(({ items, lv }) => {
     stopAudio();
@@ -51,23 +52,23 @@ test("starts with Meet, then Find and Take them home take turns; the game asks t
   }
 });
 
-test("Meet: each continent lifts up and says its name, its line and who lives there; all met = a star", async ({ page }) => {
+test("Meet: each continent lifts up and says its name, its line and what comes from there; all met = a star", async ({ page }) => {
   await setDeck(page, ["meet", { find: "asia" }], "little");
   await hit(page, "africa").click();
   await expect(land(page, "africa")).toHaveClass(/lit/);
   await expect(page.locator("#msg")).toHaveText(LINE.africa);
   await expect.poll(() => spoken(page)).toEqual(["Africa!", LINE.africa, "Giraffes live in Africa!"]);
-  await expect(page.locator('.pin[data-k="giraffe"]')).toHaveCount(1);
-  await expect(page.locator('.pin[data-k="zebra"]')).toHaveCount(1);
+  for (const k of ["giraffe", "zebra", "watermelon"]) await expect(page.locator(`.pin[data-k="${k}"]`)).toHaveCount(1);
 
-  // Europe is not a Little explorer continent, but it still says its name and line (and has no animal).
+  // Europe's are foods.
   await reset(page);
   await hit(page, "europe").click();
-  await expect.poll(() => spoken(page)).toEqual(["Europe!", LINE.europe]);
+  await expect.poll(() => spoken(page)).toEqual(["Europe!", LINE.europe, "Pizza comes from Italy, in Europe!"]);
+  await expect(page.locator('.pin[data-k="pizza"]')).toHaveCount(1);
   await expect(land(page, "africa")).not.toHaveClass(/lit/);
   await expect(land(page, "africa")).toHaveClass(/met/);
 
-  for (const k of ["north-america", "asia"]) await hit(page, k).click();
+  for (const k of ["north-america", "south-america", "asia", "australia"]) await hit(page, k).click();
   await expect(page.locator("#stars")).toHaveText("⭐ 0");
   await reset(page);
   await hit(page, "antarctica").click();
@@ -76,6 +77,7 @@ test("Meet: each continent lifts up and says its name, its line and who lives th
   await expect.poll(() => spoken(page)).toEqual([
     "Antarctica!", "Antarctica is at the bottom of the world. It is icy and cold.",
     "Emperor penguins live in Antarctica!", "You met them all!"]);
+  await expect(page.locator('.pin[data-k="weddell-seal"]')).toHaveCount(1);
   // Tapping one again just meets it again; the star is not counted twice.
   await hit(page, "africa").click();
   await expect(page.locator("#stars")).toHaveText("⭐ 1");
@@ -137,7 +139,7 @@ test("a finger sliding across the map never changes the question", async ({ page
   }
 });
 
-test("Take them home: the plane carries the animal; a wrong continent loops it back, the right one lands it", async ({ page }) => {
+test("Where's it from?: the plane carries the animal; a wrong continent loops it back, the right one lands it", async ({ page }) => {
   await setDeck(page, [{ home: "kangaroo" }, { find: "asia" }], "big");
   await expect(page.locator("#prompt")).toHaveText("🦘 Take me home!");
   await expect(page.locator("#plane")).toBeVisible();
@@ -164,11 +166,36 @@ test("Take them home: the plane carries the animal; a wrong continent loops it b
   await expect(page.locator("#plane")).toBeHidden();
 });
 
+test("Where's it from?: a food asks where it's from, and says the country and continent", async ({ page }) => {
+  await setDeck(page, [{ home: "pizza" }, { find: "asia" }], "little");
+  await expect(page.locator("#prompt")).toHaveText("🍕 Where am I from?");
+  await expect(page.locator("#rider")).toHaveText("🍕");
+  await page.locator("#sayBtn").click();
+  await expect.poll(() => spoken(page)).toEqual(["Pizza!", "Where am I from?"]);
+  await reset(page);
+  await hit(page, "asia").click();
+  await expect.poll(() => spoken(page)).toEqual(["Asia!", "Try again!", "Pizza!", "Where am I from?"]);
+  await reset(page);
+  await hit(page, "europe").click();
+  await expect(page.locator("#stars")).toHaveText("⭐ 1");
+  await expect(page.locator("#prompt")).toHaveText("Pizza comes from Italy, in Europe!");
+  await expect.poll(async () => (await spoken(page))[1]).toBe("Pizza comes from Italy, in Europe!");
+  await expect(page.locator('.pin[data-k="pizza"]')).toHaveCount(1);
+});
+
+test("Antarctica's things: the emperor penguin and the Weddell seal (and never a polar bear)", async ({ page }) => {
+  await setDeck(page, [{ home: "weddell-seal" }], "little");
+  await expect(page.locator("#prompt")).toHaveText("🦭 Take me home!");
+  await hit(page, "antarctica").click();
+  await expect(page.locator("#prompt")).toHaveText("Weddell seals live in Antarctica!");
+  expect(await page.evaluate(() => ITEMS.some((a) => a.e === "🐻‍❄️"))).toBe(false);
+});
+
 test("Puzzle: tap a piece (it says its name), then tap its place; all back = a star", async ({ page }) => {
   await setDeck(page, ["puzzle"], "little");
-  await expect(page.locator("#tray .piece")).toHaveCount(4);
+  await expect(page.locator("#tray .piece")).toHaveCount(7);
   await expect(land(page, "africa")).toHaveClass(/hole/);
-  await expect(land(page, "europe")).toHaveClass(/dim/);
+  await expect(land(page, "europe")).toHaveClass(/hole/);
 
   // Nothing in hand: an empty place asks for a piece.
   await hit(page, "africa").click();
@@ -181,12 +208,12 @@ test("Puzzle: tap a piece (it says its name), then tap its place; all back = a s
   await reset(page);
   await hit(page, "asia").click();
   await expect.poll(() => spoken(page)).toEqual(["Try again!", "Africa!"]);
-  await expect(page.locator("#tray .piece")).toHaveCount(4);
+  await expect(page.locator("#tray .piece")).toHaveCount(7);
 
   await hit(page, "africa").click();
-  await expect(page.locator("#tray .piece")).toHaveCount(3);
+  await expect(page.locator("#tray .piece")).toHaveCount(6);
   await expect(land(page, "africa")).not.toHaveClass(/hole/);
-  for (const k of ["asia", "north-america"]) {
+  for (const k of ["asia", "north-america", "south-america", "europe", "australia"]) {
     await piece(page, k).click();
     await hit(page, k).click();
   }
@@ -271,7 +298,7 @@ test("keyboard: Down/Up move through the continents west to east; Enter picks; a
 test("keyboard: a whole puzzle with Enter and the arrows", async ({ page, isMobile }) => {
   test.skip(isMobile, "keyboard is a desktop feature");
   await setDeck(page, ["puzzle"], "little");
-  for (let n = 0; n < 4; n++) {
+  for (let n = 0; n < 7; n++) {
     await page.locator("#tray .piece").first().focus();
     await page.keyboard.press("Enter");
     const k = await page.evaluate(() => states[0].sel);
@@ -331,20 +358,33 @@ test("finish: the whole world lights up with every animal taken home; happy mess
   await expect(page.locator("#msg")).toHaveText("Let's play again! 🔁");
 });
 
-test("settings: game, level and round size each start a new game; Esc closes", async ({ page }) => {
+test("settings: each level shows its own games; game, level and round size each start a new game; Esc closes", async ({ page }) => {
   await page.locator("#settingsBtn").click();
+  const visible = async () => page.locator('.chip[data-group="mode"]:visible').evaluateAll((cs) => cs.map((c) => c.dataset.val));
+  expect(await visible()).toEqual(["meet", "find", "home", "puzzle", "mix"]);
+  await expect(chip(page, "mode", "home")).toHaveText("Where's it from?");
   await chip(page, "mode", "find").click();
   await expect(page.locator("#progress .dot")).toHaveCount(4);
   expect(await page.evaluate(() => deck.every((q) => q.type === "find"))).toBe(true);
   await chip(page, "round", 8).click();
   await expect(page.locator("#progress .dot")).toHaveCount(8);
   await expect(chip(page, "round", 8)).toHaveAttribute("aria-pressed", "true");
-  await chip(page, "mode", "puzzle").click();
-  await expect(page.locator("#tray .piece")).toHaveCount(4);
-  await chip(page, "level", "big").click();
-  await expect(page.locator("#tray .piece")).toHaveCount(7);
   await chip(page, "mode", "home").click();
   expect(await page.evaluate(() => deck.every((q) => q.type === "home"))).toBe(true);
+
+  // Big explorer: Where's it from? isn't one of its games, so the round falls back to Mix.
+  await chip(page, "level", "big").click();
+  expect(await visible()).toEqual(["countries", "fly", "find", "puzzle", "mix"]);
+  await expect(chip(page, "mode", "mix")).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => deck.map((q) => q.type))).toEqual(["countries", "find", "find", "find", "find", "fly"]);
+  await chip(page, "mode", "puzzle").click();
+  await expect(page.locator("#tray .piece")).toHaveCount(7);
+  await chip(page, "mode", "fly").click();
+  await expect(page.locator("#flyBtn")).toBeVisible();
+  // Find is in both levels: it stays picked when the level changes.
+  await chip(page, "mode", "find").click();
+  await chip(page, "level", "little").click();
+  await expect(chip(page, "mode", "find")).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Escape");
   await expect(page.locator("#setup")).not.toHaveClass(/open/);
   await expect(page.locator("#settingsBtn")).toHaveAttribute("aria-expanded", "false");
@@ -385,7 +425,17 @@ test("no missing audio (404) during play in either voice", async ({ page }) => {
   await piece(page, "australia").click();
   await hit(page, "australia").click();
   await page.waitForTimeout(300);
-  const played = await playedClips(page);
+  const level1 = await playedClips(page); // setDeck clears the record
+  await setDeck(page, ["countries", "fly"], "big");
+  for (const k of ["africa", "antarctica", "australia"]) {
+    await hit(page, k).click();
+    await page.locator("#countries .ctry").first().click();
+    await page.locator("#zoomOut").click();
+  }
+  await page.locator("#next").click();
+  await page.locator("#flyBtn").click();
+  await page.waitForTimeout(300);
+  const played = [...level1, ...(await playedClips(page))];
   if (!(await page.evaluate(() => CLIPS_RECORDED))) expect(played).toEqual([]);
   else {
     expect(played.some((p) => p.includes("/audio/"))).toBe(true);
@@ -430,6 +480,178 @@ for (const [w, h] of [[320, 568], [360, 740], [412, 915], [1280, 720]]) {
           if (ra.top < scene.top - 0.5 || ra.bottom > scene.bottom + 0.5 || ra.left < scene.left - 0.5 || ra.right > scene.right + 0.5) out.push(`${a.dataset.k} outside the map`);
           hits.slice(i + 1).forEach((b) => { if (hit(ra, b.getBoundingClientRect())) out.push(`${a.dataset.k} overlaps ${b.dataset.k}`); });
         });
+        return out;
+      })));
+    }
+    expect(problems).toEqual([]);
+  });
+}
+
+/* ---------- Level 2 ---------- */
+
+test("Countries: a continent zooms in, says how many countries, and shows five flags to tap", async ({ page }) => {
+  await setDeck(page, ["countries", { find: "asia" }], "big");
+  await expect(page.locator("#prompt")).toHaveText("Tap a continent to see its countries!");
+  await expect(page.locator("#countries .ctry")).toHaveCount(0);
+
+  await hit(page, "africa").click();
+  await expect(page.locator("#scene")).toHaveClass(/zoomed/);
+  expect(await page.locator("#map").getAttribute("viewBox")).not.toBe("0 0 400 200");
+  await expect(land(page, "europe")).toHaveClass(/dim/);
+  await expect(page.locator("#msg")).toHaveText("Africa: 54 countries. Tap a flag!");
+  await expect.poll(() => spoken(page)).toEqual(["Africa!", "Africa has 54 countries!"]);
+  await expect(page.locator("#countries .ctry:not(.back)")).toHaveText(["Egypt", "Kenya", "South Africa", "Nigeria", "Morocco"]);
+  await expect(page.locator("#over .flagpin")).toHaveCount(5);
+  // Every flag is a drawing, never an emoji.
+  await expect(page.locator("#countries .ctry svg.flag")).toHaveCount(5);
+
+  await reset(page);
+  await page.getByRole("button", { name: "Kenya" }).click();
+  await expect(page.getByRole("button", { name: "Kenya" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('#over .flagpin.on[data-k="ke"]')).toHaveCount(1);
+  await expect.poll(() => spoken(page)).toEqual(["Kenya!"]);
+
+  // Back to the whole world, by the button or by tapping the sea.
+  await page.getByRole("button", { name: "Whole world" }).click();
+  await expect(page.locator("#scene")).not.toHaveClass(/zoomed/);
+  expect(await page.locator("#map").getAttribute("viewBox")).toBe("0 0 400 200");
+  await expect(page.locator("#msg")).toHaveText("1 of 7 continents visited");
+
+  await reset(page);
+  await hit(page, "australia").click();
+  await expect.poll(() => spoken(page)).toEqual(["Australia!", "Australia and the islands near it are called Oceania. Oceania has 14 countries!"]);
+  await expect(page.locator("#msg")).toHaveText("Oceania: 14 countries. Tap a flag!");
+  const scene = await page.locator("#scene").boundingBox();
+  await page.mouse.click(scene.x + 6, scene.y + 6); // the sea in the corner
+  await expect(page.locator("#scene")).not.toHaveClass(/zoomed/);
+
+  for (const k of ["north-america", "south-america", "europe", "asia"]) {
+    await hit(page, k).click();
+    await page.locator("#zoomOut").click();
+  }
+  await expect(page.locator("#stars")).toHaveText("⭐ 0");
+  await reset(page);
+  await hit(page, "antarctica").click();
+  await expect(page.locator("#stars")).toHaveText("⭐ 1");
+  await expect.poll(() => spoken(page)).toEqual([
+    "Antarctica!", "Antarctica has zero countries! Only scientists live there, and they take turns.", "You visited every continent!"]);
+  await expect(page.locator("#countries .ctry:not(.back)")).toHaveText([/Scientists$/]);
+  await reset(page);
+  await page.getByRole("button", { name: "Scientists" }).click();
+  await expect.poll(() => spoken(page)).toEqual(["Scientists from many countries come here to study the ice."]);
+});
+
+test("Countries: tapping another continent while zoomed in moves there; Help me lights the next one", async ({ page }) => {
+  await setDeck(page, ["countries"], "big");
+  await page.locator("#hintBtn").click();
+  await expect(land(page, "north-america")).toHaveClass(/hint/);
+  await hit(page, "europe").click();
+  // Asia sits next to Europe, so part of it is on screen: tapping its land moves there.
+  const at = await page.evaluate(() => { // 70°E 55°N, in Asia and still on screen while zoomed into Europe
+    const svg = $("map"), p = svg.createSVGPoint();
+    [p.x, p.y] = project([70, 55]);
+    const s = p.matrixTransform(svg.getScreenCTM());
+    return [s.x, s.y];
+  });
+  await page.mouse.click(at[0], at[1]);
+  await expect(page.locator("#msg")).toHaveText("Asia: 48 countries. Tap a flag!");
+  await page.locator("#hintBtn").click();
+  await expect(page.locator("#zoomOut")).toHaveClass(/hint/);
+});
+
+test("Fly: the plane flies the curved way from Toronto to Hyderabad, then a globe shows it straight", async ({ page }) => {
+  await setDeck(page, ["fly", { find: "asia" }], "big");
+  await expect(page.locator("#prompt")).toHaveText("Fly from Toronto to Hyderabad! ✈️");
+  await expect(page.locator("#msg")).toHaveText("About 12,900 km. Tap the plane to fly!");
+  await expect(page.locator("#over .city text")).toHaveText(["Toronto", "Hyderabad"]);
+  await expect(page.locator("#over .straight")).toHaveCount(1);
+  await expect(page.locator("#globeBox")).toBeHidden();
+  await page.locator("#sayBtn").click();
+  await expect.poll(() => spoken(page)).toEqual(["Let's fly from Toronto, in Canada, to Hyderabad, in India!", "Tap the plane to fly!"]);
+  // The plane waits in Toronto.
+  const planeAt = () => page.evaluate(() => [parseFloat($("plane").style.left), parseFloat($("plane").style.top)]);
+  const [sx, sy] = await planeAt();
+  expect(sx).toBeCloseTo((-79.63 + 180) / 360 * 100, 2);
+  expect(sy).toBeCloseTo((90 - 43.68) / 180 * 100, 2);
+
+  await reset(page);
+  await page.locator("#flyBtn").click();
+  // Reduced motion (the test default): it lands at once, with the same words.
+  await expect(page.locator("#stars")).toHaveText("⭐ 1");
+  await expect(page.locator("#globeBox")).toBeVisible();
+  await expect(page.locator("#prompt")).toHaveText("On a globe, the way is straight! 🌍");
+  await expect.poll(() => spoken(page)).toEqual([
+    "Look! The plane flies up, near the top of the world.",
+    "The Earth is round like a ball, so the shortest way looks curved on a flat map.",
+    "On a globe, the way is straight!"]);
+  const [ex, ey] = await planeAt();
+  expect(ex).toBeCloseTo((78.43 + 180) / 360 * 100, 2);
+  expect(ey).toBeCloseTo((90 - 17.24) / 180 * 100, 2);
+  // The drawn way goes far north of both cities (it bends up), unlike the straight line.
+  const top = await page.evaluate(() => Math.min(...document.querySelector("#over .route").getAttribute("points").split(" ").map((p) => +p.split(",")[1])));
+  expect(top).toBeLessThan((90 - 70) / 0.9);
+  await expect(page.locator("#flyBtn")).toHaveText(/Fly again/);
+  await expect(page.locator("#globe polyline.route")).toHaveCount(1);
+});
+
+test("Fly: with motion the plane really flies (about 4 seconds), and leaving mid-air starts it over", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await setDeck(page, ["fly", { find: "asia" }], "big");
+  await page.locator("#flyBtn").click();
+  await expect(page.locator("#flyBtn")).toBeDisabled();
+  await page.waitForTimeout(1200);
+  const mid = await page.evaluate(() => states[0].prog);
+  expect(mid).toBeGreaterThan(5);
+  expect(mid).toBeLessThan(60);
+  await expect(page.locator("#stars")).toHaveText("⭐ 0");
+  // Next and back again: the trip waits in Toronto again.
+  await page.locator("#next").click();
+  await page.locator("#back").click();
+  expect(await page.evaluate(() => [states[0].stage, states[0].prog])).toEqual([0, 0]);
+  await page.locator("#flyBtn").click();
+  await expect(page.locator("#stars")).toHaveText("⭐ 1", { timeout: 8000 });
+  await expect(page.locator("#globeBox")).toBeVisible();
+});
+
+test("the old World Puzzle address opens World Explorer", async ({ page }) => {
+  await page.goto("/apps/world-puzzle/index.html");
+  await expect(page).toHaveURL(/\/apps\/world-explorer\/index\.html$/);
+  await expect(page.locator("h1")).toHaveText("World Explorer");
+});
+
+test("rounds played as World Puzzle carry over to World Explorer", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("ll.plays", JSON.stringify({ v: 1, days: {
+    "2026-12-01": { "world-puzzle": { rounds: 2, stars: 7 }, "number-pals": { rounds: 1, stars: 3 } },
+    "2026-12-02": { "world-puzzle": { rounds: 1, stars: 2 }, "world-explorer": { rounds: 1, stars: 4 } },
+  } })));
+  await page.reload();
+  const log = await page.evaluate(() => JSON.parse(localStorage.getItem("ll.plays")));
+  expect(log.days).toEqual({
+    "2026-12-01": { "world-explorer": { rounds: 2, stars: 7 }, "number-pals": { rounds: 1, stars: 3 } },
+    "2026-12-02": { "world-explorer": { rounds: 2, stars: 6 } },
+  });
+});
+
+// Level 2 controls on phones: the flag buttons and the Fly button are big enough and never under the arrows.
+for (const [w, h] of [[320, 568], [360, 740], [412, 915]]) {
+  test(`at ${w}×${h} the flag buttons, Fly and the globe fit and are big enough`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "viewport set explicitly; run once");
+    await page.setViewportSize({ width: w, height: h });
+    const problems = [];
+    for (const [items, k] of [[["countries"], "europe"], [["countries"], "australia"], [["fly"], null]]) {
+      await setDeck(page, items, "big");
+      if (k) await hit(page, k).click(); else await page.locator("#flyBtn").click();
+      problems.push(...(await page.evaluate(() => {
+        const out = [];
+        const arrows = ["back", "next"].map((id) => document.getElementById(id).getBoundingClientRect());
+        const over = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+        for (const e of document.querySelectorAll("#countries .ctry, #flybar:not([hidden]) #flyBtn, #globeBox:not([hidden])")) {
+          const r = e.getBoundingClientRect();
+          const name = e.dataset.k || e.id;
+          if (arrows.some((a) => over(a, r))) out.push(`${name} under an arrow`);
+          if (r.right > innerWidth + 0.5 || r.left < -0.5) out.push(`${name} off screen`);
+          if (e.tagName === "BUTTON" && (r.width < 44 || r.height < 44)) out.push(`${name} ${Math.round(r.width)}x${Math.round(r.height)}`);
+        }
         return out;
       })));
     }

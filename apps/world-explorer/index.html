@@ -98,6 +98,18 @@ main {
 .land.hole.hint path { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none; }
 .land.dim path { opacity: 0.55; }
 #scene.world .land path { stroke: var(--hl); stroke-width: 1.8; }
+/* Antarctica is white: a stronger edge so it never disappears into the page. */
+.land[data-k="antarctica"] path { stroke-width: 1.5; }
+.land.focus path { stroke-width: 1.2; }
+#scene.zoomed #hits { display: none; }
+#over { pointer-events: none; }
+#over .straight { stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 4 3; opacity: 0.6; }
+#over .route, #globe .route { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#over .city text {
+  font-size: 8px; font-weight: 700; text-anchor: middle; fill: var(--ink);
+  paint-order: stroke; stroke: #fff; stroke-width: 2px;
+}
+#over .station { text-anchor: middle; dominant-baseline: central; }
 .pin { pointer-events: none; }
 .pin text { font-size: 13px; text-anchor: middle; dominant-baseline: central; }
 .pin.new { animation: hop 0.6s ease-out 1.1s both; }
@@ -131,6 +143,22 @@ main {
 .piece.wobble { animation: wobble 0.45s; }
 .piece.dragging { position: relative; z-index: 9; cursor: grabbing; box-shadow: 0 10px 12px rgba(29, 53, 87, 0.3); }
 
+#countries { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 560px; }
+#countries:empty { display: none; }
+.ctry {
+  font-family: inherit; font-size: 1rem; font-weight: 600; min-height: 48px; padding: 6px 12px;
+  border: none; border-radius: 16px; background: #fff; color: var(--ink); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 0 rgba(29, 53, 87, 0.15);
+}
+.ctry .flag { width: 36px; height: 24px; flex: none; border-radius: 3px; }
+.ctry .em { font-size: 1.4rem; line-height: 1; }
+.ctry.on { outline: 4px solid var(--hl); }
+.ctry.back { background: var(--slot); }
+.ctry.hint, .btn.hint { outline: 5px solid var(--hl); animation: pulse 0.8s ease-in-out infinite; }
+#flybar[hidden], #globeBox[hidden] { display: none; }
+.btn.go { background: var(--accent); color: #fff; box-shadow: 0 5px 0 var(--accent-dark); font-size: 1.25rem; padding: 10px 22px; }
+#globeBox { width: min(46vw, 190px); }
+#globe { width: 100%; height: auto; display: block; }
 #msg { min-height: 1.4em; font-size: clamp(0.95rem, 3.4vw, 1.2rem); font-weight: 600; text-align: center; }
 #finish { font-weight: 600; text-align: center; font-size: clamp(1rem, 3.6vw, 1.2rem); }
 .buttons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
@@ -189,17 +217,19 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 
 <div id="setup" aria-label="Settings">
   <div class="opt">
-    <span>Game</span>
-    <button class="chip" data-group="mode" data-val="meet" aria-pressed="false">Meet</button>
-    <button class="chip" data-group="mode" data-val="find" aria-pressed="false">Find</button>
-    <button class="chip" data-group="mode" data-val="home" aria-pressed="false">Take them home</button>
-    <button class="chip" data-group="mode" data-val="puzzle" aria-pressed="false">Puzzle</button>
-    <button class="chip" data-group="mode" data-val="mix" aria-pressed="true">Mix</button>
+    <span>Level</span>
+    <button class="chip" data-group="level" data-val="little" aria-pressed="true">Little explorer · 3–4</button>
+    <button class="chip" data-group="level" data-val="big" aria-pressed="false">Big explorer · 5–6</button>
   </div>
   <div class="opt">
-    <span>Level</span>
-    <button class="chip" data-group="level" data-val="little" aria-pressed="true">Little explorer</button>
-    <button class="chip" data-group="level" data-val="big" aria-pressed="false">Big explorer</button>
+    <span>Game</span>
+    <button class="chip" data-group="mode" data-val="meet" aria-pressed="false">Meet</button>
+    <button class="chip" data-group="mode" data-val="countries" aria-pressed="false">Countries</button>
+    <button class="chip" data-group="mode" data-val="fly" aria-pressed="false">Fly</button>
+    <button class="chip" data-group="mode" data-val="find" aria-pressed="false">Find</button>
+    <button class="chip" data-group="mode" data-val="home" aria-pressed="false">Where's it from?</button>
+    <button class="chip" data-group="mode" data-val="puzzle" aria-pressed="false">Puzzle</button>
+    <button class="chip" data-group="mode" data-val="mix" aria-pressed="true">Mix</button>
   </div>
   <div class="opt">
     <span>Questions</span>
@@ -225,11 +255,20 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
       <svg id="map" viewBox="0 0 400 200" role="img" aria-label="A map of the world" focusable="false">
         <g id="lands"></g>
         <g id="pins"></g>
+        <g id="over"></g>
       </svg>
       <div id="hits"></div>
       <div id="plane" hidden aria-hidden="true"><span>✈️</span><span id="rider"></span></div>
     </div>
     <div id="tray" aria-label="Puzzle pieces"></div>
+    <div id="countries" aria-label="Countries"></div>
+    <div id="flybar" hidden>
+      <button class="btn go" id="flyBtn"><span aria-hidden="true">✈️</span> <span class="lbl2">Fly!</span></button>
+    </div>
+    <div id="globeBox" hidden>
+      <svg id="globe" viewBox="-50 -50 100 100" role="img" focusable="false"
+        aria-label="A globe: the way from Toronto to Hyderabad is a straight line"></svg>
+    </div>
   </div>
   <div id="msg" aria-live="polite"></div>
   <div class="buttons">
@@ -250,9 +289,11 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 // button label). shape: simplified outlines as [longitude, latitude] points, drawn on one fixed flat map
 // (x = longitude, y = latitude), like a wooden puzzle: no borders, no countries.
 // hit: the tap area [cx, cy, w, h] in map units (400 × 200); at least 44px on screen even on a 320px phone.
+// count: how many countries (the usual school count, UN member states); countLine says it (clip n-<k>).
 const CONTINENTS = [
   { k: "north-america", name: "North America", fill: "#f39c3d", hit: [80, 52, 90, 60],
     line: "North America is big, from the icy north to the warm south.",
+    count: 23, countLine: "North America has 23 countries!",
     shape: [
       [[-166, 68], [-156, 71], [-140, 70], [-125, 70], [-110, 73], [-95, 72], [-82, 73], [-80, 63], [-92, 58],
        [-85, 55], [-78, 62], [-65, 60], [-56, 52], [-60, 46], [-67, 44], [-70, 41], [-76, 35], [-81, 31], [-80, 26],
@@ -263,6 +304,7 @@ const CONTINENTS = [
     ] },
   { k: "south-america", name: "South America", fill: "#f28bb0", hit: [128, 120, 50, 66],
     line: "South America is long and thin, with a big rainforest.",
+    count: 12, countLine: "South America has 12 countries!",
     shape: [
       [[-80, 9], [-75, 11], [-72, 12], [-63, 11], [-60, 8], [-52, 5], [-50, 0], [-44, -2], [-35, -5], [-35, -9],
        [-39, -14], [-40, -22], [-48, -26], [-53, -34], [-58, -38], [-62, -40], [-65, -45], [-68, -50], [-69, -55],
@@ -270,6 +312,7 @@ const CONTINENTS = [
     ] },
   { k: "europe", name: "Europe", fill: "#e2534b", hit: [212, 38, 40, 34],
     line: "Europe is small, with lots of countries close together.",
+    count: 44, countLine: "Europe has 44 countries!",
     shape: [
       [[-10, 36], [-9, 43], [-2, 44], [-5, 48], [2, 51], [5, 53], [8, 57], [5, 59], [5, 62], [12, 66], [18, 70],
        [28, 71], [40, 68], [45, 68], [58, 69], [60, 60], [58, 52], [50, 47], [48, 43], [40, 44], [36, 45], [30, 45],
@@ -279,6 +322,7 @@ const CONTINENTS = [
     ] },
   { k: "africa", name: "Africa", fill: "#5bb55b", hit: [225, 105, 56, 70],
     line: "Africa is big and hot, with deserts and grasslands.",
+    count: 54, countLine: "Africa has 54 countries!",
     shape: [
       [[-17, 21], [-17, 15], [-12, 8], [-8, 4], [-2, 5], [5, 5], [9, 4], [9, 0], [12, -5], [13, -12], [12, -17],
        [15, -27], [18, -34], [22, -34], [27, -33], [32, -28], [35, -22], [35, -18], [40, -15], [40, -10], [39, -5],
@@ -288,6 +332,7 @@ const CONTINENTS = [
     ] },
   { k: "asia", name: "Asia", fill: "#f4d03f", hit: [311, 46, 110, 60],
     line: "Asia is the biggest continent of all, with the most people!",
+    count: 48, countLine: "Asia has 48 countries!",
     shape: [
       [[58, 69], [70, 73], [80, 73], [95, 76], [105, 78], [115, 74], [130, 72], [140, 72], [160, 70], [170, 70],
        [180, 66], [172, 60], [163, 58], [160, 54], [156, 51], [156, 57], [143, 59], [137, 54], [141, 48], [135, 43],
@@ -302,6 +347,7 @@ const CONTINENTS = [
     ] },
   { k: "australia", name: "Australia", fill: "#a47148", hit: [345, 128, 50, 40],
     line: "Australia is a continent and a country, with lots of islands nearby.",
+    count: 14, countLine: "Australia and the islands near it are called Oceania. Oceania has 14 countries!",
     shape: [
       [[114, -22], [114, -34], [118, -35], [124, -33], [131, -31], [137, -33], [138, -35], [141, -38], [146, -39],
        [150, -37], [153, -32], [153, -25], [150, -22], [146, -19], [145, -15], [142, -11], [141, -17], [136, -15],
@@ -312,29 +358,167 @@ const CONTINENTS = [
     ] },
   { k: "antarctica", name: "Antarctica", fill: "#ffffff", hit: [230, 170.5, 120, 30],
     line: "Antarctica is at the bottom of the world. It is icy and cold.",
+    count: 0, countLine: "Antarctica has zero countries! Only scientists live there, and they take turns.",
     shape: [
       [[-180, -90], [-180, -78], [-160, -76], [-150, -76], [-140, -75], [-120, -73], [-100, -72], [-80, -70],
        [-62, -64], [-58, -64], [-60, -70], [-45, -78], [-30, -76], [-10, -71], [10, -70], [30, -69], [50, -67],
        [70, -68], [90, -66], [110, -66], [130, -66], [150, -68], [165, -71], [170, -77], [180, -78], [180, -90]],
     ] },
 ];
-// Little explorer: the three biggest landmasses and icy Antarctica (easy to spot: at the bottom). Big: all seven.
-const LITTLE = ["north-america", "africa", "asia", "antarctica"];
-// "Take me home" animals. Each one lives (wild or native) on exactly ONE continent, so the answer is never
-// ambiguous: no elephants or lions (Africa and Asia), no polar bears, no plain "penguins" (Africa, South America
-// and Australia too). A grown-up checked this list; tests/world-explorer/content.spec.js pins it.
-// Europe has no clean one-continent emoji animal, so it is found by name and shape only.
-// a-<k> says "A giraffe!", home-<k> says "<plural> live in <continent>!". at = where it stands on the map.
-const ANIMALS = [
-  { k: "giraffe", say: "giraffe", plural: "Giraffes", e: "🦒", home: "africa", at: [239, 99] },
-  { k: "zebra", say: "zebra", plural: "Zebras", e: "🦓", home: "africa", at: [226, 120] },
-  { k: "kangaroo", say: "kangaroo", plural: "Kangaroos", e: "🦘", home: "australia", at: [341, 124] },
-  { k: "koala", say: "koala", plural: "Koalas", e: "🐨", home: "australia", at: [360, 136] },
-  { k: "panda", say: "panda", plural: "Pandas", e: "🐼", home: "asia", at: [316, 62] },
-  { k: "llama", say: "llama", plural: "Llamas", e: "🦙", home: "south-america", at: [124, 118] },
-  { k: "emperor-penguin", say: "emperor penguin", plural: "Emperor penguins", e: "🐧", home: "antarctica", at: [240, 187] },
-  { k: "bison", say: "American bison", plural: "American bison", e: "🦬", home: "north-america", at: [90, 50] },
+// Level 1 "Where's it from?": animals and foods, each from exactly ONE continent, so the answer is never
+// ambiguous: no elephants or lions (Africa and Asia), no polar bears (the Arctic, never Antarctica), no plain
+// "penguins" or "seals" (many seas). Foods say where they first came from. A grown-up checked this list;
+// tests/world-explorer/content.spec.js pins it.
+// a-<k> says `call`, home-<k> says `from` (ending with the continent's name). at = where it stands on the map
+// (400 × 200 map units). kind: "animal" asks "Take me home!", "food" asks "Where am I from?".
+const ITEMS = [
+  { k: "bison", kind: "animal", e: "🦬", home: "north-america", at: [90, 50],
+    call: "An American bison!", from: "American bison live in North America!" },
+  { k: "popcorn", kind: "food", e: "🍿", home: "north-america", at: [87, 74],
+    call: "Popcorn!", from: "Popcorn is made from corn. Corn first grew in Mexico, in North America!" },
+  { k: "pancakes", kind: "food", e: "🥞", home: "north-america", at: [120, 47],
+    call: "Pancakes with maple syrup!", from: "Maple syrup comes from Canada, in North America!" },
+  { k: "llama", kind: "animal", e: "🦙", home: "south-america", at: [124, 118],
+    call: "A llama!", from: "Llamas live in South America!" },
+  { k: "potato", kind: "food", e: "🥔", home: "south-america", at: [114, 106],
+    call: "A potato!", from: "Potatoes first grew in Peru, in South America!" },
+  { k: "pineapple", kind: "food", e: "🍍", home: "south-america", at: [144, 111],
+    call: "A pineapple!", from: "Pineapples first grew in South America!" },
+  { k: "pizza", kind: "food", e: "🍕", home: "europe", at: [214, 53],
+    call: "Pizza!", from: "Pizza comes from Italy, in Europe!" },
+  { k: "pasta", kind: "food", e: "🍝", home: "europe", at: [229, 47],
+    call: "Pasta!", from: "Pasta comes from Italy, in Europe!" },
+  { k: "croissant", kind: "food", e: "🥐", home: "europe", at: [200, 47],
+    call: "A croissant!", from: "Croissants come from France, in Europe!" },
+  { k: "giraffe", kind: "animal", e: "🦒", home: "africa", at: [239, 99],
+    call: "A giraffe!", from: "Giraffes live in Africa!" },
+  { k: "zebra", kind: "animal", e: "🦓", home: "africa", at: [226, 120],
+    call: "A zebra!", from: "Zebras live in Africa!" },
+  { k: "watermelon", kind: "food", e: "🍉", home: "africa", at: [211, 83],
+    call: "A watermelon!", from: "Watermelons first grew in Africa!" },
+  { k: "panda", kind: "animal", e: "🐼", home: "asia", at: [316, 62],
+    call: "A panda!", from: "Pandas live in Asia!" },
+  { k: "sushi", kind: "food", e: "🍣", home: "asia", at: [354, 58],
+    call: "Sushi!", from: "Sushi comes from Japan, in Asia!" },
+  { k: "noodles", kind: "food", e: "🍜", home: "asia", at: [300, 56],
+    call: "Noodles!", from: "Noodles come from China, in Asia!" },
+  { k: "kangaroo", kind: "animal", e: "🦘", home: "australia", at: [341, 124],
+    call: "A kangaroo!", from: "Kangaroos live in Australia!" },
+  { k: "koala", kind: "animal", e: "🐨", home: "australia", at: [360, 136],
+    call: "A koala!", from: "Koalas live in Australia!" },
+  { k: "emperor-penguin", kind: "animal", e: "🐧", home: "antarctica", at: [240, 187],
+    call: "An emperor penguin!", from: "Emperor penguins live in Antarctica!" },
+  { k: "weddell-seal", kind: "animal", e: "🦭", home: "antarctica", at: [156, 190],
+    call: "A Weddell seal!", from: "Weddell seals live in Antarctica!" },
 ];
+// Level 2 "Countries": five countries children hear about most, per continent, at [longitude, latitude].
+// k = flag key and clip ctry-<k>. Russia and Turkey (in both Europe and Asia) are left out on purpose.
+// Australia's five are Oceania's: the continent and the islands near it.
+const TOP = [
+  { k: "ca", name: "Canada", home: "north-america", at: [-105, 58] },
+  { k: "us", name: "United States", home: "north-america", at: [-98, 39] },
+  { k: "mx", name: "Mexico", home: "north-america", at: [-102, 23.5] },
+  { k: "cu", name: "Cuba", home: "north-america", at: [-79, 21.6] },
+  { k: "jm", name: "Jamaica", home: "north-america", at: [-77.3, 18.1] },
+  { k: "br", name: "Brazil", home: "south-america", at: [-52, -10] },
+  { k: "ar", name: "Argentina", home: "south-america", at: [-65, -36] },
+  { k: "pe", name: "Peru", home: "south-america", at: [-75, -10] },
+  { k: "cl", name: "Chile", home: "south-america", at: [-71, -30] },
+  { k: "co", name: "Colombia", home: "south-america", at: [-73, 4] },
+  { k: "gb", name: "United Kingdom", home: "europe", at: [-2, 53.5] },
+  { k: "fr", name: "France", home: "europe", at: [2.5, 46.5] },
+  { k: "it", name: "Italy", home: "europe", at: [12.8, 42.8] },
+  { k: "es", name: "Spain", home: "europe", at: [-3.7, 40] },
+  { k: "de", name: "Germany", home: "europe", at: [10.4, 51] },
+  { k: "eg", name: "Egypt", home: "africa", at: [30, 26.8] },
+  { k: "ke", name: "Kenya", home: "africa", at: [38, 0.2] },
+  { k: "za", name: "South Africa", home: "africa", at: [24, -29] },
+  { k: "ng", name: "Nigeria", home: "africa", at: [8, 9.6] },
+  { k: "ma", name: "Morocco", home: "africa", at: [-6, 31.8] },
+  { k: "in", name: "India", home: "asia", at: [79, 22] },
+  { k: "cn", name: "China", home: "asia", at: [104, 35] },
+  { k: "jp", name: "Japan", home: "asia", at: [138, 36.5] },
+  { k: "kr", name: "South Korea", home: "asia", at: [128, 36.3] },
+  { k: "th", name: "Thailand", home: "asia", at: [101, 15] },
+  { k: "au", name: "Australia", home: "australia", at: [134, -25] },
+  { k: "nz", name: "New Zealand", home: "australia", at: [172, -41] },
+  { k: "fj", name: "Fiji", home: "australia", at: [178, -17.8] },
+  { k: "pg", name: "Papua New Guinea", home: "australia", at: [145, -6.5] },
+  { k: "sb", name: "Solomon Islands", home: "australia", at: [160, -9] },
+];
+// Antarctica has no countries: one research-station pin instead (clip "station").
+const STATION = { e: "🔬", at: [0, -80] };
+// Small drawn flags (SVG inside a 30 × 20 box), simplified but recognisable. Not emoji: Windows shows flag
+// emoji as two letters.
+const fr_ = (x, y, w, h, f) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+const vb_ = (...c) => c.map((f, i) => fr_(i * 30 / c.length, 0, 30 / c.length + 0.05, 20, f)).join("");
+const hb_ = (...c) => c.map((f, i) => fr_(0, i * 20 / c.length, 30, 20 / c.length + 0.05, f)).join("");
+const dot_ = (x, y, r, f, more = "") => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${more}/>`;
+function star_(x, y, r, f, more = "") {
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r;
+    pts.push(`${Math.round((x + rr * Math.cos(a)) * 100) / 100},${Math.round((y + rr * Math.sin(a)) * 100) / 100}`);
+  }
+  return `<polygon points="${pts.join(" ")}" fill="${f}"${more}/>`;
+}
+const uj_ = (w, h) => `<svg x="0" y="0" width="${w}" height="${h}" viewBox="0 0 60 30" preserveAspectRatio="none">` +
+  `<rect width="60" height="30" fill="#012169"/><path d="M0,0 60,30M60,0 0,30" stroke="#fff" stroke-width="6"/>` +
+  `<path d="M0,0 60,30M60,0 0,30" stroke="#c8102e" stroke-width="2"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/>` +
+  `<path d="M30,0v30M0,15h60" stroke="#c8102e" stroke-width="6"/></svg>`;
+const FLAGS = {
+  ca: fr_(0, 0, 30, 20, "#fff") + fr_(0, 0, 7.5, 20, "#d80621") + fr_(22.5, 0, 7.5, 20, "#d80621") +
+    `<polygon fill="#d80621" points="15,3 16.4,6 18.4,5.2 17.8,9 20.4,7.8 20,10 21.4,11 18,13 18.5,14.6 15.5,14 15.5,17 14.5,17 14.5,14 11.5,14.6 12,13 8.6,11 10,10 9.6,7.8 12.2,9 11.6,5.2 13.6,6"/>`,
+  us: fr_(0, 0, 30, 20, "#fff") + [0, 2, 4, 6, 8, 10, 12].map(i => fr_(0, i * 20 / 13, 30, 20 / 13, "#b22234")).join("") +
+    fr_(0, 0, 12, 20 * 7 / 13, "#3c3b6e") + [[2.5, 2.5], [6, 2.5], [9.5, 2.5], [4.2, 5.3], [7.8, 5.3], [2.5, 8], [6, 8], [9.5, 8]].map(([x, y]) => dot_(x, y, 0.7, "#fff")).join(""),
+  mx: vb_("#006847", "#fff", "#ce1126") + dot_(15, 10, 2.2, "#8c5a2b"),
+  cu: hb_("#002a8f", "#fff", "#002a8f", "#fff", "#002a8f") + `<polygon points="0,0 13,10 0,20" fill="#cf142b"/>` + star_(4.5, 10, 2.8, "#fff"),
+  jm: fr_(0, 0, 30, 20, "#009b3a") + `<polygon points="0,0 13,10 0,20" fill="#000"/><polygon points="30,0 17,10 30,20" fill="#000"/>` +
+    `<path d="M0,0 30,20M30,0 0,20" stroke="#fed100" stroke-width="3"/>`,
+  br: fr_(0, 0, 30, 20, "#009c3b") + `<polygon points="15,2 28,10 15,18 2,10" fill="#ffdf00"/>` + dot_(15, 10, 4.6, "#002776"),
+  ar: hb_("#74acdf", "#fff", "#74acdf") + dot_(15, 10, 2, "#f6b40e"),
+  pe: vb_("#d91023", "#fff", "#d91023"),
+  cl: fr_(0, 0, 30, 10, "#fff") + fr_(0, 10, 30, 10, "#d52b1e") + fr_(0, 0, 10, 10, "#0039a6") + star_(5, 5, 2.8, "#fff"),
+  co: fr_(0, 0, 30, 10, "#fcd116") + fr_(0, 10, 30, 5, "#003893") + fr_(0, 15, 30, 5, "#ce1126"),
+  gb: uj_(30, 20),
+  fr: vb_("#0055a4", "#fff", "#ef4135"),
+  it: vb_("#009246", "#fff", "#ce2b37"),
+  es: fr_(0, 0, 30, 20, "#aa151b") + fr_(0, 5, 30, 10, "#f1bf00"),
+  de: hb_("#000", "#dd0000", "#ffce00"),
+  eg: hb_("#ce1126", "#fff", "#000") + dot_(15, 10, 1.8, "#c09300"),
+  ke: fr_(0, 0, 30, 20, "#fff") + fr_(0, 0, 30, 6, "#000") + fr_(0, 7, 30, 6, "#bb0000") + fr_(0, 14, 30, 6, "#006600") +
+    `<ellipse cx="15" cy="10" rx="3" ry="7" fill="#bb0000" stroke="#000" stroke-width="0.8"/>`,
+  za: fr_(0, 0, 30, 10, "#e03c31") + fr_(0, 10, 30, 10, "#001489") +
+    `<path d="M0,0 L12,10 L0,20M12,10H30" fill="none" stroke="#fff" stroke-width="6.6"/>` +
+    `<path d="M0,0 L12,10 L0,20M12,10H30" fill="none" stroke="#007749" stroke-width="4"/>` +
+    `<polygon points="0,3.4 8.2,10 0,16.6" fill="#ffb81c"/><polygon points="0,5.4 5.8,10 0,14.6" fill="#000"/>`,
+  ng: vb_("#008751", "#fff", "#008751"),
+  ma: fr_(0, 0, 30, 20, "#c1272d") + star_(15, 10, 5, "none", ' stroke="#006233" stroke-width="1"'),
+  in: hb_("#ff9933", "#fff", "#138808") + dot_(15, 10, 2.5, "none", ' stroke="#000080" stroke-width="0.7"'),
+  cn: fr_(0, 0, 30, 20, "#de2910") + star_(5, 5, 3, "#ffde00") + [[10, 2], [12, 4], [12, 7], [10, 9]].map(([x, y]) => star_(x, y, 1, "#ffde00")).join(""),
+  jp: fr_(0, 0, 30, 20, "#fff") + dot_(15, 10, 6, "#bc002d"),
+  kr: fr_(0, 0, 30, 20, "#fff") + `<path d="M9.5,10a5.5,5.5 0 0 1 11,0Z" fill="#cd2e3a"/><path d="M9.5,10a5.5,5.5 0 0 0 11,0Z" fill="#0047a0"/>` +
+    `<path d="M3,5l4,-3M3,15l4,3M23,2l4,3M23,18l4,-3" stroke="#000" stroke-width="1.6"/>`,
+  th: fr_(0, 0, 30, 20, "#a51931") + fr_(0, 3.33, 30, 13.34, "#f4f5f8") + fr_(0, 6.67, 30, 6.66, "#2d2a4a"),
+  au: fr_(0, 0, 30, 20, "#012169") + uj_(15, 10) + star_(7.5, 15, 2.4, "#fff") +
+    [[22, 5], [25.5, 9], [22, 16.5], [18.5, 10]].map(([x, y]) => star_(x, y, 1.3, "#fff")).join(""),
+  nz: fr_(0, 0, 30, 20, "#012169") + uj_(15, 10) +
+    [[22, 5], [25.5, 9], [22, 16.5], [18.5, 9.5]].map(([x, y]) => star_(x, y, 1.6, "#c8102e", ' stroke="#fff" stroke-width="0.5"')).join(""),
+  fj: fr_(0, 0, 30, 20, "#68bfe5") + uj_(15, 10) + `<rect x="19" y="6" width="6" height="8" fill="#fff" stroke="#ce1126" stroke-width="0.6"/>` + fr_(19, 6, 6, 2.5, "#ce1126"),
+  pg: `<polygon points="0,0 30,0 30,20" fill="#ce1126"/><polygon points="0,0 0,20 30,20" fill="#000"/>` + dot_(21, 6, 2.2, "#fcd116") +
+    [[5, 11], [8, 13.5], [4.5, 15.5], [7.5, 17.5], [10.5, 16.5]].map(([x, y]) => star_(x, y, 0.9, "#fff")).join(""),
+  sb: `<polygon points="0,0 30,0 0,20" fill="#0051ba"/><polygon points="30,0 30,20 0,20" fill="#215b33"/>` +
+    `<path d="M0,20L30,0" stroke="#fcd116" stroke-width="2.2"/>` +
+    [[3.5, 3], [8, 3], [5.8, 5.3], [3.5, 7.6], [8, 7.6]].map(([x, y]) => star_(x, y, 1, "#fff")).join(""),
+};
+// Level 2 "Fly": from Toronto to Hyderabad. The plane follows the great circle (the shortest way on a ball),
+// which on this flat map bends up over Greenland, the top of Norway and Russia.
+const FLIGHT = {
+  from: { name: "Toronto", flag: "ca", at: [-79.63, 43.68] },
+  to: { name: "Hyderabad", flag: "in", at: [78.43, 17.24] },
+};
+// The games of each level (Settings shows only these).
+const MODES = { little: ["meet", "find", "home", "puzzle", "mix"], big: ["countries", "fly", "find", "puzzle", "mix"] };
 const PLANE_START = [160, 62]; // over the Atlantic Ocean
 const PRAISE = ["Amazing!", "You found it!", "Super explorer!", "Wow, you're a star!", "Hooray!"];
 // Spoken text for the device voices (the clip files use the same words)
@@ -344,6 +528,13 @@ const PHRASES = {
   "puzzle-start": "Put the world back together!", "pick-piece": "Pick a piece!",
   "puzzle-done": "You put the whole world together!",
   "great": "Great exploring! Look at a map or a globe with a grown-up.",
+  "where-from": "Where am I from?",
+  "tap-countries": "Tap a continent to see its countries!", "seen-all": "You visited every continent!",
+  "station": "Scientists from many countries come here to study the ice.",
+  "fly-start": "Let's fly from Toronto, in Canada, to Hyderabad, in India!", "fly-tap": "Tap the plane to fly!",
+  "fly-curve": "Look! The plane flies up, near the top of the world.",
+  "fly-why": "The Earth is round like a ball, so the shortest way looks curved on a flat map.",
+  "fly-globe": "On a globe, the way is straight!",
 };
 const DEVICE_PHRASES = {};
 // The girl/boy clips (audio/, audio-m/) are made with Kokoro (tools/voices) from clipText(), so they say
@@ -356,15 +547,18 @@ const TILE_COLORS = ["#f39c3d", "#f28bb0", "#e2534b", "#5bb55b", "#f4d03f", "#a4
 const $ = id => document.getElementById(id);
 let mode = "mix", level = "little", roundSize = 4;
 // deck: this round's items. { type: "meet" } = tap every continent once; { type: "find", k } = "Find Africa!";
-// { type: "home", a } = take animal a home; { type: "puzzle" } = put the lifted-out pieces back.
+// { type: "home", a } = take thing a (animal or food) home; { type: "puzzle" } = put the lifted-out pieces back;
+// Level 2: { type: "countries" } = visit every continent's countries; { type: "fly" } = Toronto to Hyderabad.
 let deck = [];
-// states[i]: { solved, tries, missed, met (meet), placed + sel (puzzle) }
+// states[i]: { solved, tries, missed, met (meet), placed + sel (puzzle), seen + zoom + pick (countries),
+//   stage 0 ready / 1 flying / 2 landed + prog (fly: how far along the path) }
 let states = [];
 let index = 0;       // deck.length means the finish screen
 let hintTimer = null;
 let seq = 0;         // changes whenever audio is stopped, so old callbacks do nothing
 let lit = null;      // the continent lifted up right now (the last one tapped in Meet)
-let freshPin = null; // the animal that just landed (it hops in after the flight)
+let freshPin = null; // the thing that just landed (it hops in after the flight)
+let flight = null;   // the plane's animation frame while flying to Hyderabad
 // One audio element for every clip: iOS only keeps letting a page play through an element a touch started.
 const player = new Audio();
 let blocked = null;  // what the browser refused to play before the child touched the page
@@ -379,10 +573,42 @@ function shuffle(a) {
 }
 function solvedCount() { return states.filter(s => s.solved).length; }
 function contOf(k) { return CONTINENTS.find(c => c.k === k); }
-function animalOf(k) { return ANIMALS.find(a => a.k === k); }
+function itemOf(k) { return ITEMS.find(a => a.k === k); }
 function article(word) { return /^[aeiou]/i.test(word) ? "An" : "A"; }
-function pool() { return level === "big" ? CONTINENTS.map(c => c.k) : LITTLE.slice(); }
-function animalPool() { const p = pool(); return ANIMALS.filter(a => p.includes(a.home)).map(a => a.k); }
+function pool() { return CONTINENTS.map(c => c.k); }
+function itemPool() { return ITEMS.map(a => a.k); }
+
+/* ---------- a round Earth ---------- */
+// Points along the great circle from a to b ([longitude, latitude]): the shortest way on a ball.
+function greatCircle(a, b, n) {
+  const r = Math.PI / 180;
+  const v = ([lon, lat]) => [Math.cos(lat * r) * Math.cos(lon * r), Math.cos(lat * r) * Math.sin(lon * r), Math.sin(lat * r)];
+  const A = v(a), B = v(b);
+  const d = Math.acos(Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2]));
+  const out = [a.slice()];
+  for (let i = 1; i < n; i++) {
+    const f = i / n, wa = Math.sin((1 - f) * d) / Math.sin(d), wb = Math.sin(f * d) / Math.sin(d);
+    const [x, y, z] = [0, 1, 2].map(j => wa * A[j] + wb * B[j]);
+    out.push([Math.atan2(y, x) / r, Math.atan2(z, Math.hypot(x, y)) / r]);
+  }
+  out.push(b.slice());
+  return out;
+}
+function flightKm() {
+  const [a, b] = [FLIGHT.from.at, FLIGHT.to.at].map(([lon, lat]) => [lon * Math.PI / 180, lat * Math.PI / 180]);
+  const c = Math.sin(a[1]) * Math.sin(b[1]) + Math.cos(a[1]) * Math.cos(b[1]) * Math.cos(b[0] - a[0]);
+  return Math.round(Math.acos(c) * 6371);
+}
+// A globe seen from above `center` (orthographic): x right, y down, radius R. seen = on the near side.
+// A great circle through the centre is a straight line here, which is the whole point of the little globe.
+function globeXY([lon, lat], [lon0, lat0], R) {
+  const r = Math.PI / 180, l = (lon - lon0) * r, p = lat * r, p0 = lat0 * r;
+  const x = Math.cos(p) * Math.sin(l);
+  const y = Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(l);
+  const c = Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l);
+  return { x: x * R, y: -y * R, seen: c >= -1e-9 };
+}
+const FLY_PATH = greatCircle(FLIGHT.from.at, FLIGHT.to.at, 60);
 
 /* ---------- the map ---------- */
 // One fixed flat map: longitude -180..180 → x 0..400, latitude 90..-90 → y 0..200.
@@ -450,6 +676,24 @@ function recordRound(app, stars) {
   } catch (e) {} // storage blocked or full: play goes on
 }
 
+// World Explorer was called World Puzzle: move rounds logged under the old id to the new one (once).
+function migratePlays() {
+  try {
+    const log = JSON.parse(localStorage.getItem(PLAYS_KEY));
+    if (!log || log.v !== 1 || !log.days) return;
+    let moved = false;
+    for (const day of Object.values(log.days)) {
+      const old = day && day["world-puzzle"];
+      if (!old) continue;
+      const e = day["world-explorer"] = day["world-explorer"] || { rounds: 0, stars: 0 };
+      e.rounds += old.rounds || 0; e.stars += old.stars || 0;
+      delete day["world-puzzle"];
+      moved = true;
+    }
+    if (moved) localStorage.setItem(PLAYS_KEY, JSON.stringify(log));
+  } catch (e) {}
+}
+
 /* ---------- rounds ---------- */
 // n items from a shuffled bag: every key comes up before any repeats, and never twice in a row.
 function fromBag(keys, n) {
@@ -464,21 +708,28 @@ function fromBag(keys, n) {
   return out;
 }
 function findItems(n) { return fromBag(pool(), n).map(k => ({ type: "find", k })); }
-function homeItems(n) { return fromBag(animalPool(), n).map(a => ({ type: "home", a })); }
-// Mix: meet them first (so the names are fresh), then Find and Take them home take turns.
+function homeItems(n) { return fromBag(itemPool(), n).map(a => ({ type: "home", a })); }
+// Mix, Level 1: meet them first (so the names are fresh), then Find and Where's it from? take turns.
+// Mix, Level 2: visit the countries, a few Finds, then the flight.
 function makeDeck() {
+  if (!MODES[level].includes(mode)) mode = "mix";
   if (mode === "meet") return [{ type: "meet" }];
   if (mode === "find") return findItems(roundSize);
   if (mode === "home") return homeItems(roundSize);
   if (mode === "puzzle") return [{ type: "puzzle" }];
+  if (mode === "countries") return [{ type: "countries" }];
+  if (mode === "fly") return [{ type: "fly" }];
+  if (level === "big") return [{ type: "countries" }, ...findItems(roundSize / 2), { type: "fly" }];
   const finds = findItems(roundSize / 2), homes = homeItems(roundSize / 2);
   const out = [{ type: "meet" }];
   for (let i = 0; i < roundSize / 2; i++) out.push(finds[i], homes[i]);
   return out;
 }
-function freshState() { return { solved: false, tries: 0, missed: [], met: [], placed: [], sel: null }; }
+function freshState() {
+  return { solved: false, tries: 0, missed: [], met: [], placed: [], sel: null, seen: [], zoom: null, pick: null, stage: 0, prog: 0 };
+}
 // The continent that answers the item (Find and Take them home), else null.
-function answerOf(q) { return q.type === "find" ? q.k : q.type === "home" ? animalOf(q.a).home : null; }
+function answerOf(q) { return q.type === "find" ? q.k : q.type === "home" ? itemOf(q.a).home : null; }
 
 /* ---------- audio ---------- */
 function stopAudio() {
@@ -491,11 +742,10 @@ function clipText(name) {
   let m;
   if ((m = name.match(/^c-(.+)$/))) { const c = contOf(m[1]); return c ? `${c.name}!` : ""; }
   if ((m = name.match(/^meet-(.+)$/))) { const c = contOf(m[1]); return c ? c.line : ""; }
-  if ((m = name.match(/^a-(.+)$/))) { const a = animalOf(m[1]); return a ? `${article(a.say)} ${a.say}!` : ""; }
-  if ((m = name.match(/^home-(.+)$/))) {
-    const a = animalOf(m[1]);
-    return a ? `${a.plural} live in ${contOf(a.home).name}!` : "";
-  }
+  if ((m = name.match(/^n-(.+)$/))) { const c = contOf(m[1]); return c ? c.countLine : ""; }
+  if ((m = name.match(/^a-(.+)$/))) { const a = itemOf(m[1]); return a ? a.call : ""; }
+  if ((m = name.match(/^home-(.+)$/))) { const a = itemOf(m[1]); return a ? a.from : ""; }
+  if ((m = name.match(/^ctry-(.+)$/))) { const t = TOP.find(x => x.k === m[1]); return t ? `${t.name}!` : ""; }
   if (name.startsWith("p-")) return PRAISE[Number(name.slice(2))] || "";
   return PHRASES[name] || DEVICE_PHRASES[name] || "";
 }
@@ -560,7 +810,9 @@ function playBlocked() {
 function promptClips(q, st) {
   if (q.type === "meet") return [st.solved ? "met-all" : "tap-meet"];
   if (q.type === "find") return ["find", `c-${q.k}`];
-  if (q.type === "home") return [`a-${q.a}`, "take-me-home"];
+  if (q.type === "home") return [`a-${q.a}`, itemOf(q.a).kind === "food" ? "where-from" : "take-me-home"];
+  if (q.type === "countries") return [st.solved ? "seen-all" : "tap-countries"];
+  if (q.type === "fly") return st.stage === 2 ? ["fly-why", "fly-globe"] : ["fly-start", "fly-tap"];
   if (st.solved) return ["puzzle-done"];
   return [st.sel ? `c-${st.sel}` : "puzzle-start"];
 }
@@ -568,21 +820,23 @@ function promptText(q, st) {
   if (q.type === "meet") return st.solved ? "You met them all! 🌍" : PHRASES["tap-meet"];
   if (q.type === "find") return `Find ${contOf(q.k).name}!`;
   if (q.type === "home") {
-    const a = animalOf(q.a);
-    return st.solved ? clipText(`home-${q.a}`) : `${a.e} Take me home!`;
+    const a = itemOf(q.a);
+    return st.solved ? a.from : `${a.e} ${a.kind === "food" ? PHRASES["where-from"] : PHRASES["take-me-home"]}`;
   }
+  if (q.type === "countries") return st.solved ? "You visited every continent! 🌍" : PHRASES["tap-countries"];
+  if (q.type === "fly") return st.stage === 2 ? "On a globe, the way is straight! 🌍" : "Fly from Toronto to Hyderabad! ✈️";
   return st.solved ? "You put the whole world together! 🧩" : PHRASES["puzzle-start"];
 }
 
 /* ---------- drawing ---------- */
-// Animals standing on the map: every one taken home this round, and in Meet the ones of the continents met.
+// Things standing on the map: every one taken home this round, and in Meet the ones of the continents met.
 function pinsFor(i) {
   const out = [];
   deck.forEach((q, j) => {
     if (q.type === "home" && states[j].solved && (i === null || j <= i) && !out.includes(q.a)) out.push(q.a);
   });
   if (i !== null && deck[i] && deck[i].type === "meet") {
-    ANIMALS.filter(a => states[i].met.includes(a.home)).forEach(a => { if (!out.includes(a.k)) out.push(a.k); });
+    ITEMS.filter(a => states[i].met.includes(a.home)).forEach(a => { if (!out.includes(a.k)) out.push(a.k); });
   }
   return out;
 }
@@ -591,8 +845,8 @@ function renderPins(keys) {
   const box = $("pins");
   box.innerHTML = "";
   keys.forEach(k => {
-    const a = animalOf(k);
-    // A white disc behind each animal, so a brown kangaroo still shows on brown Australia.
+    const a = itemOf(k);
+    // A white disc behind each one, so a brown kangaroo still shows on brown Australia.
     const g = document.createElementNS(NS, "g");
     g.setAttribute("class", "pin" + (k === freshPin ? " new" : ""));
     g.dataset.k = k;
@@ -607,20 +861,39 @@ function renderPins(keys) {
   });
 }
 function mapLabel(pins) {
-  const names = pins.map(k => animalOf(k).say);
+  const names = pins.map(k => itemOf(k).call.replace(/!$/, ""));
   return "A map of the world" + (names.length ? `, with: ${names.join(", ")}` : "");
+}
+const FULL = [0, 0, 400, 200];
+// Countries: the view zooms to one continent (its outline plus a margin, kept 2 : 1 like the map).
+function zoomBox(k) {
+  const pts = contOf(k).shape.flat().map(project);
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  let x0 = Math.min(...xs) - 8, y0 = Math.min(...ys) - 8;
+  let w = Math.max(...xs) + 8 - x0, h = Math.max(...ys) + 8 - y0;
+  if (w < h * 2) { x0 -= (h * 2 - w) / 2; w = h * 2; } else { y0 -= (w / 2 - h) / 2; h = w / 2; }
+  return [x0, y0, w, h].map(n => Math.round(n * 10) / 10);
+}
+function flagSvg(k, cls = "flag") {
+  return `<svg class="${cls}" viewBox="0 0 30 20" aria-hidden="true" focusable="false">${FLAGS[k]}` +
+    `<rect width="30" height="20" fill="none" stroke="#1d3557" stroke-width="1"/></svg>`;
 }
 function renderMap() {
   const finished = index >= deck.length;
   const q = deck[index], st = states[index];
   const pz = !finished && q.type === "puzzle";
+  const zoom = !finished && q.type === "countries" ? st.zoom : null;
+  $("map").setAttribute("viewBox", (zoom ? zoomBox(zoom) : FULL).join(" "));
+  $("scene").classList.toggle("zoomed", !!zoom);
   CONTINENTS.forEach(c => {
     const g = landEl(c.k);
-    g.classList.remove("hint", "wobble", "hole", "dim", "lit", "met");
+    g.classList.remove("hint", "wobble", "hole", "dim", "lit", "met", "focus");
     if (!finished && q.type === "meet" && st.met.includes(c.k)) g.classList.add("met");
+    if (!finished && q.type === "countries" && st.seen.includes(c.k)) g.classList.add("met");
     if (!finished && c.k === lit) g.classList.add("lit");
     if (pz && !pool().includes(c.k)) g.classList.add("dim");
     if (pz && pool().includes(c.k) && !st.placed.includes(c.k)) g.classList.add("hole");
+    if (zoom) g.classList.add(c.k === zoom ? "focus" : "dim");
     const b = hitEl(c.k);
     b.disabled = finished;
     b.tabIndex = finished ? -1 : 0;
@@ -630,27 +903,142 @@ function renderMap() {
   $("scene").classList.toggle("world", finished);
   const pins = pinsFor(finished ? null : index);
   renderPins(pins);
+  renderOverlay();
   $("map").setAttribute("aria-label", mapLabel(pins));
   renderPlane();
 }
-// The little plane carries the animal in Take them home: at the start over the sea, then at its home.
+// Level 2 drawings on the map: the zoomed continent's flags (or Antarctica's research station), or the flight.
+function renderOverlay() {
+  const box = $("over");
+  box.innerHTML = "";
+  if (index >= deck.length) return;
+  const q = deck[index], st = states[index];
+  if (q.type === "countries" && st.zoom) {
+    const vb = zoomBox(st.zoom), fw = vb[2] * 0.075, fh = fw * 2 / 3;
+    if (st.zoom === "antarctica") {
+      const [x, y] = project(STATION.at);
+      box.innerHTML = `<text class="station${st.pick === "station" ? " on" : ""}" x="${x}" y="${y}" font-size="${fh * 1.6}">${STATION.e}</text>`;
+      return;
+    }
+    box.innerHTML = TOP.filter(t => t.home === st.zoom).map(t => {
+      const [x, y] = project(t.at);
+      const on = st.pick === t.k;
+      const w = on ? fw * 1.4 : fw, h = w * 2 / 3;
+      return `<g class="flagpin${on ? " on" : ""}" data-k="${t.k}"><svg x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" viewBox="0 0 30 20">` +
+        `${FLAGS[t.k]}<rect width="30" height="20" fill="none" stroke="${on ? "#ffd23f" : "#1d3557"}" stroke-width="${on ? 3 : 1.2}"/></svg></g>`;
+    }).join("");
+    return;
+  }
+  if (q.type === "fly") box.innerHTML = flightSvg(st);
+}
+// The flight on the flat map: the dashed straight line you might expect, the curved way the plane really
+// goes (drawn as far as it has flown), and the two cities with their flags.
+function flightSvg(st) {
+  const pts = FLY_PATH.map(project);
+  const n = Math.round(st.prog);
+  const [a, b] = [pts[0], pts[pts.length - 1]];
+  const city = (c, [x, y], dy) => `<g class="city"><svg x="${x - 5}" y="${y - 10}" width="10" height="6.67" viewBox="0 0 30 20">` +
+    `${FLAGS[c.flag]}<rect width="30" height="20" fill="none" stroke="#1d3557" stroke-width="1.5"/></svg>` +
+    `<circle cx="${x}" cy="${y}" r="2" fill="#1d3557"/><text x="${x}" y="${y + dy}">${c.name}</text></g>`;
+  return `<line class="straight" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>` +
+    `<polyline class="route" points="${pts.slice(0, n + 1).map(p => p.map(v => Math.round(v * 10) / 10).join(",")).join(" ")}"/>` +
+    city(FLIGHT.from, a, 9) + city(FLIGHT.to, b, 9);
+}
+// The little plane: in Where's it from? it carries the thing (over the sea, then at its home); in Fly it
+// follows the curved way from Toronto to Hyderabad.
 function renderPlane() {
   const plane = $("plane");
   const q = deck[index];
-  if (index >= deck.length || q.type !== "home") { plane.hidden = true; delete plane.dataset.item; return; }
+  if (index >= deck.length || (q.type !== "home" && q.type !== "fly")) { plane.hidden = true; delete plane.dataset.item; return; }
   const st = states[index];
-  const a = animalOf(q.a);
+  if (q.type === "fly") {
+    const [x, y] = project(FLY_PATH[Math.round(st.prog)]);
+    plane.hidden = false;
+    $("rider").textContent = "";
+    plane.classList.remove("loop", "landed");
+    plane.dataset.item = `fly${index}`;
+    plane.style.transition = "none";
+    plane.style.left = `${x / 4}%`; plane.style.top = `${y / 2}%`;
+    return;
+  }
+  const a = itemOf(q.a);
   const [x, y] = st.solved ? contOf(a.home).hit : PLANE_START;
   plane.hidden = false;
   $("rider").textContent = a.e;
   plane.classList.remove("loop");
-  // A new animal starts over the sea at once; only taking it home flies.
+  // A new thing starts over the sea at once; only taking it home flies.
   const fresh = plane.dataset.item !== String(index);
   plane.dataset.item = String(index);
   if (fresh) plane.style.transition = "none";
   plane.classList.toggle("landed", st.solved);
   plane.style.left = `${x / 4}%`; plane.style.top = `${y / 2}%`;
   if (fresh) { void plane.offsetWidth; plane.style.transition = ""; }
+}
+// Countries: the zoomed continent's five countries as big flag buttons below the map, and the way back out.
+function renderCountries() {
+  const box = $("countries");
+  box.innerHTML = "";
+  if (index >= deck.length || deck[index].type !== "countries" || !states[index].zoom) return;
+  const st = states[index];
+  const list = st.zoom === "antarctica" ? [{ k: "station", name: "Scientists" }] : TOP.filter(t => t.home === st.zoom);
+  list.forEach(t => {
+    const b = document.createElement("button");
+    b.className = "ctry" + (st.pick === t.k ? " on" : "");
+    b.dataset.k = t.k;
+    b.setAttribute("aria-pressed", String(st.pick === t.k));
+    b.innerHTML = (t.k === "station" ? `<span class="em" aria-hidden="true">${STATION.e}</span>` : flagSvg(t.k)) + `<span>${t.name}</span>`;
+    box.appendChild(b);
+  });
+  const back = document.createElement("button");
+  back.className = "ctry back";
+  back.id = "zoomOut";
+  back.innerHTML = `<span class="em" aria-hidden="true">🌍</span><span>Whole world</span>`;
+  box.appendChild(back);
+}
+// Fly: the Fly button below the map, and after landing the little globe where the same way is straight.
+function renderFly() {
+  const fly = index < deck.length && deck[index].type === "fly";
+  const st = states[index];
+  $("flybar").hidden = !fly;
+  if (fly) {
+    $("flyBtn").disabled = st.stage === 1;
+    $("flyBtn").querySelector(".lbl2").textContent = st.stage === 2 ? "Fly again" : "Fly!";
+  }
+  $("globeBox").hidden = !(fly && st.stage === 2);
+  if (fly && st.stage === 2 && !globeSpin) drawGlobe(0);
+}
+let globeSpin = null;
+// Draw the globe turned `turn` degrees away from looking straight down on the middle of the flight.
+function drawGlobe(turn) {
+  const R = 46, mid = FLY_PATH[30], center = [mid[0] - turn, mid[1]];
+  const pt = p => {
+    const g = globeXY(p, center, R);
+    if (g.seen) return [g.x, g.y];
+    const d = Math.hypot(g.x, g.y) || 1; // the far side: pinned to the edge of the ball
+    return [g.x / d * R, g.y / d * R];
+  };
+  const f = n => Math.round(n * 10) / 10;
+  const poly = ps => ps.map(pt).map(([x, y]) => `${f(x)},${f(y)}`).join(" ");
+  const lands = CONTINENTS.map(c => c.shape.map(sh => `<polygon points="${poly(sh)}" fill="${c.fill}" stroke="#1d3557" stroke-width="0.5"/>`).join("")).join("");
+  const seen = FLY_PATH.map(p => globeXY(p, center, R)).filter(g => g.seen).map(g => `${f(g.x)},${f(g.y)}`).join(" ");
+  const ends = [FLIGHT.from.at, FLIGHT.to.at].map(p => globeXY(p, center, R)).filter(g => g.seen)
+    .map(g => `<circle cx="${f(g.x)}" cy="${f(g.y)}" r="2.2" fill="#1d3557"/>`).join("");
+  $("globe").innerHTML = `<circle r="${R}" fill="#9fd8f0" stroke="#1d3557" stroke-width="1"/>` +
+    `<clipPath id="ball"><circle r="${R}"/></clipPath><g clip-path="url(#ball)">${lands}</g>` +
+    `<polyline class="route" points="${seen}"/>${ends}`;
+}
+// The globe turns into place (or is simply there, with reduced motion).
+function spinGlobe() {
+  cancelAnimationFrame(globeSpin);
+  globeSpin = null;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { drawGlobe(0); return; }
+  const t0 = performance.now();
+  const step = t => {
+    const f = Math.min(1, (t - t0) / 1500);
+    drawGlobe(90 * (1 - f) * (1 - f));
+    globeSpin = f < 1 ? requestAnimationFrame(step) : null;
+  };
+  globeSpin = requestAnimationFrame(step);
 }
 // Puzzle: the lifted-out pieces wait in the tray below the map.
 function renderTray() {
@@ -685,6 +1073,7 @@ function pieceBox(c) {
 function newGame() {
   logged = false;
   stopAudio();
+  stopFlight();
   deck = makeDeck();
   states = deck.map(freshState);
   index = 0;
@@ -702,7 +1091,7 @@ function renderDots() {
   box.innerHTML = "";
   deck.forEach((q, i) => {
     const d = document.createElement("span");
-    d.className = "dot" + (q.type === "meet" || q.type === "puzzle" ? " big" : "") +
+    d.className = "dot" + (["meet", "puzzle", "countries", "fly"].includes(q.type) ? " big" : "") +
       (states[i] && states[i].solved ? " on" : "") + (i === index ? " cur" : "");
     box.appendChild(d);
   });
@@ -717,6 +1106,18 @@ function msgFor(q, st) {
     if (st.solved) return "The whole world is back!";
     return st.sel ? "Now tap its place on the map!" : "Tap a piece, then tap its place. Or drag it!";
   }
+  if (q.type === "countries") {
+    if (!st.zoom) return `${st.seen.length} of ${CONTINENTS.length} continents visited`;
+    const c = contOf(st.zoom);
+    const name = c.k === "australia" ? "Oceania" : c.name;
+    if (st.pick) return st.pick === "station" ? PHRASES.station : TOP.find(t => t.k === st.pick).name;
+    return c.count ? `${name}: ${c.count} countries. Tap a flag!` : `${name}: zero countries, only scientists.`;
+  }
+  if (q.type === "fly") {
+    if (st.stage === 0) return `About ${(Math.round(flightKm() / 100) * 100).toLocaleString("en-US")} km. ${PHRASES["fly-tap"]}`;
+    if (st.stage === 1) return PHRASES["fly-curve"];
+    return PHRASES["fly-why"];
+  }
   if (st.solved) return q.type === "find" ? `That's ${contOf(q.k).name}!` : "";
   return "Tap a continent!";
 }
@@ -728,6 +1129,8 @@ function renderQuestion() {
   $("prompt").textContent = promptText(q, st);
   renderMap();
   renderTray();
+  renderCountries();
+  renderFly();
   $("msg").textContent = msgFor(q, st);
   setNav();
   resetHint();
@@ -735,6 +1138,7 @@ function renderQuestion() {
 function renderFinish() {
   const n = solvedCount();
   if (!logged) { logged = true; recordRound("world-explorer", n); }
+  stopFlight();
   lit = null;
   $("progress").innerHTML = "";
   $("progress").setAttribute("aria-label", "All done");
@@ -742,6 +1146,8 @@ function renderFinish() {
   $("prompt").textContent = "All done!";
   renderMap();
   renderTray();
+  renderCountries();
+  renderFly();
   let fin = $("finish");
   if (!fin) {
     fin = document.createElement("div");
@@ -764,6 +1170,7 @@ function setNav() {
 }
 function goNext() {
   if (index >= deck.length) { newGame(); return; }
+  stopFlight();
   index++;
   lit = null; freshPin = null;
   renderQuestion();
@@ -772,6 +1179,7 @@ function goNext() {
 }
 function goBack() {
   if (index === 0) return;
+  stopFlight();
   index = Math.min(index, deck.length) - 1;
   lit = null; freshPin = null;
   renderQuestion();
@@ -803,6 +1211,8 @@ function tapLand(k) {
   const q = deck[index], st = states[index];
   if (q.type === "meet") return meet(k);
   if (q.type === "puzzle") return tapPlace(k);
+  if (q.type === "countries") return visit(k);
+  if (q.type === "fly") return fly();
   if (st.solved) { playSequence([`c-${k}`]); return; }
   if (k === answerOf(q)) {
     const pi = Math.floor(Math.random() * PRAISE.length);
@@ -825,19 +1235,91 @@ function tapLand(k) {
   resetHint();
   if (st.tries >= 2) markHint();
 }
-// Meet: the continent lifts up, says its name and line, and its animals pop up.
+// Meet: the continent lifts up, says its name and line, and its animals and foods pop up.
 function meet(k) {
   const st = states[index];
   lit = k;
   const first = !st.met.includes(k);
   if (first) st.met.push(k);
   const clips = [`c-${k}`, `meet-${k}`];
-  const a = ANIMALS.find(x => x.home === k);
+  const a = ITEMS.find(x => x.home === k);
   if (a) clips.push(`home-${a.k}`);
   const all = !st.solved && pool().every(p => st.met.includes(p));
   if (all) { win(); clips.push("met-all"); } else if (first) beep(660, 0.2);
   renderQuestion();
   playSequence(clips);
+}
+
+/* ---------- Level 2: countries ---------- */
+// Tapping a continent zooms in: its name and how many countries it has, and five flags to tap.
+function visit(k) {
+  const st = states[index];
+  st.zoom = k;
+  st.pick = null;
+  const first = !st.seen.includes(k);
+  if (first) st.seen.push(k);
+  const clips = [`c-${k}`, `n-${k}`];
+  const all = !st.solved && CONTINENTS.every(c => st.seen.includes(c.k));
+  if (all) { win(); clips.push("seen-all"); } else if (first) beep(660, 0.2);
+  renderQuestion();
+  playSequence(clips);
+}
+function zoomOut() {
+  const st = states[index];
+  if (!st.zoom) return;
+  st.zoom = null;
+  st.pick = null;
+  renderQuestion();
+  const b = hitEl(CONTINENTS[0].k);
+  if (b) b.focus();
+  playSequence(promptClips(deck[index], st));
+}
+function pickCountry(k) {
+  const st = states[index];
+  st.pick = k;
+  renderQuestion();
+  const b = document.querySelector(`#countries .ctry[data-k="${k}"]`);
+  if (b) b.focus();
+  playSequence([k === "station" ? "station" : `ctry-${k}`]);
+}
+
+/* ---------- Level 2: fly from Toronto to Hyderabad ---------- */
+const FLY_MS = 4000;
+function stopFlight() {
+  if (flight === null) return;
+  cancelAnimationFrame(flight);
+  flight = null;
+  const st = states[index];
+  if (st && st.stage === 1) { st.stage = 0; st.prog = 0; } // left mid-air: start again from Toronto
+}
+function fly() {
+  const st = states[index];
+  if (st.stage === 1) return;
+  stopFlight();
+  st.stage = 1;
+  st.prog = 0;
+  clearTimeout(hintTimer);
+  document.querySelectorAll(".hint").forEach(t => t.classList.remove("hint"));
+  playSequence(["fly-curve", "fly-why", "fly-globe"]);
+  const land = () => {
+    flight = null;
+    st.stage = 2;
+    st.prog = FLY_PATH.length - 1;
+    if (!st.solved) win();
+    renderQuestion();
+    spinGlobe();
+  };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { land(); return; }
+  renderQuestion();
+  const t0 = performance.now();
+  const step = t => {
+    const f = Math.min(1, (t - t0) / FLY_MS);
+    st.prog = f * (FLY_PATH.length - 1);
+    renderOverlay();
+    renderPlane();
+    if (f < 1) flight = requestAnimationFrame(step); else land();
+  };
+  flight = requestAnimationFrame(step);
 }
 
 /* ---------- puzzle: tap a piece then its place, or drag it there ---------- */
@@ -948,6 +1430,11 @@ function markHint() {
   const q = deck[index], st = states[index];
   let k = answerOf(q);
   if (q.type === "meet") k = pool().find(p => !st.met.includes(p));
+  if (q.type === "fly") { $("flyBtn").classList.add("hint"); return; }
+  if (q.type === "countries") {
+    if (st.zoom) { const z = $("zoomOut"); if (z) z.classList.add("hint"); return; }
+    k = pool().find(p => !st.seen.includes(p));
+  }
   if (q.type === "puzzle") {
     if (!st.sel) { const p = document.querySelector("#tray .piece"); if (p) p.classList.add("hint"); return; }
     k = st.sel;
@@ -1064,8 +1551,17 @@ $("hits").addEventListener("click", e => {
 // The drawn shapes answer too (a continent is bigger than its button).
 $("lands").addEventListener("click", e => {
   const g = e.target.closest(".land");
-  if (g && index < deck.length) { audio(); tapLand(g.dataset.k); }
+  if (g && index < deck.length) { audio(); tapLand(g.dataset.k); return; }
+  // The sea around a zoomed continent goes back to the whole world.
+  if (!g && index < deck.length && deck[index].type === "countries") { audio(); zoomOut(); }
 });
+$("countries").addEventListener("click", e => {
+  const b = e.target.closest(".ctry");
+  if (!b) return;
+  audio();
+  if (b.id === "zoomOut") zoomOut(); else pickCountry(b.dataset.k);
+});
+$("flyBtn").addEventListener("click", () => { audio(); if (index < deck.length && deck[index].type === "fly") fly(); });
 $("tray").addEventListener("click", e => {
   const b = e.target.closest(".piece");
   if (b && !dragged) { audio(); tapPiece(b.dataset.k); }
@@ -1076,7 +1572,8 @@ $("tray").addEventListener("pointerup", endDrag);
 $("tray").addEventListener("pointercancel", e => { if (drag && e.pointerId === drag.id) { drag = null; renderQuestion(); } });
 // Up/Down move between the continents (west to east, Antarctica last), then the pieces. Enter/Space taps.
 function moveFocus(step) {
-  const items = [...document.querySelectorAll(".hit:not(:disabled), #tray .piece")];
+  const items = [...document.querySelectorAll(".hit:not(:disabled), #tray .piece, #countries .ctry, #flyBtn:not(:disabled)")]
+    .filter(el => el.offsetParent !== null);
   if (!items.length) return;
   const at = items.indexOf(document.activeElement);
   const to = at < 0 ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length;
@@ -1129,16 +1626,25 @@ document.querySelectorAll(".chip[data-group]").forEach(b => {
       c.setAttribute("aria-pressed", c === b ? "true" : "false");
     });
     if (g === "mode") mode = b.dataset.val;
-    if (g === "level") level = b.dataset.val;
+    if (g === "level") { level = b.dataset.val; if (!MODES[level].includes(mode)) mode = "mix"; showModes(); }
     if (g === "round") roundSize = Number(b.dataset.val);
     audio();
     newGame();
   });
 });
 $("voice").addEventListener("change", () => { audio(); sayPrompt(); });
+// Settings shows only the games of the chosen level.
+function showModes() {
+  document.querySelectorAll('.chip[data-group="mode"]').forEach(c => {
+    c.hidden = !MODES[level].includes(c.dataset.val);
+    c.setAttribute("aria-pressed", String(c.dataset.val === mode));
+  });
+}
 
 // Leaving the game (🏠 or Back): stop any device speech so it doesn't talk over the hub.
 addEventListener("pagehide", stopAudio);
+migratePlays();
+showModes();
 fillVoices();
 [300, 1000, 2500].forEach(t => setTimeout(fillVoices, t));
 if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = fillVoices;
