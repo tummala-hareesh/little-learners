@@ -637,15 +637,20 @@ function renderMap() {
 function renderPlane() {
   const plane = $("plane");
   const q = deck[index];
-  if (index >= deck.length || q.type !== "home") { plane.hidden = true; return; }
+  if (index >= deck.length || q.type !== "home") { plane.hidden = true; delete plane.dataset.item; return; }
   const st = states[index];
   const a = animalOf(q.a);
   const [x, y] = st.solved ? contOf(a.home).hit : PLANE_START;
   plane.hidden = false;
   $("rider").textContent = a.e;
   plane.classList.remove("loop");
+  // A new animal starts over the sea at once; only taking it home flies.
+  const fresh = plane.dataset.item !== String(index);
+  plane.dataset.item = String(index);
+  if (fresh) plane.style.transition = "none";
   plane.classList.toggle("landed", st.solved);
   plane.style.left = `${x / 4}%`; plane.style.top = `${y / 2}%`;
+  if (fresh) { void plane.offsetWidth; plane.style.transition = ""; }
 }
 // Puzzle: the lifted-out pieces wait in the tray below the map.
 function renderTray() {
@@ -684,6 +689,7 @@ function newGame() {
   states = deck.map(freshState);
   index = 0;
   lit = null; freshPin = null;
+  delete $("plane").dataset.item;
   renderQuestion();
   sayPrompt();
 }
@@ -880,7 +886,7 @@ function tapPlace(k) {
 let drag = null, dragged = false;
 function startDrag(e) {
   const b = e.target.closest(".piece");
-  if (!b || e.button > 0) return;
+  if (!b || e.button > 0 || drag) return; // one piece at a time
   drag = { b, k: b.dataset.k, x: e.clientX, y: e.clientY, id: e.pointerId, moved: false };
   try { b.setPointerCapture(e.pointerId); } catch (err) {}
 }
@@ -892,7 +898,14 @@ function moveDrag(e) {
     drag.moved = true;
     audio();
     const st = states[index];
-    if (st.sel !== drag.k) { st.sel = drag.k; st.tries = 0; drag.b.classList.add("picked"); playSequence([`c-${drag.k}`]); }
+    if (st.sel !== drag.k) {
+      st.sel = drag.k; st.tries = 0;
+      document.querySelectorAll("#tray .piece").forEach(p => {
+        p.classList.toggle("picked", p === drag.b);
+        p.setAttribute("aria-pressed", String(p === drag.b));
+      });
+      playSequence([`c-${drag.k}`]);
+    }
     drag.b.classList.add("dragging");
   }
   e.preventDefault();
@@ -907,11 +920,12 @@ function endDrag(e) {
   setTimeout(() => { dragged = false; }, 0);
   d.b.style.visibility = "hidden";
   const under = document.elementFromPoint(e.clientX, e.clientY);
+  const onLand = landAt(e.clientX, e.clientY);
   d.b.style.visibility = "";
   d.b.style.transform = "";
   d.b.classList.remove("dragging");
   const spot = under && (under.closest(".hit") || under.closest(".land"));
-  if (spot) tapPlace(spot.dataset.k);
+  if (spot) tapPlace(onLand || spot.dataset.k);
   else renderQuestion();
 }
 
@@ -1036,9 +1050,16 @@ function setSettings(open) {
 
 /* ---------- wiring ---------- */
 buildMap();
+// The coloured land under the finger wins over a neighbour's (bigger) button; keyboard clicks use the button.
+function landAt(x, y) {
+  const g = document.elementsFromPoint(x, y).map(el => el.closest && el.closest(".land")).find(Boolean);
+  return g ? g.dataset.k : null;
+}
 $("hits").addEventListener("click", e => {
   const b = e.target.closest(".hit");
-  if (b && !b.disabled) { audio(); tapLand(b.dataset.k); }
+  if (!b || b.disabled) return;
+  audio();
+  tapLand((e.detail && landAt(e.clientX, e.clientY)) || b.dataset.k);
 });
 // The drawn shapes answer too (a continent is bigger than its button).
 $("lands").addEventListener("click", e => {
@@ -1077,7 +1098,8 @@ document.addEventListener("keydown", e => {
 let swipeX = null, swipeY = null;
 document.addEventListener("touchstart", e => {
   const t = e.changedTouches[0];
-  if (e.target.closest && e.target.closest(".piece")) { swipeX = null; return; }
+  // A finger sliding over the map (or dragging a piece) is aiming at a continent, not swiping.
+  if (e.target.closest && e.target.closest(".piece, #scene")) { swipeX = null; return; }
   swipeX = t.clientX; swipeY = t.clientY;
 }, { passive: true });
 document.addEventListener("touchend", e => {

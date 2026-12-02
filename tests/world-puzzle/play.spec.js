@@ -112,6 +112,31 @@ test("Find: tapping the drawn shape (not only its button) answers too", async ({
   await expect(page.locator("#stars")).toHaveText("⭐ 1");
 });
 
+test("Find: tapping a continent's own land near a neighbour's button answers as that continent", async ({ page }) => {
+  await setDeck(page, [{ find: "europe" }], "big");
+  // Eastern Europe near the Urals (52°E, 60°N), where Asia's bigger button also reaches.
+  const box = await page.locator("#scene").boundingBox();
+  await page.mouse.click(box.x + box.width * ((52 + 180) / 360), box.y + box.height * ((90 - 60) / 180));
+  await expect(page.locator("#stars")).toHaveText("⭐ 1");
+});
+
+test("a finger sliding across the map never changes the question", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "touch only");
+  await setDeck(page, [{ home: "kangaroo" }, { find: "asia" }, { find: "africa" }], "big");
+  await page.evaluate(() => { index = 1; renderQuestion(); });
+  for (const dx of [-150, 150]) {
+    await page.evaluate((dx) => {
+      const s = document.getElementById("scene"), r = s.getBoundingClientRect();
+      const x0 = r.x + r.width / 2, y = r.y + r.height / 2;
+      const t0 = new Touch({ identifier: 1, target: s, clientX: x0, clientY: y });
+      const t1 = new Touch({ identifier: 1, target: s, clientX: x0 + dx, clientY: y });
+      s.dispatchEvent(new TouchEvent("touchstart", { changedTouches: [t0], touches: [t0], bubbles: true }));
+      s.dispatchEvent(new TouchEvent("touchend", { changedTouches: [t1], touches: [], bubbles: true }));
+    }, dx);
+    expect(await page.evaluate(() => index)).toBe(1);
+  }
+});
+
 test("Take them home: the plane carries the animal; a wrong continent loops it back, the right one lands it", async ({ page }) => {
   await setDeck(page, [{ home: "kangaroo" }, { find: "asia" }], "big");
   await expect(page.locator("#prompt")).toHaveText("🦘 Take me home!");
