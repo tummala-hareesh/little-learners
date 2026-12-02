@@ -5,7 +5,7 @@ const path = require("path");
 const { test, expect } = require("@playwright/test");
 const { openApp, openHub, APPS } = require("../helpers");
 
-const GAMES = ["shape-friends", "word-pictures", "number-pals", "sign-spotters", "animal-explorers", "cloud-makers", "animal-detectives"];
+const GAMES = ["shape-friends", "word-pictures", "number-pals", "sign-spotters", "animal-explorers", "cloud-makers", "animal-detectives", "world-puzzle"];
 const RENDER = { "word-pictures": "renderWord" }; // the others use renderQuestion
 
 const plays = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("ll.plays") || "null"));
@@ -120,7 +120,7 @@ test("hub: this week shows rounds, days and stars per game; older days are ignor
   });
   await holdOpen(page);
   const rows = page.locator("#plays li");
-  await expect(rows).toHaveCount(7);
+  await expect(rows).toHaveCount(8);
   await expect(rows.nth(0)).toHaveText("🔺 Shape Friends · 6 rounds · 3 days · ⭐ 25");
   await expect(rows.nth(1)).toHaveText("🐱 Word Pictures · 0 rounds");
   await expect(rows.nth(2)).toHaveText("🐞 Number Pals · 1 round · 1 day · ⭐ 5");
@@ -128,6 +128,7 @@ test("hub: this week shows rounds, days and stars per game; older days are ignor
   await expect(rows.nth(4)).toHaveText("🦔 Animal Explorers · 0 rounds");
   await expect(rows.nth(5)).toHaveText("☁️ Cloud Makers · 0 rounds");
   await expect(rows.nth(6)).toHaveText("🐸 Animal Detectives · 0 rounds");
+  await expect(rows.nth(7)).toHaveText("🌍 World Puzzle · 0 rounds");
 });
 
 test("hub: empty log shows the empty line", async ({ page }) => {
