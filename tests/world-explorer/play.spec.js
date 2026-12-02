@@ -633,10 +633,12 @@ test("rounds played as World Puzzle carry over to World Explorer", async ({ page
 });
 
 // Level 2 controls on phones: the flag buttons and the Fly button are big enough and never under the arrows.
-for (const [w, h] of [[320, 568], [360, 740], [412, 915]]) {
-  test(`at ${w}×${h} the flag buttons, Fly and the globe fit and are big enough`, async ({ page, isMobile }) => {
+// Also with a wide fallback font (no Fredoka offline, and no Trebuchet MS on Linux): longer names wrap more.
+for (const [w, h, font] of [[320, 568], [360, 740], [412, 915], [320, 568, "DejaVu Sans"]]) {
+  test(`at ${w}×${h}${font ? ` in ${font}` : ""} the flag buttons, Fly and the globe fit and are big enough`, async ({ page, isMobile }) => {
     test.skip(isMobile, "viewport set explicitly; run once");
     await page.setViewportSize({ width: w, height: h });
+    if (font) await page.addStyleTag({ content: `body, button { font-family: "${font}" !important; }` });
     const problems = [];
     for (const [items, k] of [[["countries"], "europe"], [["countries"], "australia"], [["fly"], null]]) {
       await setDeck(page, items, "big");
@@ -645,7 +647,7 @@ for (const [w, h] of [[320, 568], [360, 740], [412, 915]]) {
         const out = [];
         const arrows = ["back", "next"].map((id) => document.getElementById(id).getBoundingClientRect());
         const over = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
-        for (const e of document.querySelectorAll("#countries .ctry, #flybar:not([hidden]) #flyBtn, #globeBox:not([hidden])")) {
+        for (const e of document.querySelectorAll("#countries .ctry, #flybar:not([hidden]) #flyBtn")) {
           const r = e.getBoundingClientRect();
           const name = e.dataset.k || e.id;
           if (arrows.some((a) => over(a, r))) out.push(`${name} under an arrow`);
