@@ -132,7 +132,8 @@ can reach. The app's `APPS` entry names it:
 { id: "shape-friends", …, extras: "apps/shape-friends/extras/index.html" }
 ```
 
-The extras page itself must fit one phone screen (390 × 844) with the craft projects closed.
+Each page of the extras page must fit one phone screen (390 × 844) with the craft projects closed; what doesn't fit
+continues on page 2, 3… (`?page=2`). Which prints show is set in `hub/extras-config.js`.
 
 Typical prints per app (5 in all):
 
@@ -188,7 +189,7 @@ Do the steps that make sense for the app, in this order.
 - [ ] Tests: content test checks clips exist; play test checks a challenge is spoken and shown on finish.
 
 **Step 3 – extras (required)**
-- [ ] `apps/<id>/extras/index.html` with `PRINTS` (5), `BOOK` and `CRAFTS`; `extras` on the app's `APPS` entry.
+- [ ] `apps/<id>/extras/index.html` with `PRINTS`, `BOOK` and `CRAFTS`, and its prints listed in `hub/extras-config.js`; `extras` on the app's `APPS` entry.
 - [ ] 5 × `extras/print-*.html`, one page on Letter and A4.
 - [ ] `books/<id>/book.html` (30–60 pages); `node tools/book.js <id>` for the PDF and the 3–5 previews.
 - [ ] `tests/extras/` covers it automatically once `extras` is set.

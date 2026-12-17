@@ -70,6 +70,11 @@ summary span { font-weight: 400; font-size: 0.8rem; opacity: 0.75; }
 details ul, details ol { margin: 0 0 8px; padding-left: 22px; font-size: 0.88rem; line-height: 1.4; }
 details h3 { margin: 4px 0 2px; font-size: 0.85rem; }
 .kit { font-size: 0.8rem; line-height: 1.35; margin: 4px 0 0; opacity: 0.85; }
+[hidden] { display: none !important; }
+.pager { display: flex; align-items: center; gap: 8px; }
+.pager span { flex: 1; text-align: center; font-size: 0.85rem; }
+.pager a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--slot); font-weight: 700; text-decoration: none; }
+.pager a.next { order: 3; }
 .note { margin: 0; text-align: center; font-size: 0.8rem; opacity: 0.75; }
 
 /* Preview viewer */
@@ -144,6 +149,8 @@ dialog button { min-width: 44px; min-height: 44px; border: none; border-radius: 
   </div>
 </dialog>
 
+<!-- The owner's choice of prints (optional: without it every print shows). -->
+<script src="../../../hub/extras-config.js"></script>
 <script>
 /* ---------- content: every micro app's extras page has these three tables ---------- */
 // Five free one-page prints (files in this folder). art: a small outline for the tile, in a 100 × 100 box.
@@ -185,8 +192,40 @@ const CRAFTS = [
 
 /* ---------- page ---------- */
 const $ = id => document.getElementById(id);
-$("prints").innerHTML = PRINTS.map(p => `<li><a href="${p.href}"><svg viewBox="0 0 100 100" aria-hidden="true">${p.art}</svg>` +
+/* ---------- which prints, and which page ----------
+   The owner picks the prints, and their order, in hub/extras-config.js (a game left out shows all of them).
+   Page 1: up to 6 prints, the book and up to 3 cards (2 when more pages follow). The rest continue 6 to a page (prints first): index.html?page=2. */
+const GAME = decodeURIComponent(location.pathname.split("/").slice(-3)[0]);
+const PICK = typeof EXTRAS_PRINTS === "object" && EXTRAS_PRINTS ? EXTRAS_PRINTS[GAME] : null;
+const SHOWN = Array.isArray(PICK) ? PICK.map(n => PRINTS.find(p => p.href === `print-${n}.html`)).filter(Boolean) : PRINTS;
+const CARDS = CRAFTS;
+const ONE = SHOWN.length <= 6 && CARDS.length <= 3;   // everything fits page 1
+const FIRST = ONE ? 3 : 2;                              // with a pager, page 1 keeps room for it
+const PAGES = [{ prints: SHOWN.slice(0, 6), cards: CARDS.slice(0, FIRST), book: true }];
+const REST = [...SHOWN.slice(6).map(p => ({ p })), ...CARDS.slice(FIRST).map(c => ({ c }))];
+for (let i = 0; i < REST.length; i += 6) {
+  const chunk = REST.slice(i, i + 6);
+  PAGES.push({ prints: chunk.filter(x => x.p).map(x => x.p), cards: chunk.filter(x => x.c).map(x => x.c), book: false });
+}
+const ASKED = Number(new URLSearchParams(location.search).get("page"));
+const PAGE = Number.isInteger(ASKED) && ASKED >= 1 && ASKED <= PAGES.length ? ASKED : 1;
+const HERE = PAGES[PAGE - 1];
+
+$("prints").innerHTML = HERE.prints.map(p => `<li><a href="${p.href}"><svg viewBox="0 0 100 100" aria-hidden="true">${p.art}</svg>` +
   `<b>${p.name}</b><i>${p.kind}</i></a></li>`).join("");
+$("prints").closest("section").hidden = !HERE.prints.length;
+document.querySelector("section.book").hidden = !HERE.book;
+$("crafts").closest("section").hidden = !HERE.cards.length;
+if (PAGES.length > 1) {
+  const go = (n, cls, text, label) => `<a class="${cls}" href="index.html${n > 1 ? `?page=${n}` : ""}" aria-label="${label}">${text}</a>`;
+  const nav = document.createElement("nav");
+  nav.className = "pager";
+  nav.setAttribute("aria-label", "More for grown-ups");
+  nav.innerHTML = (PAGE > 1 ? go(PAGE - 1, "prev", "◀ Back", `Back to page ${PAGE - 1}`) : "") +
+    `<span>Page ${PAGE} of ${PAGES.length}</span>` +
+    (PAGE < PAGES.length ? go(PAGE + 1, "next", "More ▶", `More: page ${PAGE + 1}`) : "");
+  document.querySelector("main .note").before(nav);
+}
 
 $("bookName").textContent = BOOK.title;
 $("bookAbout").textContent = `${BOOK.pages} pages, ${BOOK.ink}, ages ${BOOK.ages}. ${BOOK.about}`;
@@ -198,7 +237,7 @@ $("peeks").innerHTML = BOOK.peeks.map((p, i) =>
   `<button type="button" data-i="${i}" aria-label="Preview of page ${p.page}, low quality"><img src="${p.src}" alt="" width="204" height="264"></button>`).join("") +
   `<span class="hint">Tap a page for a quick look. Previews are low quality on purpose.</span>`;
 
-$("crafts").innerHTML = CRAFTS.map(c => `<details><summary><span aria-hidden="true" style="opacity:1;font-size:1.2rem">${c.e}</span>${c.name}` +
+$("crafts").innerHTML = HERE.cards.map(c => `<details><summary><span aria-hidden="true" style="opacity:1;font-size:1.2rem">${c.e}</span>${c.name}` +
   `</summary><p class="kit" style="margin:0 0 4px">Goes with the ${c.from} print.</p><h3>You need</h3><ul>${c.need.map(n => `<li>${n}</li>`).join("")}</ul>` +
   `<h3>Make it</h3><ol>${c.steps.map(s => `<li>${s}</li>`).join("")}</ol></details>`).join("");
 $("kit").textContent = "Grown-up does all the cutting. Glue sticks, not runny glue. No small loose pieces for under-3s.";

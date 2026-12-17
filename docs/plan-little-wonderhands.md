@@ -112,13 +112,13 @@ Still to do: Sign Spotters uses UK sign names and looks (give way, no entry, roa
 Ontario's are yield, do not enter, construction (orange diamond) and school zone (yellow-green pentagon). Needs the
 owner's go-ahead: game table, art, clips in both voices, prints and book.
 
-## Step 3c. Grown-ups pages: prints config and more pages
+## Step 3c. Grown-ups pages: prints config and more pages (done 2026-12-17)
 
-- **Config file** `apps/extras-config.js` (served with the site, works from `file://`): for each game, the list of
+- **Config file** `hub/extras-config.js` (served with the site, works from `file://`): for each game, the list of
   prints to show, in order, by name (`"flat-shapes"` = `print-flat-shapes.html`). A game left out shows all its
   prints. The print files and each page's `PRINTS` table stay the catalogue; the config only picks.
 - **Pages** `extras/index.html?page=2`: page 1 = up to 6 prints, the book, and up to 3 folded cards (activities,
-  then builds). The rest continue 6 folded cards per page (prints over 6 first). Next ▶ / ◀ Back at the bottom,
+  then builds; 2 when more pages follow, so the pager fits). The rest continue 6 folded cards per page (prints over 6 first). Next ▶ / ◀ Back at the bottom,
   "Page 2 of 3".
 - Tests first: an unknown print name in the config fails; a game left out shows all; the order follows the config;
   with a stubbed config of 8 prints, prints 7–8 are on page 2; every page of every game fits a phone screen with the
