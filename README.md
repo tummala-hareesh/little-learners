@@ -251,10 +251,6 @@ runs are repeatable.
 `deploy` job builds the site with `tools/build-site.sh` and publishes it to GitHub Pages. Only git-tracked files
 from `index.html`, `apps/`, `hub/` and `welcome/` are published (no tests, tooling or symlinks). Pull requests never deploy.
 
-**Moving to Render:** `render.yaml` describes the same static site on [Render](https://render.com). It builds with
-`tools/build-site.sh`, publishes `_site`, and deploys from `main` only after the GitHub checks pass (no preview sites).
-GitHub Pages keeps serving until the Render site is live; then the Pages `deploy` job is removed.
-
 ## Adding content
 
 Content lives in small tables at the top of each game's script, so you never need to touch the game logic.

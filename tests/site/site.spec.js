@@ -197,14 +197,3 @@ test.describe("Pages workflow shape", () => {
     expect(wf).not.toMatch(/uses: [\w./-]+@v\d+\s*$/m); // every action pinned to a commit SHA
   });
 });
-
-test("Render deploys the same site, only after the tests pass, with no preview sites", () => {
-  const yml = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
-  expect(yml).toMatch(/^\s+runtime: static$/m);
-  expect(yml).toMatch(/^\s+branch: main$/m);
-  expect(yml).toMatch(/^\s+buildCommand: bash tools\/build-site\.sh _site$/m);
-  expect(yml).toMatch(/^\s+staticPublishPath: _site$/m);
-  expect(yml).toMatch(/^\s+autoDeployTrigger: checksPass$/m);
-  expect(yml).toMatch(/^\s+generation: off$/m);
-  expect(yml).toMatch(/name: Referrer-Policy\s+value: no-referrer/);
-});
