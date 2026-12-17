@@ -191,7 +191,7 @@ game's ⚙ settings you can also pick any English voice your device has.
 **Grown-ups corner (home screen):** press and hold ⚙ for 2 seconds (or hold Enter/Space on it). A single tap
 won't open it, so little fingers can't wander in. Inside you'll find the voice for the home screen and each
 game's ages and what it teaches, plus a **💡 How to use Little Learners at home** link to the welcome page
-(`welcome/index.html`). Games with extras have a **🖨 Prints, book & crafts** link to their grown-ups page:
+(`welcome/index.html`). Every game has a **🖨 Prints, book & crafts** link to their grown-ups page:
 free one-page prints (Letter or A4, black and white), previews of the game's paperback and craft projects.
 
 ## How it's built
@@ -208,13 +208,14 @@ free one-page prints (Letter or A4, black and white), previews of the game's pap
 index.html               Playroom home screen (the APPS table lists every game)
 apps/
   shape-friends/         index.html + audio/ + audio-m/ + extras/ (grown-ups page, 5 prints, book previews)
+                         (every game has the same three folders and extras/)
   word-pictures/         index.html + audio/ + audio-m/
   number-pals/           index.html + audio/ + audio-m/
   sign-spotters/         index.html + audio/ + audio-m/
   animal-explorers/      index.html + audio/ + audio-m/
   cloud-makers/          index.html + audio/ + audio-m/
   animal-detectives/     index.html + audio/ + audio-m/
-  world-explorer/          index.html + audio/ + audio-m/
+  world-explorer/        index.html + audio/ + audio-m/
 hub/                     home-screen name clips (audio/, audio-m/)
 welcome/index.html       welcome page for grown-ups: how to use Little Learners at home
 books/<id>/book.html     a game's print-on-demand book interior (not published on the site)
@@ -283,7 +284,7 @@ Every game gets a grown-ups page at `apps/<id>/extras/index.html`, linked from t
   only, as a plain Amazon product link (no affiliate tag or tracking parameters). The site never shows a price.
 - `CRAFTS`: things to build for real, each with what you need and the steps. A grown-up does any cutting.
 
-`tests/extras/` checks all of this for every app that has `extras`. Shape Friends is the pilot.
+`tests/extras/` checks all of this for every game, and fails if a game has no extras.
 
 ## Adding a new game
 

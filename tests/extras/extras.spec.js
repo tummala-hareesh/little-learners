@@ -53,8 +53,9 @@ function watch(page) {
   return problems;
 }
 
-test("Shape Friends, the pilot, has extras", () => {
-  expect(WITH_EXTRAS.map((a) => a.id)).toContain("shape-friends");
+// The Shape Friends pilot was confirmed (2026-12-17): every game has its grown-ups extras.
+test("every game has extras", () => {
+  expect(WITH_EXTRAS.map((a) => a.id).sort()).toEqual(hubApps().map((a) => a.id).sort());
 });
 
 test("pages a child can reach never link out: the hub and every game", () => {
