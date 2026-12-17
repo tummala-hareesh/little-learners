@@ -12,7 +12,7 @@ const { test, expect } = require("@playwright/test");
 const { prepare, ROOT } = require("../helpers");
 
 const SCRIPT = path.join(ROOT, "tools", "build-site.sh");
-const ALLOWED_TOP = new Set(["index.html", "apps", "hub", ".nojekyll"]); // must match tools/build-site.sh
+const ALLOWED_TOP = new Set(["index.html", "apps", "hub", "welcome", ".nojekyll"]); // must match tools/build-site.sh
 
 const tmp = (prefix) => fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 const run = (script, args, env = {}) =>
@@ -68,7 +68,7 @@ test.describe("built site", () => {
   });
 
   test("has every tracked app file and clip from the repo, byte for byte", () => {
-    for (const dir of ["apps", "hub"].filter((d) => fs.existsSync(path.join(ROOT, d)))) {
+    for (const dir of ["apps", "hub", "welcome"].filter((d) => fs.existsSync(path.join(ROOT, d)))) {
       const want = tracked(ROOT, dir);
       expect(files(path.join(out, dir)), dir).toEqual(want);
       for (const f of want) {
@@ -196,4 +196,15 @@ test.describe("Pages workflow shape", () => {
     expect(deploy).not.toContain("upload-pages-artifact");
     expect(wf).not.toMatch(/uses: [\w./-]+@v\d+\s*$/m); // every action pinned to a commit SHA
   });
+});
+
+test("Render deploys the same site, only after the tests pass, with no preview sites", () => {
+  const yml = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
+  expect(yml).toMatch(/^\s+runtime: static$/m);
+  expect(yml).toMatch(/^\s+branch: main$/m);
+  expect(yml).toMatch(/^\s+buildCommand: bash tools\/build-site\.sh _site$/m);
+  expect(yml).toMatch(/^\s+staticPublishPath: _site$/m);
+  expect(yml).toMatch(/^\s+autoDeployTrigger: checksPass$/m);
+  expect(yml).toMatch(/^\s+generation: off$/m);
+  expect(yml).toMatch(/name: Referrer-Policy\s+value: no-referrer/);
 });

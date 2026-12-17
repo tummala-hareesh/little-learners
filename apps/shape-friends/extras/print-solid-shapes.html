@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solid shapes poster · Shape Friends</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20x%3D%226%22%20y%3D%2224%22%20width%3D%2270%22%20height%3D%2270%22%20rx%3D%2222%22%20fill%3D%22%234cc9f0%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%227%22/%3E%3Cpath%20d%3D%22M28%2042V76H56%22%20fill%3D%22none%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpolygon%20points%3D%2276.0%2C2.0%2081.9%2C15.9%2096.9%2C17.2%2085.5%2C27.1%2088.9%2C41.8%2076.0%2C34.0%2063.1%2C41.8%2066.5%2C27.1%2055.1%2C17.2%2070.1%2C15.9%22%20fill%3D%22%23ffd23f%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%226%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* One printable page. Sized to fit both Letter and A4 (186 × 250 mm inside 12 mm margins). */
+@page { margin: 12mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "Fredoka", "Trebuchet MS", system-ui, sans-serif; color: #111; background: #fff1c1; }
+.bar { position: sticky; top: 0; z-index: 1; display: flex; gap: 10px; justify-content: center; padding: 10px; background: #fff1c1; }
+.bar a, .bar button {
+  min-height: 44px; min-width: 44px; padding: 0 18px; border: none; border-radius: 22px; background: #fff; color: #1d3557;
+  font: inherit; font-size: 1rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+  text-decoration: none; cursor: pointer; box-shadow: 0 3px 0 rgba(29, 53, 87, 0.15);
+}
+.bar a:focus-visible, .bar button:focus-visible { outline: 4px solid #1d3557; outline-offset: 3px; }
+.sheet { width: 186mm; height: 250mm; margin: 8px auto 24px; padding: 6mm; background: #fff; display: flex; flex-direction: column; }
+@media screen { .sheet { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15); } }
+@media print { body { background: #fff; } .bar { display: none; } .sheet { margin: 0; zoom: 1 !important; } }
+h1 { margin: 0; font-size: 28pt; line-height: 1.1; }
+.sub { margin: 1mm 0 4mm; font-size: 13pt; }
+.foot { margin-top: auto; padding-top: 2mm; border-top: 0.4mm solid #999; font-size: 8.5pt; color: #444; display: flex; justify-content: space-between; gap: 4mm; }
+svg.shape { fill: none; stroke: #111; stroke-width: 5; stroke-linejoin: round; }
+
+svg .h { stroke-dasharray: 9 8; stroke-width: 3.5; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 3mm; flex: 1; min-height: 0; }
+.cell { border: 0.5mm solid #111; border-radius: 4mm; padding: 3mm 4mm; display: grid; grid-template-columns: 30mm 1fr; gap: 1mm 4mm; align-items: center; }
+.cell svg { width: 30mm; height: 30mm; grid-row: span 3; }
+.cell b { font-size: 17pt; }
+.cell span { font-size: 10.5pt; line-height: 1.3; }
+.cell i { font-size: 10pt; font-style: normal; color: #333; }
+.pairs { margin-top: 3mm; border: 0.5mm dashed #111; border-radius: 4mm; padding: 3mm 4mm; font-size: 10.5pt; line-height: 1.35; }
+.pairs p { margin: 0 0 1.5mm; }
+.pairs .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5mm 6mm; margin: 1mm 0 2mm; }
+.pairs .row div { display: flex; align-items: center; gap: 1.5mm; font-size: 10.5pt; white-space: nowrap; }
+.pairs svg { width: 11mm; height: 11mm; }
+</style>
+</head>
+<body>
+<nav class="bar" aria-label="Page">
+  <a href="index.html" aria-label="Back to Shape Friends extras">◀ Back</a>
+  <button type="button" onclick="print()">🖨 Print</button>
+</nav>
+<main class="sheet">
+  <h1>Solid shapes</h1>
+  <p class="sub">You can hold a solid shape. Does it roll? Does it stack?</p>
+  <div class="grid" id="grid"></div>
+  <div class="pairs" id="pairs"></div>
+  <div class="foot"><span style="display:inline-flex;align-items:center;gap:1.5mm"><svg viewBox="0 -4 184 160" style="width:7mm;height:6mm" aria-hidden="true"><g stroke="#111111" stroke-width="8" stroke-linejoin="round"><rect x="14" y="78" width="74" height="74" rx="18" fill="#ffffff"/><rect x="96" y="78" width="74" height="74" rx="18" fill="#ffffff"/></g><path d="M38 96V134H64" fill="none" stroke="#111111" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 96V134H146" fill="none" stroke="#111111" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M51.4 31.1L41.8 28.5" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M62.3 12.3L55.2 5.2" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M121.7 12.3L128.8 5.2" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M132.6 31.1L142.2 28.5" stroke="#111111" stroke-width="8" stroke-linecap="round"/><polygon points="85.3,10.7 98.1,28.3 119.7,26.0 106.9,43.6 115.8,63.4 95.1,56.7 79.0,71.2 79.0,49.5 60.2,38.7 80.9,32.0" fill="#ffffff" stroke="#111111" stroke-width="8.0" stroke-linejoin="round"/></svg>Little Learners · Shape Friends · free to print</span><span>Also a paperback: <i>Little Learners Shape Builders</i></span></div>
+</main>
+<script>
+// Line drawings in a 200 × 200 box. Class h = an edge you can't see from the front (dashed).
+const SOLID = {
+  sphere: '<circle cx="100" cy="100" r="72"/><path d="M28 100A72 22 0 0 0 172 100"/><path class="h" d="M28 100A72 22 0 0 1 172 100"/>',
+  cube: '<path d="M40 80H130V170H40Z M40 80L75 45H165L130 80 M165 45V135L130 170"/><path class="h" d="M75 45V135H165 M75 135L40 170"/>',
+  cuboid: '<path d="M20 90H140V165H20Z M20 90L60 60H180L140 90 M180 60V135L140 165"/><path class="h" d="M60 60V135H180 M60 135L20 165"/>',
+  cylinder: '<ellipse cx="100" cy="45" rx="55" ry="16"/><path d="M45 45V155 M155 45V155 M45 155A55 16 0 0 0 155 155"/><path class="h" d="M45 155A55 16 0 0 1 155 155"/>',
+  cone: '<path d="M100 25L40 160 M100 25L160 160 M40 160A60 18 0 0 0 160 160"/><path class="h" d="M40 160A60 18 0 0 1 160 160"/>',
+  pyramid: '<path d="M35 165H135L170 135 M100 30L35 165 M100 30L135 165 M100 30L170 135"/><path class="h" d="M35 165L70 135H170 M100 30L70 135"/>',
+};
+// Names as in the app (SHAPES_3D); "like" are the app's own objects for each solid (OBJECTS).
+const ROWS = [
+  ["sphere", "A sphere is round all over. It has no flat faces. It rolls every way.", "a ball, an orange, a globe"],
+  ["cube", "A cube has six flat faces. Every face is a square. It stacks.", "a dice, an ice cube"],
+  ["cuboid", "A cuboid has six flat faces. Its faces are rectangles. It stacks.", "a box, a brick"],
+  ["cylinder", "A cylinder has two flat faces, both circles, and one curved side. It rolls and it stacks.", "a can, a battery"],
+  ["cone", "A cone has one flat face, a circle, and a point at the top. It rolls round in a circle.", "an ice cream cone"],
+  ["pyramid", "This pyramid has a square at the bottom and four triangles that meet at a point.", "a tent"],
+];
+const svgOf = (inner, cls = "shape") => `<svg class="${cls}" viewBox="0 0 200 200" aria-hidden="true">${inner}</svg>`;
+document.getElementById("grid").innerHTML = ROWS.map(([name, line, like]) =>
+  `<div class="cell">${svgOf(SOLID[name])}<b>${name}</b><span>${line}</span><i>Look for: ${like}</i></div>`).join("");
+const FLAT = { circle: '<circle cx="100" cy="100" r="70"/>', square: '<path d="M35 35H165V165H35Z"/>',
+  rectangle: '<path d="M15 55H185V145H15Z"/>', triangle: '<path d="M100 25L180 165H20Z"/>' };
+const PAIRS = [["circle", "cylinder"], ["square", "cube"], ["rectangle", "cuboid"], ["triangle", "pyramid"]];
+document.getElementById("pairs").innerHTML = `<p><b>Flat or solid?</b> A flat shape is drawn on paper. A solid shape has
+  flat faces you can touch. Find each flat shape on its solid:</p><div class="row">` +
+  PAIRS.map(([f, s]) => `<div>${svgOf(FLAT[f])} ${f} → ${svgOf(SOLID[s])} ${s}</div>`).join("") + `</div>
+  <p><b>For grown-ups:</b> press a cup, a box and a block into play dough and look at the prints they leave.</p>`;
+
+// On a phone the page is shown smaller; printing always uses the real size.
+const sheet = document.querySelector(".sheet");
+function fit() { sheet.style.zoom = ""; sheet.style.zoom = String(Math.min(1, (innerWidth - 16) / sheet.offsetWidth)); }
+addEventListener("resize", fit); addEventListener("beforeprint", () => { sheet.style.zoom = ""; }); addEventListener("afterprint", fit);
+fit();
+</script>
+</body>
+</html>

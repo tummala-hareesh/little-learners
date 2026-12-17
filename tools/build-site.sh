@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Assemble the public site — exactly what GitHub Pages serves — into OUT.
 #   tools/build-site.sh [OUT]      (default: _site in the repo root)
-# Copies the git-tracked files of index.html, apps/ and hub/ (if present) and adds .nojekyll so Pages
+# Copies the git-tracked files of index.html, apps/, hub/ and welcome/ (if present) and adds .nojekyll so Pages
 # serves files as-is. Untracked or ignored files (drafts, .DS_Store, recordings) are never published,
 # and symlinks are refused (a link could publish files from outside the site).
 # This file is the single source of truth for what gets published (tests/site mirrors it in ALLOWED_TOP).
@@ -10,7 +10,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="${1-$ROOT/_site}"
-SITE_PATHS=(index.html apps hub)
+SITE_PATHS=(index.html apps hub welcome)
 
 [[ -n "$OUT" ]] || { echo "build-site: output path is empty" >&2; exit 1; }
 mkdir -p "$OUT"

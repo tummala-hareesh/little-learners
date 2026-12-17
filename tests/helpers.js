@@ -103,4 +103,13 @@ async function swipe(page, dx) {
   }, dx);
 }
 
-module.exports = { prepare, openApp, openHub, playedClips, clipExists, missingClips, swipe, ROOT, APPS };
+/** The one kind of link out allowed on a grown-up page: an https Amazon product page with no affiliate or tracking. */
+function isCleanAmazonLink(href) {
+  let u;
+  try { u = new URL(href); } catch { return false; }
+  const amazon = /(^|\.)amazon\.(com|ca|co\.uk|com\.au|de|fr|es|it|in|co\.jp)$/.test(u.hostname);
+  const tracking = [...u.searchParams.keys()].some((k) => /^(tag|ref|ref_|utm_.*|linkCode|linkId|ascsubtag)$/i.test(k));
+  return u.protocol === "https:" && amazon && !tracking && !/\/ref=/.test(u.pathname);
+}
+
+module.exports = { isCleanAmazonLink, prepare, openApp, openHub, playedClips, clipExists, missingClips, swipe, ROOT, APPS };
