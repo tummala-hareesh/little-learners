@@ -58,15 +58,27 @@ Source of truth: `tests/brand/logo.js` (colour, one-colour, favicon). Done on br
 
 ## Step 2. Design system: modern, sleek, kid-friendly, easy on the eyes
 
-One shared set of design tokens, copied into every page like the round-rules block (tested identical).
-- Soft off-white background (no pure white), muted pastel accents, navy text; WCAG AA contrast for all text.
-- Large rounded type (Fredoka with a system fallback), 44 px minimum touch targets, generous spacing.
-- Calm motion: no flashing, nothing faster than 3 changes a second, every animation stops under
-  `prefers-reduced-motion`.
-- Optional evening mode (dimmer colours) from the settings gate.
+Preview for approval: https://claude.ai/artifact/7bzjY1upP7ce3sQM353V5B
 
-**Tests first** (`tests/design/`): the token block is identical everywhere; text/background pairs pass AA
-contrast (computed in the test); no `#fff` page background; reduced motion turns animations off.
+**Found (audit 2026-12-17, every page, phone size):** all text passes WCAG AA except the shared coral `--accent`
+#ff6b6b: the white ▶ on the next button is 2.78:1 in all 8 games, and coral text on white in Word Pictures and Number
+Pals. Each game already has a `:root` block with the same keys (`--ink --card --accent --accent-dark --ok --hl`) plus
+its own `--bg --slot --slot-edge` (and a few extras like `--cell`, `--sea`).
+
+**Plan**
+- 2a Shared token block `/* ---------- design tokens (the same in every page) */` in the hub, 8 games and extras
+  pages: `--ink #1d3557`, `--soft #53637a`, `--card #fffdf8` (was #ffffff), `--accent #e05252` (white on it 3.8:1),
+  `--accent-dark #b23b3b`, `--ok`, `--hl`, brand `--pink --blue --yel`, radius and shadow. Game-specific values stay in a
+  separate per-app block.
+- 2b Each game's `--bg` softened 30% toward the landing cream #fbf7f0 (keeps its own colour).
+- 2c Evening mode: a toggle in the grown-ups settings (hub corner and each game's settings gate), shared key
+  `ll.evening` on this browser; turns on `:root[data-evening]` = dimmer, warmer colours (a filter on the page, so
+  pictures and emoji dim too). Off by default.
+- 2d Motion audit: no flashing, nothing repeating faster than 3 times a second, every animation off with reduced motion.
+
+**Tests first** (`tests/design/`): the token block is identical on every page; computed contrast of every visible
+text against its background passes AA (4.5:1, 3:1 for large text) on every page, day and evening; no pure white page
+or card backgrounds; reduced motion leaves no running animation; evening mode persists across pages and reloads.
 
 ## Step 3. Landing page
 
@@ -82,7 +94,7 @@ stays the site's front door):
 - "Every build it for real, itemized to your budget": tags Age / Help / Budget (under $5 · $10 · $20) / Steps (pictures,
   animation; no video); the Shape Friends box truck as the example.
 - Fits any screen; 8 questions, with sources (CPS Caring for Kids, Montessori Canada, Wikipedia, Ontario Ministry).
-- Footer links, © 2026 Little Wonderhands. Fredoka + Nunito. US spelling on this page.
+- Footer links, © 2026 Little Wonderhands. Fredoka + Nunito. Canadian spelling (owner 2026-12-17).
 - Tests: `tests/welcome/welcome.spec.js` (sections, steps, topics, links allowlist, money = bands only, spelling,
   motion, phone fit, 44 px targets, file://).
 

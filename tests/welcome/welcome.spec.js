@@ -1,5 +1,5 @@
 // The grown-ups landing page (welcome/index.html, the "Two hands" design reviewed 2026-12-17): what Little
-// Wonderhands is, the three acts (six steps), every topic, builds itemized to a budget, devices and questions.
+// Wonderhands is, the three acts (six steps), every topic, builds itemised to a budget, devices and questions.
 const fs = require("fs");
 const path = require("path");
 const { test, expect } = require("@playwright/test");
@@ -91,10 +91,11 @@ test("the only money shown is the build budget bands", async ({ page }) => {
   await expect(page.locator("#builds .cost").first()).toHaveText("$ · under $5");
 });
 
-test("US spelling on this page", async ({ page }) => {
+test("Canadian spelling, like the rest of the site (owner 2026-12-17)", async ({ page }) => {
   await open(page);
   const text = await page.locator("body").innerText();
-  expect(text).not.toMatch(/colour|itemis|practis|favourite|centre/i);
+  expect(text).not.toMatch(/\bcolor|itemiz|favorite|\bcenter\b|\bpractices\b/i);
+  expect(text).toMatch(/colour/);
 });
 
 test("Play goes to the playroom, and the playroom's grown-ups corner links back", async ({ page }) => {
