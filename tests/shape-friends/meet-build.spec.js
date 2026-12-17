@@ -1,6 +1,6 @@
 // Browser play-through tests for Shape Friends' Meet (tap the parts, then change the shape) and Build a picture.
 const { test, expect } = require("@playwright/test");
-const { openApp, playedClips, clipExists } = require("../helpers");
+const { openApp, playedClips, clipExists, toggleSettings } = require("../helpers");
 
 /** Start the app in a mode and level, with the sound log cleared. */
 async function start(page, mode, level = "little", at = 0) {
@@ -231,7 +231,7 @@ test("a held Enter taps once", async ({ page, isMobile }) => {
 });
 
 test("settings only show what the chosen game uses", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await expect(page.locator('.chip[data-group="kind"]').first()).toBeHidden();
   await page.locator('.chip[data-group="mode"][data-val="find"]').click();
   await expect(page.locator('.chip[data-group="kind"]').first()).toBeVisible();

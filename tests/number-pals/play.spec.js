@@ -1,7 +1,7 @@
 // Browser play-through tests for Number Pals.
 const { test, expect } = require("@playwright/test");
 const TAP_GAP = 400; // ms, longer than the game's one-tap window (golden rule R1)
-const { openApp, playedClips, clipExists, swipe } = require("../helpers");
+const { openApp, playedClips, clipExists, swipe, toggleSettings } = require("../helpers");
 
 const current = (page) =>
   page.evaluate(() => {
@@ -256,7 +256,7 @@ test("swipe left goes to the next question, swipe right goes back", async ({ pag
 
 test("settings: game type, number range and round size each start a new game", async ({ page }) => {
   const chip = (g, v) => page.locator(`.chip[data-group="${g}"][data-val="${v}"]`);
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
 
   await chip("round", 10).click();
   await expect(page.locator("#progress .dot")).toHaveCount(10);
@@ -284,7 +284,7 @@ test("no missing audio (404) during play in either voice; no clip requests while
   await setDeck(page, [{ type: "how", n: 2 }, { type: "show", n: 2 }]);
   await choice(page, 1).click();
   await choice(page, 2).click();
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await page.locator("#voice").selectOption("boy");
   await page.keyboard.press("Escape");
   await page.locator("#next").click();
@@ -309,7 +309,7 @@ test("with recorded clips, the built-in voices play the right files from audio/ 
   await expect.poll(() => playedClips(page)).toEqual(
     ["show-me", "n-4", "thing-bug-many", "put-in"].map((n) => `/apps/number-pals/audio/${n}.wav`)
   );
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await page.locator("#voice").selectOption("boy");
   await page.keyboard.press("Escape");
   // changing the voice repeats the prompt in the new voice; wait for it to finish

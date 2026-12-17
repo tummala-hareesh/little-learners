@@ -1,7 +1,7 @@
 // Browser play-through tests for Sign Spotters.
 const { test, expect } = require("@playwright/test");
 const TAP_GAP = 400; // ms, longer than the game's one-tap window (golden rule R1)
-const { openApp, playedClips, clipExists, swipe } = require("../helpers");
+const { openApp, playedClips, clipExists, swipe, toggleSettings } = require("../helpers");
 
 const current = (page) =>
   page.evaluate(() => {
@@ -289,7 +289,7 @@ test("swipe left goes to the next question, swipe right goes back", async ({ pag
 
 test("settings: game type and round size each start a new game; Esc closes", async ({ page }) => {
   const chip = (g, v) => page.locator(`.chip[data-group="${g}"][data-val="${v}"]`);
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await chip("round", 10).click();
   await expect(page.locator("#progress .dot")).toHaveCount(10);
   await expect(chip("round", 10)).toHaveAttribute("aria-pressed", "true");
@@ -315,7 +315,7 @@ test("no missing audio (404) during play in either voice; no clip requests while
   await setDeck(page, [{ find: "stop", choices: ["stop", "walk", "no-entry"] }, { trip: "walk" }]);
   await choice(page, "walk").click();
   await choice(page, "stop").click();
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await page.locator("#voice").selectOption("boy");
   await page.keyboard.press("Escape");
   await page.locator("#next").click();
@@ -340,7 +340,7 @@ test("with recorded clips, the built-in voices play the right files from audio/ 
   await expect.poll(() => playedClips(page)).toEqual(
     ["sign-road-works", "what-do"].map((n) => `/apps/sign-spotters/audio/${n}.wav`)
   );
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await page.locator("#voice").selectOption("boy");
   await page.keyboard.press("Escape");
   await expect.poll(() => playedClips(page)).toContain("/apps/sign-spotters/audio-m/what-do.wav");

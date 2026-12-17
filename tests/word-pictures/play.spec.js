@@ -1,6 +1,6 @@
 // Browser play-through tests for Word Pictures.
 const { test, expect } = require("@playwright/test");
-const { openApp, playedClips, clipExists, swipe } = require("../helpers");
+const { openApp, playedClips, clipExists, swipe, toggleSettings } = require("../helpers");
 
 const current = (page) =>
   page.evaluate(() => (index < deck.length ? { word: deck[index].w, filled: states[index].filled, index } : null));
@@ -141,14 +141,14 @@ test("confetti stays off with reduced motion", async ({ page }) => {
 });
 
 test("settings controls are at least 44px tall", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   for (const h of await page.locator("#setup .chip, #setup select, #settingsBtn").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) {
     expect(h).toBeGreaterThanOrEqual(44);
   }
 });
 
 test("settings: word length is multi-select but keeps at least one; round size changes dots", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await expect(page.locator("#setup")).toHaveClass(/open/);
   const chip = (g, v) => page.locator(`.chip[data-group="${g}"][data-val="${v}"]`);
 
@@ -169,7 +169,7 @@ test("settings: word length is multi-select but keeps at least one; round size c
 });
 
 test("short rounds use every available word when the pool is smaller than the round", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await page.locator('.chip[data-group="len"][data-val="2"]').click();
   await page.locator('.chip[data-group="len"][data-val="3"]').click();
   const n2 = await page.evaluate(() => WORDS.filter((w) => w.w.length === 2).length);
@@ -179,7 +179,7 @@ test("short rounds use every available word when the pool is smaller than the ro
 test("spoken clips exist on disk for both voices during play", async ({ page }) => {
   await spellCurrent(page);
   await page.waitForTimeout(300);
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await page.locator("#voice").selectOption("boy");
   await page.keyboard.press("Escape");
   await page.locator("#next").click();

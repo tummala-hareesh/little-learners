@@ -1,7 +1,7 @@
 // Browser play-through tests for Animal Explorers.
 const { test, expect } = require("@playwright/test");
 const TAP_GAP = 400; // ms, longer than the game's one-tap window (golden rule R1)
-const { openApp, playedClips, clipExists, swipe } = require("../helpers");
+const { openApp, playedClips, clipExists, swipe, toggleSettings } = require("../helpers");
 
 const current = (page) =>
   page.evaluate(() => {
@@ -129,7 +129,7 @@ test("Animal groups: articles are right (An owl is a bird)", async ({ page }) =>
 });
 
 test("Big explorer adds scales and six legs; An ant is an insect", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await chip(page, "level", "big").click();
   await chip(page, "mode", "groups").click();
   await page.keyboard.press("Escape");
@@ -145,7 +145,7 @@ test("Big explorer adds scales and six legs; An ant is an insect", async ({ page
 });
 
 test("Little explorer never asks about reptiles or insects", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await chip(page, "mode", "groups").click();
   await chip(page, "round", 10).click();
   expect(await page.evaluate(() => deck.every((q) => ["mammal", "bird", "fish"].includes(q.animal.group)))).toBe(true);
@@ -261,7 +261,7 @@ test("swipe left goes to the next question, swipe right goes back", async ({ pag
 });
 
 test("settings: game type, level and round size each start a new game; Esc closes", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await chip(page, "round", 5).click();
   await expect(page.locator("#progress .dot")).toHaveCount(5);
   await expect(chip(page, "round", 5)).toHaveAttribute("aria-pressed", "true");
@@ -286,7 +286,7 @@ test("no missing audio (404) during play in either voice", async ({ page }) => {
   await setDeck(page, [{ winter: "reindeer" }, { groups: "puffer" }]);
   await choice(page, "stay").click();
   await choice(page, "trip").click();
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await page.locator("#voice").selectOption("boy");
   await page.keyboard.press("Escape");
   await page.locator("#next").click();

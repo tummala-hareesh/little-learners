@@ -1,7 +1,7 @@
 // Browser play-through tests for Shape Friends.
 const TAP_GAP = 400; // ms, longer than the game's one-tap window (golden rule R1)
 const { test, expect } = require("@playwright/test");
-const { openApp, playedClips, clipExists, swipe } = require("../helpers");
+const { openApp, playedClips, clipExists, swipe, toggleSettings } = require("../helpers");
 
 const current = (page) =>
   page.evaluate(() => {
@@ -181,7 +181,7 @@ test("arrow keys move between questions", async ({ page, isMobile }) => {
 
 test("settings: shape set, choice count and round size", async ({ page }) => {
   const chip = (g, v) => page.locator(`.chip[data-group="${g}"][data-val="${v}"]`);
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
 
   await chip("count", 4).click();
   await expect(page.locator("#choices .choice")).toHaveCount(4);
@@ -203,7 +203,7 @@ test("settings: shape set, choice count and round size", async ({ page }) => {
 test("spoken clips exist on disk for both voices during play", async ({ page }) => {
   await answerCurrent(page);
   await page.waitForTimeout(300);
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await page.locator("#voice").selectOption("boy");
   await page.keyboard.press("Escape");
   await page.locator("#next").click();
@@ -245,3 +245,27 @@ test("a 'What shape is this?' waffle shows the square waffle and accepts square"
   await page.locator('#choices .choice[data-value="square"]').click();
   await expect(page.locator("#prompt")).toHaveText("A waffle is a square!");
 });
+
+for (const [k, other, third] of [["heart", "circle", "oval"], ["star", "square", "triangle"]]) {
+  test(`a ${k} named like its shape says "This is a ${k}!", never "A ${k} is a ${k}!"`, async ({ page }) => {
+    await page.evaluate(([k, other, third]) => {
+      const o = OBJECTS.find((x) => x.k === k);
+      deck = [0, 1].map(() => ({ type: "name", target: k, obj: o, choices: [other, third, k] }));
+      states = deck.map(() => ({ solved: false }));
+      index = 0;
+      renderQuestion();
+    }, [k, other, third]);
+    await page.locator(`#choices .choice[data-value="${k}"]`).click();
+    await expect(page.locator("#prompt")).toHaveText(`This is a ${k}!`);
+    await expect(page.locator("#msg")).toContainText(`This is a ${k}!`);
+    const said = (await playedClips(page)).map((c) => c.split("/").pop());
+    expect(said.slice(-2)).toEqual(["this-is-a.wav", `shape-${k}.wav`]);
+    expect(said).not.toContain(`obj-${k}.wav`);
+    // Shown after two misses: the same words.
+    await page.evaluate(() => { index = 1; renderQuestion(); });
+    await page.locator(`#choices .choice[data-value="${other}"]`).click();
+    await page.waitForTimeout(TAP_GAP);
+    await page.locator(`#choices .choice[data-value="${third}"]`).click();
+    await expect(page.locator("#msg")).toHaveText(`Here it is! This is a ${k}!`);
+  });
+}

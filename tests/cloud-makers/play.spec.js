@@ -1,7 +1,7 @@
 // Browser play-through tests for Cloud Makers: Make it rain (the child does each step of the water cycle)
 // and What's happening? (name the step the scene shows).
 const { test, expect } = require("@playwright/test");
-const { openApp, playedClips, clipExists, swipe } = require("../helpers");
+const { openApp, playedClips, clipExists, swipe, toggleSettings } = require("../helpers");
 
 /**
  * Replace the round with fixed items: "make" (one loop at the current level) or
@@ -119,7 +119,7 @@ test("Make it rain: tapping the wrong thing just repeats what to tap, never 'wro
 });
 
 test("Big explorer: pick cold air and it snows, then the snow melts back to the sea", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await chip(page, "level", "big").click();
   await chip(page, "mode", "make").click();
   await page.keyboard.press("Escape");
@@ -203,7 +203,7 @@ test("What's happening? in cold air: snow falls, and the line says so", async ({
 });
 
 test("Little explorer quiz has two words to pick from, Big explorer three", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await chip(page, "mode", "quiz").click();
   await expect(page.locator("#choices .choice")).toHaveCount(2);
   await chip(page, "level", "big").click();
@@ -331,7 +331,7 @@ test("swipe left goes to the next item, swipe right goes back", async ({ page, i
 });
 
 test("settings: game, level and quiz size each start a new game; Esc closes", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await chip(page, "mode", "quiz").click();
   await expect(page.locator("#progress .dot")).toHaveCount(4);
   expect(await page.evaluate(() => deck.every((q) => q.type === "quiz"))).toBe(true);
@@ -381,7 +381,7 @@ test("no missing audio (404) during play in either voice", async ({ page }) => {
   await choice(page, "cold").click();
   for (let j = 0; j < 3; j++) await tap(page, "cloud");
   await tap(page, "sea");
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await page.locator("#voice").selectOption("boy");
   await page.keyboard.press("Escape");
   await page.locator("#next").click();

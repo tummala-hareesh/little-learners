@@ -1,7 +1,7 @@
 // Browser play-through tests for Animal Detectives: Meet the groups (the child taps each group's clues)
 // and Which group? (name an animal's group, with a magnifying-glass clue).
 const { test, expect } = require("@playwright/test");
-const { openApp, playedClips, clipExists, swipe } = require("../helpers");
+const { openApp, playedClips, clipExists, swipe, toggleSettings } = require("../helpers");
 
 /** Replace the round with fixed items: "meet", or { quiz: "<animal>", choices?: [...] }. */
 async function setDeck(page, items) {
@@ -306,7 +306,7 @@ test("a held Enter taps once: it can't race through the pond or answer twice", a
 test("settings fit a small sideways phone (the panel scrolls)", async ({ page, isMobile }) => {
   test.skip(isMobile, "viewport set explicitly; run once");
   await page.setViewportSize({ width: 568, height: 320 });
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   expect(await page.evaluate(() => document.getElementById("setup").getBoundingClientRect().bottom <= innerHeight)).toBe(true);
   await page.locator("#voice").selectOption("boy");
 });
@@ -379,7 +379,7 @@ test("skipping gets Let's practise and isn't logged; a miss gets Practise again 
 });
 
 test("settings: game, level, groups to meet and quiz size each start a new game; Esc closes", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await chip(page, "mode", "quiz").click();
   await expect(page.locator("#progress .dot")).toHaveCount(4);
   await chip(page, "round", 8).click();
@@ -429,7 +429,7 @@ test("no missing audio (404) during play in either voice", async ({ page }) => {
   await setDeck(page, ["meet", { quiz: "toad" }]);
   await pick(page, "amphibian").click();
   for (const t of TARGETS.amphibian) await tap(page, t);
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await page.locator("#voice").selectOption("boy");
   await page.keyboard.press("Escape");
   await page.locator("#next").click();

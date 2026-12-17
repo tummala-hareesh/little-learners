@@ -162,6 +162,8 @@ picks. With reduced motion the plane jumps instead of flying and the globe doesn
   hears "Good job! Let's practise again" and a **Practise again** button replays just the missed ones.
 - Stars count the right answers, and confetti and a fanfare celebrate each one.
 - Swipe left or right, or use ◀ ▶, to move between questions (on a computer the arrow keys do it too).
+- **⚙ Settings are for grown-ups:** press and hold ⚙ for 2 seconds (or hold Enter/Space on it). A quick tap only
+  nudges it, so a child can't restart the round by accident. One tap closes the settings.
 
 ## Our promises
 

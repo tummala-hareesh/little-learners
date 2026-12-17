@@ -69,6 +69,21 @@ async function openHub(page, { clock = true, url = "/index.html", ...opts } = {}
   await page.waitForFunction(() => typeof APPS !== "undefined" && document.querySelectorAll(".tile").length > 0);
 }
 
+/**
+ * Open or close a game's settings the way a grown-up does: when closed, press and hold ⚙ for the game's
+ * SETTINGS_HOLD (a plain tap only nudges it); when open, one tap closes them.
+ */
+async function toggleSettings(page) {
+  const btn = page.locator("#settingsBtn");
+  if ((await btn.getAttribute("aria-expanded")) === "true") return btn.click();
+  await btn.scrollIntoViewIfNeeded();
+  const box = await btn.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout((await page.evaluate(() => SETTINGS_HOLD)) + 150);
+  await page.mouse.up();
+}
+
 /** Paths of clips the page asked to play, e.g. "/apps/word-pictures/audio/w-cat.wav". */
 async function playedClips(page) {
   return page.evaluate(() => window.__clips.slice());
@@ -112,4 +127,4 @@ function isCleanAmazonLink(href) {
   return u.protocol === "https:" && amazon && !tracking && !/\/ref=/.test(u.pathname);
 }
 
-module.exports = { isCleanAmazonLink, prepare, openApp, openHub, playedClips, clipExists, missingClips, swipe, ROOT, APPS };
+module.exports = { isCleanAmazonLink, prepare, openApp, toggleSettings, openHub, playedClips, clipExists, missingClips, swipe, ROOT, APPS };

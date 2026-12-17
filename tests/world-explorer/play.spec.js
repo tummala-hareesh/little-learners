@@ -2,7 +2,7 @@
 // Where's it from? (fly an animal or food home) and Puzzle (tap-tap, drag or keyboard).
 // Level 2: Countries (zoom in: how many, five flags) and Fly (Toronto to Hyderabad, curved, then a globe).
 const { test, expect } = require("@playwright/test");
-const { openApp, playedClips, clipExists, swipe } = require("../helpers");
+const { openApp, playedClips, clipExists, swipe, toggleSettings } = require("../helpers");
 
 /** Replace the round with fixed items: "meet", "puzzle", "countries", "fly", { find: k } or { home: thing }. */
 async function setDeck(page, items, lv) {
@@ -116,6 +116,43 @@ test("Find: a wrong one says its own name and asks again; a second miss locks an
   await expect(page.locator("#msg")).toHaveText(/That's Asia!$/);
   await expect.poll(async () => (await spoken(page))[1]).toBe("Asia!");
   await expect(land(page, "africa")).not.toHaveClass(/hint/);
+});
+
+test("Find: more taps on the map don't cut off the praise; once it ends, a tap says that continent", async ({ page }) => {
+  await setDeck(page, [{ find: "africa" }]);
+  // A long praise clip: it doesn't end by itself until we say so.
+  await page.evaluate(() => {
+    window.__hold = true;
+    HTMLMediaElement.prototype.play = function () {
+      window.__clips.push(new URL(this.src).pathname);
+      const el = this;
+      (function wait() { if (window.__hold) setTimeout(wait, 20); else el.dispatchEvent(new Event("ended")); })();
+      return Promise.resolve();
+    };
+  });
+  await hit(page, "africa").click();
+  await expect(page.locator("#stars")).toHaveText("⭐ 1");
+  await expect.poll(async () => (await spoken(page)).length).toBe(1); // the praise word, still playing
+  await page.waitForTimeout(TAP_GAP);
+  await hit(page, "europe").click();
+  await page.waitForTimeout(200);
+  expect(await spoken(page)).toHaveLength(1); // not cut off by "Europe!"
+  // The praise finishes: now a tap says the continent's name.
+  await page.evaluate(() => { window.__hold = false; });
+  await expect.poll(async () => (await spoken(page)).length).toBe(2); // praise, then "Africa!"
+  await hit(page, "europe").click();
+  await expect.poll(async () => (await spoken(page)).slice(-1)[0]).toBe("Europe!");
+});
+
+test("Find: the praise never blocks the map for more than PRAISE_HOLD", async ({ page }) => {
+  await setDeck(page, [{ find: "africa" }]);
+  await page.evaluate(() => {
+    HTMLMediaElement.prototype.play = function () { window.__clips.push(new URL(this.src).pathname); return Promise.resolve(); };
+  });
+  await hit(page, "africa").click();
+  await page.waitForTimeout(await page.evaluate(() => PRAISE_HOLD + 100));
+  await hit(page, "europe").click();
+  await expect.poll(async () => (await spoken(page)).slice(-1)[0]).toBe("Europe!");
 });
 
 test("Find: tapping the drawn shape (not only its button) answers too", async ({ page }) => {
@@ -381,7 +418,7 @@ test("finish: the whole world lights up with every animal taken home; Practise a
 });
 
 test("settings: each level shows its own games; game, level and round size each start a new game; Esc closes", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   const visible = async () => page.locator('.chip[data-group="mode"]:visible').evaluateAll((cs) => cs.map((c) => c.dataset.val));
   expect(await visible()).toEqual(["meet", "find", "home", "puzzle", "mix"]);
   await expect(chip(page, "mode", "home")).toHaveText("Where's it from?");
@@ -434,7 +471,7 @@ test("no missing audio (404) during play in either voice", async ({ page }) => {
   for (const k of ["north-america", "south-america", "europe", "africa", "asia", "australia", "antarctica"]) {
     await hit(page, k).click();
   }
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await page.locator("#voice").selectOption("boy");
   await page.keyboard.press("Escape");
   await page.evaluate(() => { index = 1; renderQuestion(); });
