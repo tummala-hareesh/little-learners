@@ -93,7 +93,7 @@ stays the site's front door):
 - Topics: every playroom game with Play and Grown-ups page links (heading counts the games).
 - "Every build it for real, itemized to your budget": tags Age / Help / Budget (under $5 · $10 · $20) / Steps (pictures,
   animation; no video); the Shape Friends box truck as the example.
-- Fits any screen; 8 questions, with sources (CPS Caring for Kids, Montessori Canada, Wikipedia, Ontario Ministry).
+- Fits any screen; 8 questions (top 3 shown, "See 5 more questions" opens the rest), with sources (CPS Caring for Kids, Montessori Canada, Wikipedia, Ontario Ministry).
 - Footer links, © 2026 Little Wonderhands. Fredoka + Nunito. Canadian spelling (owner 2026-12-17).
 - Tests: `tests/welcome/welcome.spec.js` (sections, steps, topics, links allowlist, money = bands only, spelling,
   motion, phone fit, 44 px targets, file://).

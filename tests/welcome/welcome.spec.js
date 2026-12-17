@@ -98,6 +98,22 @@ test("Canadian spelling, like the rest of the site (owner 2026-12-17)", async ({
   expect(text).toMatch(/colour/);
 });
 
+// Questions take little room: the 3 most-asked show, the rest open on "See more" (owner 2026-12-17).
+test("questions show the top 3, and See more opens the rest, then Show fewer folds them", async ({ page }) => {
+  await open(page);
+  const q = page.locator("#questions");
+  const visible = () => q.locator("details.faq > summary:visible").count();
+  expect(await visible()).toBe(3);
+  const more = q.locator("details.more > summary");
+  const total = await q.locator("details.faq").count();
+  await expect(more).toHaveText(`See ${total - 3} more questions`);
+  await more.click();
+  expect(await visible()).toBe(total);
+  await expect(more).toHaveText("Show fewer questions");
+  await more.click();
+  expect(await visible()).toBe(3);
+});
+
 test("Play goes to the playroom, and the playroom's grown-ups corner links back", async ({ page }) => {
   await open(page);
   await page.locator("main a", { hasText: "Open the playroom" }).first().click();
@@ -143,7 +159,7 @@ test("fits the phone screen's width, keeps Play in reach, and touch targets are 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
   await expect(page.locator("header a.play")).toBeVisible();
   const small = await page.locator("a[href]:visible, summary").evaluateAll((els) =>
-    els.map((e) => [e.textContent.trim(), e.getBoundingClientRect().height]).filter(([, h]) => h < 44));
+    els.map((e) => [e.textContent.trim(), e.getBoundingClientRect().height]).filter(([, h]) => h > 0 && h < 44)); // 0 = folded away
   expect(small).toEqual([]);
   const tiny = await page.locator("p, li, summary, td").evaluateAll((els) =>
     els.filter((e) => e.offsetParent && parseFloat(getComputedStyle(e).fontSize) < 13).map((e) => e.textContent.trim().slice(0, 40)));
