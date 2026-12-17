@@ -74,7 +74,8 @@ contrast (computed in the test); no `#fff` page background; reduced motion turns
 (https://claude.ai/artifact/NXPJC2fxVMNvAC98PqVW7w) and reviewed every text. Built into `welcome/index.html` (the playroom
 stays the site's front door):
 - Navy top bar: logo, "learn · connect · build", How it works · Topics · Builds · Questions, a yellow Play button.
-- Hero "A big hand, a small hand, and something to wonder about."; logo floats twice then stops (none with reduced motion).
+- Hero "A big hand, a small hand, and something to wonder about."; the W ball bounces off the walls of the picture
+  area, glides home and stops at 15 s (owner: settle in 10–20 s); at rest with reduced motion.
 - Three acts (Learn: Watch, Play · Connect: Explore together, Paper and pencil · Build: Design it for real, Build it for
   real); "coming soon" on Watch, Design it for real, Build it for real.
 - Topics: every playroom game with Play and Grown-ups page links (heading counts the games).

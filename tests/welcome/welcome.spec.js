@@ -105,12 +105,35 @@ test("Play goes to the playroom, and the playroom's grown-ups corner links back"
   await expect(page.locator('#panel a[href="welcome/index.html"]')).toHaveCount(1);
 });
 
-test("the logo floats briefly, and not at all with reduced motion", async ({ page }) => {
+// The W in its white ball bounces off the walls of the hero's picture area, then settles home within 10–20 s
+// (owner 2026-12-17). The clock is faked so the test runs instantly.
+test("the logo ball bounces, then settles home within 20 seconds", async ({ page }) => {
+  await page.clock.install();
   await open(page);
-  const anim = await page.locator(".glow svg").evaluate((s) => getComputedStyle(s).animationIterationCount);
-  expect(Number(anim)).toBeLessThanOrEqual(2);
+  const ball = page.locator(".glow .disc");
+  const offset = () => ball.evaluate((d) => { const m = new DOMMatrix(getComputedStyle(d).transform); return Math.hypot(m.m41, m.m42); });
+  await expect(page.locator(".glow")).not.toHaveAttribute("data-settled", "");
+  const seen = [];
+  for (let t = 0; t < 8; t++) { await page.clock.runFor(1000); seen.push(await offset()); }
+  expect(Math.max(...seen)).toBeGreaterThan(40); // it really moves
+  // It stays inside the hero while it bounces.
+  const inside = await page.evaluate(() => {
+    const h = document.querySelector(".hero").getBoundingClientRect(), b = document.querySelector(".glow .disc").getBoundingClientRect();
+    return b.left >= h.left - 1 && b.right <= h.right + 1 && b.top >= h.top - 1 && b.bottom <= h.bottom + 1;
+  });
+  expect(inside).toBe(true);
+  await page.clock.runFor(12000);
+  await expect(page.locator(".glow")).toHaveAttribute("data-settled", "");
+  expect(await offset()).toBeLessThan(0.5);
+});
+
+test("with reduced motion the logo ball starts at rest", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  expect(await page.locator(".glow svg").evaluate((s) => getComputedStyle(s).animationName)).toBe("none");
+  await page.clock.install();
+  await open(page);
+  await expect(page.locator(".glow")).toHaveAttribute("data-settled", "");
+  await page.clock.runFor(1000);
+  expect(await page.locator(".glow .disc").evaluate((d) => getComputedStyle(d).transform)).toBe("none");
 });
 
 test("fits the phone screen's width, keeps Play in reach, and touch targets are big enough", async ({ page, isMobile }) => {

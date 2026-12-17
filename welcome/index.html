@@ -102,10 +102,10 @@ footer p{font-size:14px;text-align:right}
   footer p{text-align:left}
 }
 @media (max-width:520px){.tgrid{grid-template-columns:minmax(0,1fr)}.brand small{font-size:13px}}
-@media (prefers-reduced-motion:no-preference){
-  .glow svg{animation:float 3s ease-in-out 2}
-  @keyframes float{50%{transform:translateY(-8px)}}
-}
+.glow::before{transition:opacity .8s}
+.glow:not([data-settled])::before{opacity:0}
+.disc{will-change:transform}
+@media (prefers-reduced-motion:reduce){.glow::before{transition:none}}
 </style>
 </head>
 <body>
@@ -186,5 +186,47 @@ footer p{font-size:14px;text-align:right}
     <p>No ads · no accounts · nothing tracked<br>© 2026 Little Wonderhands</p>
   </div>
 </footer>
+<script>
+// The W in its white ball bounces off the walls of the hero's picture area, slows down, glides home and stops
+// after 15 s (10–20 s, owner 2026-12-17). Starts at rest with reduced motion.
+{
+const glow = document.querySelector(".glow"), ball = glow && glow.querySelector(".disc");
+const hero = document.querySelector(".hero"), split = document.querySelector(".split");
+const settled = () => glow && glow.setAttribute("data-settled", "");
+if (!ball || matchMedia("(prefers-reduced-motion: reduce)").matches) settled();
+else {
+  const SETTLE = 15000, GLIDE = 9000, GAP = 8;
+  const svg = ball.querySelector("svg");
+  let x = 0, y = 0, vx = 520, vy = -380, turn = 0, t = 0, last = null, walls;
+  const measure = () => {
+    const keep = ball.style.transform; ball.style.transform = "";
+    const home = ball.getBoundingClientRect(), h = hero.getBoundingClientRect(), sp = split.getBoundingClientRect();
+    const g = glow.getBoundingClientRect(), twoCols = g.left > sp.left + sp.width / 3;
+    const area = { left: twoCols ? sp.left + sp.width / 2 : h.left + GAP, right: h.right - GAP,
+      top: twoCols ? h.top + GAP : g.top, bottom: h.bottom - GAP };
+    ball.style.transform = keep;
+    walls = { minX: Math.min(0, area.left - home.left), maxX: Math.max(0, area.right - home.right),
+      minY: Math.min(0, area.top - home.top), maxY: Math.max(0, area.bottom - home.bottom) };
+  };
+  measure();
+  x = walls.minX; y = walls.maxY;
+  addEventListener("resize", measure);
+  const ease = (k) => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
+  const frame = (now) => {
+    const dt = last === null ? 0 : Math.min(40, now - last); last = now; t += dt;
+    if (t >= SETTLE) { ball.style.transform = ""; svg.style.transform = ""; settled(); removeEventListener("resize", measure); return; }
+    const s = dt / 1000, slow = Math.exp(-s / 7);
+    vx *= slow; vy *= slow; x += vx * s; y += vy * s; turn += vx * s * 0.25;
+    if (x < walls.minX) { x = walls.minX; vx = Math.abs(vx) * 0.9; } else if (x > walls.maxX) { x = walls.maxX; vx = -Math.abs(vx) * 0.9; }
+    if (y < walls.minY) { y = walls.minY; vy = Math.abs(vy) * 0.9; } else if (y > walls.maxY) { y = walls.maxY; vy = -Math.abs(vy) * 0.9; }
+    const stay = 1 - ease((t - GLIDE) / (SETTLE - GLIDE));
+    ball.style.transform = `translate(${(x * stay).toFixed(1)}px, ${(y * stay).toFixed(1)}px)`;
+    svg.style.transform = `rotate(${(turn * stay).toFixed(1)}deg)`;
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+}
+</script>
 </body>
 </html>
