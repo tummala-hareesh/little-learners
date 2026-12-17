@@ -72,6 +72,7 @@ main {
 }
 #progress { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; min-height: 18px; }
 .dot { width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--slot-edge); }
+.dot.lost { background: #c9d6e6; box-shadow: none; }
 .dot.on { background: var(--ok); box-shadow: none; }
 .dot.cur { outline: 3px solid var(--ink); outline-offset: 2px; }
 #prompt {
@@ -167,6 +168,18 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* round rules: the victory shield, Practise again, a locked answer */
+.win { display: grid; place-items: center; }
+.win .shield { width: clamp(120px, min(36vw, 24vh), 200px); height: auto; animation: shieldIn 0.7s ease-out both; }
+@keyframes shieldIn { from { transform: scale(0.4) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.practise { min-height: 60px; padding: 0 28px; border-radius: 999px; border: 3px solid #1d3557; background: #ffd23f;
+  color: #1d3557; font: 700 clamp(1.1rem, 4.5vw, 1.5rem) Fredoka, "Trebuchet MS", system-ui, sans-serif; cursor: pointer; box-shadow: 0 5px 0 #1d3557; }
+.practise:active { transform: translateY(3px); box-shadow: 0 2px 0 #1d3557; }
+.practise:focus-visible { outline: 4px solid #1d3557; outline-offset: 4px; }
+.answer { outline: 5px dashed #1d3557 !important; outline-offset: 2px; }
+.tried { opacity: 0.4; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .win .shield { animation: none; } }
 </style>
 </head>
 <body>
@@ -248,7 +261,10 @@ const THINGS = [
 ];
 const PRAISE = ["Amazing!", "You did it!", "Super counting!", "Wow, you're a star!", "Hooray!"];
 // Spoken text for the device voices (the clip files use the same words)
-const PHRASES = { "how-many": "How many", "show-me": "Show me", "put-in": "in the basket", "count-again": "Let's count again!" };
+const PHRASES = { "how-many": "How many", "show-me": "Show me", "put-in": "in the basket", "count-again": "Let's count again!",
+  "here-it-is": "Here it is!", "all-right": "You got them all! Here is your shield!",
+  "practise-again": "Good job! Let's practise again.", "lets-practise": "Let's practise!",
+};
 const DEVICE_PHRASES = { "great": "Great counting! You are a super star!" };
 // The girl/boy clips (audio/, audio-m/) are made with Kokoro (tools/voices) from clipText(), so they say
 // the same words as the device voice. false = the built-in voices use the device voice instead
@@ -319,7 +335,7 @@ function makeQuestion() {
   }
   return { type, n, thing, pool: Math.min(10, n + 3) };
 }
-function freshState() { return { solved: false, counted: [], basket: [] }; }
+function freshState() { return { solved: false, lost: false, tries: 0, wrong: [], counted: [], basket: [] }; }
 
 /* ---------- audio ---------- */
 function stopAudio() {
@@ -412,6 +428,47 @@ function promptHTML(q, st) {
 }
 
 /* ---------- game flow ---------- */
+/* ---------- round rules (the same block is in every Little Learners game; golden rules R1-R15) ---------- */
+// Pick-one questions: a burst of taps counts once; 1st wrong tap = "Try again!", 2nd wrong tap locks the
+// question as missed and shows + says the right answer. Right on either tap counts. The victory shield
+// shows only when every question is right; otherwise "Good job! Let's practise again" replays the missed ones.
+const SHIELD = '<svg class="shield" viewBox="0 -6 120 128" role="img" aria-label="Victory shield"><path d="M60 14L102 28V62C102 90 84 108 60 118C36 108 18 90 18 62V28Z" fill="#ff6b6b" stroke="#1d3557" stroke-width="5" stroke-linejoin="round"/><path d="M60 24L92 35V62C92 84 78 98 60 106C42 98 28 84 28 62V35Z" fill="#fff8e6" stroke="#1d3557" stroke-width="3" stroke-linejoin="round" opacity="0.95"/><text x="60" y="80" text-anchor="middle" font-family="Fredoka, Arial Rounded MT Bold, sans-serif" font-weight="700" font-size="28" fill="#1d3557">123</text><polygon points="60.0,-7.0 64.1,2.3 74.3,3.4 66.7,10.2 68.8,20.1 60.0,15.0 51.2,20.1 53.3,10.2 45.7,3.4 55.9,2.3" fill="#ffd23f" stroke="#1d3557" stroke-width="4" stroke-linejoin="round"/></svg>';
+const RETRIES = 1;                         // wrong taps allowed before the question locks
+const TAP_GAP = 350;                       // ms: a double tap or a mash inside this counts once
+let tapLock = 0, tapOn = null;
+function tapBusy() {                       // true for a second tap on the same question within TAP_GAP
+  const t = Date.now(), st = states[index];
+  if (tapOn === st && t < tapLock) return true;
+  tapOn = st;
+  tapLock = t + TAP_GAP;
+  return false;
+}
+function isLocked(st) { return !!(st.solved || st.lost); }
+function rightCount() { return states.filter(s => s.solved).length; }
+function allRight() { return deck.length > 0 && rightCount() === deck.length; }
+function anyAnswered() { return states.some(s => s.solved || s.lost || s.tries); }
+function finishClips() { return [allRight() ? "all-right" : anyAnswered() ? "practise-again" : "lets-practise"]; }
+function finishText() {
+  const n = rightCount(), stars = n ? " " + "⭐".repeat(n) : "";
+  if (!anyAnswered()) return "Let's practise!";
+  return allRight() ? `You got ${n} of ${n}! Here is your shield!${stars}` : `Good job! You got ${n} of ${deck.length}. Let's practise again!${stars}`;
+}
+function finishHTML() {
+  return allRight()
+    ? `<div class="win">${SHIELD}</div>`
+    : '<button id="practise" class="practise" type="button">🔁 Practise again</button>';
+}
+function practiseAgain() {                 // a short round of just the missed and skipped ones
+  logged = false;
+  stopAudio();
+  deck = deck.filter((_, i) => !states[i].solved);
+  states = deck.map(freshState);
+  index = 0;
+  renderQuestion();
+  sayPrompt();
+}
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#practise")) practiseAgain(); });
+
 function newGame() {
   logged = false;
   stopAudio();
@@ -432,7 +489,7 @@ function renderDots() {
   box.innerHTML = "";
   deck.forEach((_, i) => {
     const d = document.createElement("span");
-    d.className = "dot" + (states[i] && states[i].solved ? " on" : "") + (i === index ? " cur" : "");
+    d.className = "dot" + (states[i] && states[i].solved ? " on" : "") + (states[i] && states[i].lost ? " lost" : "") + (i === index ? " cur" : "");
     box.appendChild(d);
   });
   box.setAttribute("aria-label", `Question ${Math.min(index + 1, deck.length)} of ${deck.length}`);
@@ -492,7 +549,7 @@ function renderQuestion() {
   if (q.type === "how") {
     q.choices.forEach(c => {
       const b = document.createElement("button");
-      b.className = "choice" + (st.solved && c === q.n ? " done" : "");
+      b.className = "choice" + (c === q.n ? (st.solved ? " done" : st.lost ? " answer" : "") : (!isLocked(st) && (st.wrong || []).includes(c) ? " tried" : ""));
       b.dataset.value = c;
       b.setAttribute("aria-label", String(c));
       b.textContent = c;
@@ -508,30 +565,31 @@ function renderQuestion() {
   }
 
   if (st.solved) $("msg").textContent = `Yes! ${q.n} ${noun(q.thing, q.n)}!`;
+  else if (st.lost) $("msg").textContent = `Here it is! ${q.n} ${noun(q.thing, q.n)}!`;
   else $("msg").textContent = q.type === "how" ? `Tap each ${q.thing.one} to count!` : `Tap the ${q.thing.many} to put them in the basket!`;
   setNav();
   resetHint();
 }
 function renderFinish() {
   const n = solvedCount();
-  if (!logged) { logged = true; recordRound("number-pals", n); }
+  if (!logged && anyAnswered()) { logged = true; recordRound("number-pals", n); }
   $("progress").innerHTML = "";
   $("progress").setAttribute("aria-label", "All done");
   $("stars").textContent = "⭐ " + n;
   $("prompt").textContent = "All done!";
   const stage = $("stage");
   stage.className = "";
-  stage.innerHTML = '<span class="emo" aria-label="Trophy">🏆</span>';
+  stage.innerHTML = finishHTML();
   $("basketWrap").hidden = true;
   $("choices").innerHTML = "";
-  $("msg").textContent = n ? `You got ${n} of ${deck.length} right! ${"⭐".repeat(n)}` : "Let's play again! 🔁";
+  $("msg").textContent = finishText();
   clearTimeout(hintTimer);
   setNav();
 }
 function setNav() {
   const finished = index >= deck.length;
   $("back").disabled = index === 0;
-  $("next").textContent = finished ? "🔁" : (index === deck.length - 1 ? "🏆" : "▶");
+  $("next").textContent = finished ? "🔁" : (index === deck.length - 1 ? "🏁" : "▶");
   $("next").setAttribute("aria-label", finished ? "Play again" : (index === deck.length - 1 ? "Finish" : "Next question"));
   $("sayBtn").disabled = finished;
   $("hintBtn").disabled = finished;
@@ -541,7 +599,7 @@ function goNext() {
   index++;
   renderQuestion();
   if (index < deck.length) sayPrompt();
-  else playSequence(["great"]);
+  else playSequence(finishClips());
 }
 function goBack() {
   if (index === 0) return;
@@ -600,9 +658,15 @@ function chooseNumber(value, btn) {
   if (index >= deck.length) return;
   const st = states[index];
   const q = deck[index];
-  if (st.solved || q.type !== "how") return;
+  if (isLocked(st) || q.type !== "how") return;
+  st.wrong = st.wrong || []; st.tries = st.tries || 0;
+  if (st.wrong.includes(value) || tapBusy()) return;
   if (value !== q.n) {
+    st.tries++;
+    st.wrong.push(value);
+    if (st.tries > RETRIES) { lockMissed(); return; }
     wobble(btn);
+    if (btn) btn.classList.add("tried");
     beep(220, 0.15, "sine");
     $("msg").textContent = "Let's count again!";
     countAlong(["count-again"]);
@@ -661,6 +725,14 @@ function checkBasket() {
 }
 
 /* ---------- success ---------- */
+// Second wrong tap: lock the question, show the right number and count it aloud. Never "wrong".
+function lockMissed() {
+  const q = deck[index];
+  states[index].lost = true;
+  clearTimeout(hintTimer);
+  renderQuestion();
+  playSequence(["here-it-is", ...countClips(q.n), thingClip(q.thing, q.n)]);
+}
 function celebrate() {
   states[index].solved = true;
   clearTimeout(hintTimer);

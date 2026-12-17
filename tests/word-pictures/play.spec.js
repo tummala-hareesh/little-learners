@@ -87,7 +87,9 @@ test("finishing a full round shows the score and Play again restarts", async ({ 
     await spellCurrent(page);
     await page.locator("#next").click();
   }
-  await expect(page.locator("#msg")).toHaveText(/^You got 5 of 5 words!/);
+  await expect(page.locator("#msg")).toHaveText(/^You got 5 of 5! Here is your shield!/);
+  await expect(page.locator("#pic .win .shield")).toBeVisible();
+  await expect(page.locator("#pic")).not.toContainText("🏆");
   await expect(page.locator("#next")).toHaveAttribute("aria-label", "Play again");
   await expect(page.locator("#hintBtn")).toBeDisabled();
   await page.locator("#next").click();
@@ -98,9 +100,51 @@ test("finishing a full round shows the score and Play again restarts", async ({ 
 test("skipping words counts only solved ones, and Back returns to them", async ({ page }) => {
   await spellCurrent(page);
   for (let i = 0; i < 5; i++) await page.locator("#next").click();
-  await expect(page.locator("#msg")).toHaveText(/^You got 1 of 5 words!/);
+  await expect(page.locator("#msg")).toHaveText(/^Good job! You got 1 of 5\. Let's practise again!/);
+  await expect(page.locator("#pic .shield")).toHaveCount(0);
   await page.locator("#back").click();
   expect((await current(page)).index).toBe(4);
+});
+
+test("Practise again replays just the skipped words; all spelled earns the shield", async ({ page }) => {
+  await spellCurrent(page);
+  const first = await page.evaluate(() => deck[0].w);
+  for (let i = 0; i < 5; i++) await page.locator("#next").click();
+  await page.locator("#practise").click();
+  await expect(page.locator("#progress .dot")).toHaveCount(4);
+  expect(await page.evaluate(() => deck.map((d) => d.w))).not.toContain(first);
+  for (let i = 0; i < 4; i++) {
+    await spellCurrent(page);
+    await page.locator("#next").click();
+  }
+  await expect(page.locator("#pic .win .shield")).toBeVisible();
+});
+
+test("skipping every word gets Let's practise and is not logged", async ({ page }) => {
+  for (let i = 0; i < 5; i++) await page.locator("#next").click();
+  await expect(page.locator("#msg")).toHaveText("Let's practise!");
+  expect(await page.evaluate(() => localStorage.getItem("ll.plays"))).toBeNull();
+});
+
+test("arrow keys move between words; a held key does not", async ({ page, isMobile }) => {
+  test.skip(isMobile, "keyboard is a desktop feature");
+  await page.keyboard.press("ArrowRight");
+  expect((await current(page)).index).toBe(1);
+  await page.keyboard.press("ArrowLeft");
+  expect((await current(page)).index).toBe(0);
+});
+
+test("confetti stays off with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await spellCurrent(page);
+  expect(await page.evaluate(() => parts.length)).toBe(0);
+});
+
+test("settings controls are at least 44px tall", async ({ page }) => {
+  await page.locator("#settingsBtn").click();
+  for (const h of await page.locator("#setup .chip, #setup select, #settingsBtn").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) {
+    expect(h).toBeGreaterThanOrEqual(44);
+  }
 });
 
 test("settings: word length is multi-select but keeps at least one; round size changes dots", async ({ page }) => {

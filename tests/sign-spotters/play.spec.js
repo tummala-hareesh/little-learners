@@ -1,5 +1,6 @@
 // Browser play-through tests for Sign Spotters.
 const { test, expect } = require("@playwright/test");
+const TAP_GAP = 400; // ms, longer than the game's one-tap window (golden rule R1)
 const { openApp, playedClips, clipExists, swipe } = require("../helpers");
 
 const current = (page) =>
@@ -92,6 +93,7 @@ test("Find the sign: a wrong sign wobbles and says Let's look again, never Wrong
   await expect(page.locator("#msg")).toHaveText("Let's look again!");
   await expect(page.locator("#stars")).toHaveText("⭐ 0");
   await expect.poll(() => spoken(page)).toEqual(["Let's look again!", "Find the", "school sign"]);
+  await page.waitForTimeout(TAP_GAP);
   await choice(page, "school").click();
   await expect(page.locator("#stars")).toHaveText("⭐ 1");
   await expect(page.locator("#msg")).toHaveText(/It's a triangle\. Be careful!$/);
@@ -122,6 +124,7 @@ test("Road trip: a green light, the car drives on; a school sign, it slows down"
   await choice(page, "go").click();
   await expect(page.locator("#msg")).toHaveText("Let's look again!");
   await expect(page.locator("#car")).not.toHaveClass(/gone|slow/);
+  await page.waitForTimeout(TAP_GAP);
   await choice(page, "slow").click();
   await expect(page.locator("#car")).toHaveClass("slow");
   await expect(page.locator("#stars")).toHaveText("⭐ 2");
@@ -162,6 +165,7 @@ test("keys: S and G answer Road trip, 1–3 pick a sign", async ({ page, isMobil
   await setDeck(page, [{ trip: "red" }, { trip: "green" }, { find: "no-entry", choices: ["stop", "walk", "no-entry"] }]);
   await page.keyboard.press("g");
   await expect(page.locator("#msg")).toHaveText("Let's look again!");
+  await page.waitForTimeout(TAP_GAP);
   await page.keyboard.press("s");
   await expect(page.locator("#stars")).toHaveText("⭐ 1");
   await page.keyboard.press("ArrowRight");
@@ -216,20 +220,46 @@ test("finishing a full round shows the score, points outside, and Play again res
     await expect(page.locator("#stars")).toHaveText(`⭐ ${i + 1}`);
     await page.locator("#next").click();
   }
-  await expect(page.locator("#msg")).toHaveText(/^You got 5 of 5 right!/);
+  await expect(page.locator("#msg")).toHaveText(/^You got 5 of 5! Here is your shield!/);
+  await expect(page.locator("#finish .win .shield")).toBeVisible();
+  await expect(page.locator("#finish")).not.toContainText("🏆");
   await expect(page.locator("#finish")).toContainText("Can you find a stop sign outside, with a grown-up?");
   await expect(page.locator("#next")).toHaveAttribute("aria-label", "Play again");
   await expect(page.locator("#sayBtn")).toBeDisabled();
-  await expect.poll(() => spoken(page)).toContain("Great spotting! Can you find a stop sign outside, with a grown-up?");
+  await expect.poll(() => spoken(page)).toContain("You got them all! Here is your shield!");
   await page.locator("#next").click();
   expect((await current(page)).index).toBe(0);
   await expect(page.locator("#stars")).toHaveText("⭐ 0");
 });
 
-test("finishing with no stars still gets a happy message", async ({ page }) => {
+test("skipping everything gets Let's practise, no shield and no round logged", async ({ page }) => {
   await setDeck(page, [{ trip: "red" }]);
   await page.locator("#next").click();
-  await expect(page.locator("#msg")).toHaveText("Let's play again! 🔁");
+  await expect(page.locator("#msg")).toHaveText("Let's practise!");
+  await expect(page.locator("#finish .shield")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("ll.plays"))).toBeNull();
+});
+
+test("two wrong taps lock and show the answer; Practise again replays just that one", async ({ page }) => {
+  await setDeck(page, [{ find: "school", choices: ["school", "stop", "crossing"] }, { trip: "red" }]);
+  await choice(page, "crossing").click();
+  await page.waitForTimeout(TAP_GAP);
+  await choice(page, "stop").click();
+  await expect(choice(page, "school")).toHaveClass(/answer/);
+  await expect(page.locator("#msg")).toHaveText(/^Here it is!/);
+  await page.waitForTimeout(TAP_GAP);
+  await choice(page, "school").click();
+  await expect(page.locator("#stars")).toHaveText("⭐ 0");
+  await page.locator("#next").click();
+  await choice(page, "stop").click();
+  await page.locator("#next").click();
+  await expect(page.locator("#msg")).toHaveText(/^Good job! You got 1 of 2\. Let's practise again!/);
+  await expect(page.locator("#finish .shield")).toHaveCount(0);
+  await page.locator("#practise").click();
+  await expect(page.locator("#progress .dot")).toHaveCount(1);
+  await choice(page, "school").click();
+  await page.locator("#next").click();
+  await expect(page.locator("#finish .win .shield")).toBeVisible();
 });
 
 test("arrow keys move between questions", async ({ page, isMobile }) => {

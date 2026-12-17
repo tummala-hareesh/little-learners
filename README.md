@@ -110,7 +110,7 @@ The water cycle, made by the child's own taps. Two games, mixed in each round:
 - **Make it rain**: tap the ☀️ sun and the water floats up (evaporation), blow the cold wind and a cloud forms
   (condensation), tap the cloud three times until it's full and it rains (precipitation), then tap the sea as the
   water runs back down (collection). Each step says its real name. "Round and round it goes. That's the water cycle!"
-- **What's happening?**: a picture of one step. Tap a name to hear it, tap it again to pick it.
+- **What's happening?**: a picture of one step. Tap its name. A wrong pick says that name, so it is still learned.
 
 **Big explorer** asks "Warm air or cold air?" before the rain, and cold air makes it snow. Settings: Make it rain,
 What's happening? or both, Little or Big explorer, and 4, 6 or 8 in a round. On a computer, 1–3 pick an answer.
@@ -119,7 +119,7 @@ What's happening? or both, Little or Big explorer, and 4, 6 or 8 in a round. On 
 What makes a mammal a mammal? The child finds the clues, and the group's name comes last. Two games:
 - **Meet the groups**: pick an animal picture and tap its two glowing clues. The fur ruffles, the egg hatches, the
   gill opens, a tadpole grows into a frog. Then: "Feathers and eggs. That's a bird!" Tap a clue to see it again.
-- **Which group?**: "A dolphin! Which group is it in?" Tap a group to hear it, tap it again to pick it. The 🔍
+- **Which group?**: "A dolphin! Which group is it in?" Tap its group; a wrong pick says that group's name. The 🔍
   plays the animal's clue ("It swims like a fish, but its baby drinks milk.").
 
 **Little explorer** has mammals, birds and fish. **Big explorer** adds reptiles and amphibians, and lookalikes side
@@ -155,9 +155,13 @@ picks. With reduced motion the plane jumps instead of flying and the globe doesn
 ### In every game
 - 🔊 **Say it** repeats the question, and 💡 **Help me** highlights the right answer.
 - A hint also appears by itself after 10 seconds without progress.
-- Wrong answers just wobble with a gentle "Try again!" or "Look again!", and no stars are ever taken away.
-- Stars count what was solved, and confetti and a fanfare celebrate each one.
-- Swipe left or right, or use ◀ ▶, to move between questions (Shape Friends also takes the arrow keys).
+- **One tap answers, with one retry.** A wrong answer wobbles with a gentle "Try again!" (or "Look again!") and
+  fades. A second wrong answer locks the question: the right one is shown and said ("Here it is!"). Never "wrong".
+  Right on the first or second tap counts. Exploring, building, spelling and filling the basket stay free to try.
+- **The victory shield** (each game has its own) appears only when every question is right. Otherwise the child
+  hears "Good job! Let's practise again" and a **Practise again** button replays just the missed ones.
+- Stars count the right answers, and confetti and a fanfare celebrate each one.
+- Swipe left or right, or use ◀ ▶, to move between questions (on a computer the arrow keys do it too).
 
 ## Our promises
 

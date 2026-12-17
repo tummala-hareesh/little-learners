@@ -1,4 +1,5 @@
 // Browser play-through tests for Shape Friends.
+const TAP_GAP = 400; // ms, longer than the game's one-tap window (golden rule R1)
 const { test, expect } = require("@playwright/test");
 const { openApp, playedClips, clipExists, swipe } = require("../helpers");
 
@@ -61,9 +62,41 @@ test("a wrong answer wobbles and says Try again", async ({ page }) => {
   await expect(choice(page, wrong)).toHaveClass(/wobble/);
   await expect(page.locator("#msg")).toHaveText("Try again!");
   await expect(page.locator("#stars")).toHaveText("⭐ 0");
-  // answering after a mistake still counts
+  await expect(choice(page, wrong)).toHaveClass(/tried/);
+  // answering right on the retry still counts (golden rule R4)
+  await page.waitForTimeout(TAP_GAP);
   await choice(page, q.answer).click();
   await expect(page.locator("#stars")).toHaveText("⭐ 1");
+});
+
+test("a second wrong tap locks the question and shows and says the answer", async ({ page }) => {
+  const q = await current(page);
+  const [w1, w2] = q.values.filter((v) => v !== q.answer);
+  await choice(page, w1).click();
+  await page.waitForTimeout(TAP_GAP);
+  await page.evaluate(() => { window.__clips = []; });
+  await choice(page, w2).click();
+  await expect(choice(page, q.answer)).toHaveClass(/answer/);
+  await expect(page.locator("#msg")).toContainText("Here it is!");
+  await expect(page.locator("#msg")).not.toContainText(/wrong/i);
+  expect((await page.evaluate(() => window.__clips))[0]).toMatch(/here-it-is/);
+  // locked: the right answer now changes nothing
+  await page.waitForTimeout(TAP_GAP);
+  await choice(page, q.answer).click();
+  await expect(page.locator("#stars")).toHaveText("⭐ 0");
+  // going back shows it locked too
+  await page.locator("#next").click();
+  await page.locator("#back").click();
+  await expect(choice(page, q.answer)).toHaveClass(/answer/);
+});
+
+test("mashing two answers at once counts only the first tap", async ({ page }) => {
+  const q = await current(page);
+  const wrong = q.values.find((v) => v !== q.answer);
+  await choice(page, wrong).click();
+  await choice(page, q.answer).click();
+  await expect(page.locator("#msg")).toHaveText("Try again!");
+  await expect(page.locator("#stars")).toHaveText("⭐ 0");
 });
 
 test("tapping again after solving changes nothing", async ({ page }) => {
@@ -91,18 +124,51 @@ test("a hint appears by itself after 10 seconds", async ({ page }) => {
   await expect(page.locator("#choices .choice.hint")).toHaveCount(1);
 });
 
-test("finishing a full round shows the score and Play again restarts", async ({ page }) => {
-  test.slow(); // plays every item of a round: dozens of taps, ~25 s on a busy machine
+test("all right: the victory shield, and Play again restarts", async ({ page }) => {
+  test.slow(); // plays every item of a round
   for (let i = 0; i < 5; i++) {
     await answerCurrent(page);
     await page.locator("#next").click();
   }
-  await expect(page.locator("#msg")).toHaveText(/^You got 5 of 5 right!/);
+  await expect(page.locator("#msg")).toHaveText(/^You got 5 of 5! Here is your shield!/);
+  await expect(page.locator("#stage .win .shield")).toBeVisible();
+  await expect(page.locator("#practise")).toHaveCount(0);
+  await expect(page.locator("#stage")).not.toContainText("🏆");
   await expect(page.locator("#next")).toHaveAttribute("aria-label", "Play again");
   await expect(page.locator("#sayBtn")).toBeDisabled();
   await page.locator("#next").click();
   expect((await current(page)).index).toBe(0);
   await expect(page.locator("#stars")).toHaveText("⭐ 0");
+});
+
+test("one missed: no shield, Good job, and Practise again replays just the missed one", async ({ page }) => {
+  test.slow();
+  for (let i = 0; i < 5; i++) {
+    if (i === 1) {
+      const q = await current(page);
+      const [w1, w2] = q.values.filter((v) => v !== q.answer);
+      await choice(page, w1).click();
+      await page.waitForTimeout(TAP_GAP);
+      await choice(page, w2).click();
+    } else {
+      await answerCurrent(page);
+    }
+    await page.locator("#next").click();
+  }
+  await expect(page.locator("#msg")).toHaveText(/^Good job! You got 4 of 5\. Let's practise again!/);
+  await expect(page.locator("#stage .shield")).toHaveCount(0);
+  await page.locator("#practise").click();
+  await expect(page.locator("#progress .dot")).toHaveCount(1);
+  await answerCurrent(page);
+  await page.locator("#next").click();
+  await expect(page.locator("#stage .win .shield")).toBeVisible();
+});
+
+test("skipping every question is not a round played and gets no praise", async ({ page }) => {
+  for (let i = 0; i < 5; i++) await page.locator("#next").click();
+  await expect(page.locator("#msg")).toHaveText("Let's practise!");
+  await expect(page.locator("#stage .shield")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("ll.plays"))).toBeNull();
 });
 
 test("arrow keys move between questions", async ({ page, isMobile }) => {
@@ -175,6 +241,7 @@ test("a 'What shape is this?' waffle shows the square waffle and accepts square"
   await expect(page.locator("#stage .emo")).toHaveAttribute("aria-label", "waffle");
   await page.locator('#choices .choice[data-value="circle"]').click();
   await expect(page.locator("#msg")).toHaveText("Try again!");
+  await page.waitForTimeout(TAP_GAP);
   await page.locator('#choices .choice[data-value="square"]').click();
   await expect(page.locator("#prompt")).toHaveText("A waffle is a square!");
 });

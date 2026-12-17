@@ -72,6 +72,7 @@ main {
 #progress { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; min-height: 18px; }
 .dot { width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--slot-edge); }
 .dot.big { border-radius: 4px; }
+.dot.lost { background: #c9d6e6; box-shadow: none; }
 .dot.on { background: var(--ok); box-shadow: none; }
 .dot.cur { outline: 3px solid var(--ink); outline-offset: 2px; }
 #prompt {
@@ -207,6 +208,18 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .land.lit path { transform: none; }
 }
+
+/* round rules: the victory shield, Practise again, a locked answer */
+.win { display: grid; place-items: center; }
+.win .shield { width: clamp(120px, min(36vw, 24vh), 200px); height: auto; animation: shieldIn 0.7s ease-out both; }
+@keyframes shieldIn { from { transform: scale(0.4) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.practise { min-height: 60px; padding: 0 28px; border-radius: 999px; border: 3px solid #1d3557; background: #ffd23f;
+  color: #1d3557; font: 700 clamp(1.1rem, 4.5vw, 1.5rem) Fredoka, "Trebuchet MS", system-ui, sans-serif; cursor: pointer; box-shadow: 0 5px 0 #1d3557; }
+.practise:active { transform: translateY(3px); box-shadow: 0 2px 0 #1d3557; }
+.practise:focus-visible { outline: 4px solid #1d3557; outline-offset: 4px; }
+.answer { outline: 5px dashed #1d3557 !important; outline-offset: 2px; }
+.tried { opacity: 0.4; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .win .shield { animation: none; } }
 </style>
 </head>
 <body>
@@ -529,6 +542,8 @@ const PLANE_START = [160, 62]; // over the Atlantic Ocean
 const PRAISE = ["Amazing!", "You found it!", "Super explorer!", "Wow, you're a star!", "Hooray!"];
 // Spoken text for the device voices (the clip files use the same words)
 const PHRASES = {
+  "here-it-is": "Here it is!", "all-right": "You got them all! Here is your shield!",
+  "practise-again": "Good job! Let's practise again.", "lets-practise": "Let's practise!",
   "tap-meet": "Tap a continent to meet it!", "met-all": "You met them all!",
   "find": "Find", "take-me-home": "Take me home!", "try-again": "Try again!",
   "puzzle-start": "Put the world back together!", "pick-piece": "Pick a piece!",
@@ -732,7 +747,7 @@ function makeDeck() {
   return out;
 }
 function freshState() {
-  return { solved: false, tries: 0, missed: [], met: [], placed: [], sel: null, seen: [], zoom: null, pick: null, stage: 0, prog: 0 };
+  return { solved: false, lost: false, tries: 0, missed: [], met: [], placed: [], sel: null, seen: [], zoom: null, pick: null, stage: 0, prog: 0 };
 }
 // The continent that answers the item (Find and Take them home), else null.
 function answerOf(q) { return q.type === "find" ? q.k : q.type === "home" ? itemOf(q.a).home : null; }
@@ -893,10 +908,11 @@ function renderMap() {
   $("scene").classList.toggle("zoomed", !!zoom);
   CONTINENTS.forEach(c => {
     const g = landEl(c.k);
-    g.classList.remove("hint", "wobble", "hole", "dim", "lit", "met", "focus");
+    g.classList.remove("hint", "wobble", "hole", "dim", "lit", "met", "focus", "answer");
     if (!finished && q.type === "meet" && st.met.includes(c.k)) g.classList.add("met");
     if (!finished && q.type === "countries" && st.seen.includes(c.k)) g.classList.add("met");
     if (!finished && c.k === lit) g.classList.add("lit");
+    if (!finished && st.lost && c.k === answerOf(q)) g.classList.add("lit", "answer");
     if (pz && !pool().includes(c.k)) g.classList.add("dim");
     if (pz && pool().includes(c.k) && !st.placed.includes(c.k)) g.classList.add("hole");
     if (zoom) g.classList.add(c.k === zoom ? "focus" : "dim");
@@ -1076,6 +1092,47 @@ function pieceBox(c) {
 }
 
 /* ---------- game flow ---------- */
+/* ---------- round rules (the same block is in every Little Learners game; golden rules R1-R15) ---------- */
+// Pick-one questions: a burst of taps counts once; 1st wrong tap = "Try again!", 2nd wrong tap locks the
+// question as missed and shows + says the right answer. Right on either tap counts. The victory shield
+// shows only when every question is right; otherwise "Good job! Let's practise again" replays the missed ones.
+const SHIELD = '<svg class="shield" viewBox="0 -6 120 128" role="img" aria-label="Victory shield"><path d="M60 14L102 28V62C102 90 84 108 60 118C36 108 18 90 18 62V28Z" fill="#06d6a0" stroke="#1d3557" stroke-width="5" stroke-linejoin="round"/><path d="M60 24L92 35V62C92 84 78 98 60 106C42 98 28 84 28 62V35Z" fill="#fff8e6" stroke="#1d3557" stroke-width="3" stroke-linejoin="round" opacity="0.95"/><circle cx="60" cy="63" r="20" fill="#4cc9f0" stroke="#1d3557" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M48 52q6 4 4 10t6 8M66 48q-4 6 2 10t8 2M58 80q4-6 10-4" fill="none" stroke="#06d6a0" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="63" r="20" fill="none" stroke="#1d3557" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><polygon points="60.0,-7.0 64.1,2.3 74.3,3.4 66.7,10.2 68.8,20.1 60.0,15.0 51.2,20.1 53.3,10.2 45.7,3.4 55.9,2.3" fill="#ffd23f" stroke="#1d3557" stroke-width="4" stroke-linejoin="round"/></svg>';
+const RETRIES = 1;                         // wrong taps allowed before the question locks
+const TAP_GAP = 350;                       // ms: a double tap or a mash inside this counts once
+let tapLock = 0, tapOn = null;
+function tapBusy() {                       // true for a second tap on the same question within TAP_GAP
+  const t = Date.now(), st = states[index];
+  if (tapOn === st && t < tapLock) return true;
+  tapOn = st;
+  tapLock = t + TAP_GAP;
+  return false;
+}
+function isLocked(st) { return !!(st.solved || st.lost); }
+function rightCount() { return states.filter(s => s.solved).length; }
+function allRight() { return deck.length > 0 && rightCount() === deck.length; }
+function anyAnswered() { return states.some(s => s.solved || s.lost || s.tries); }
+function finishClips() { return [allRight() ? "all-right" : anyAnswered() ? "practise-again" : "lets-practise"]; }
+function finishText() {
+  const n = rightCount(), stars = n ? " " + "⭐".repeat(n) : "";
+  if (!anyAnswered()) return "Let's practise!";
+  return allRight() ? `You got ${n} of ${n}! Here is your shield!${stars}` : `Good job! You got ${n} of ${deck.length}. Let's practise again!${stars}`;
+}
+function finishHTML() {
+  return allRight()
+    ? `<div class="win">${SHIELD}</div>`
+    : '<button id="practise" class="practise" type="button">🔁 Practise again</button>';
+}
+function practiseAgain() {                 // a short round of just the missed and skipped ones
+  logged = false;
+  stopAudio();
+  deck = deck.filter((_, i) => !states[i].solved);
+  states = deck.map(freshState);
+  index = 0;
+  renderQuestion();
+  sayPrompt();
+}
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#practise")) practiseAgain(); });
+
 function newGame() {
   logged = false;
   stopAudio();
@@ -1098,7 +1155,7 @@ function renderDots() {
   deck.forEach((q, i) => {
     const d = document.createElement("span");
     d.className = "dot" + (["meet", "puzzle", "countries", "fly"].includes(q.type) ? " big" : "") +
-      (states[i] && states[i].solved ? " on" : "") + (i === index ? " cur" : "");
+      (states[i] && states[i].solved ? " on" : "") + (states[i] && states[i].lost ? " lost" : "") + (i === index ? " cur" : "");
     box.appendChild(d);
   });
   box.setAttribute("aria-label", `${Math.min(index + 1, deck.length)} of ${deck.length}`);
@@ -1125,6 +1182,7 @@ function msgFor(q, st) {
     return PHRASES["fly-why"];
   }
   if (st.solved) return q.type === "find" ? `That's ${contOf(q.k).name}!` : "";
+  if (st.lost) return q.type === "find" ? `Here it is! That's ${contOf(q.k).name}!` : `Here it is! ${itemOf(q.a).from}`;
   return "Tap a continent!";
 }
 function renderQuestion() {
@@ -1143,7 +1201,7 @@ function renderQuestion() {
 }
 function renderFinish() {
   const n = solvedCount();
-  if (!logged) { logged = true; recordRound("world-explorer", n); }
+  if (!logged && anyAnswered()) { logged = true; recordRound("world-explorer", n); }
   stopFlight();
   lit = null;
   $("progress").innerHTML = "";
@@ -1158,10 +1216,10 @@ function renderFinish() {
   if (!fin) {
     fin = document.createElement("div");
     fin.id = "finish";
-    fin.textContent = "Look at a map or a globe with a grown-up. 🌍";
     $("stage").appendChild(fin);
   }
-  $("msg").textContent = n ? `You got ${n} ${n === 1 ? "star" : "stars"}! ${"⭐".repeat(n)}` : "Let's play again! 🔁";
+  fin.innerHTML = finishHTML() + "<span>Look at a map or a globe with a grown-up. 🌍</span>";
+  $("msg").textContent = finishText();
   clearTimeout(hintTimer);
   setNav();
 }
@@ -1169,7 +1227,7 @@ function setNav() {
   const finished = index >= deck.length;
   if (!finished && $("finish")) $("finish").remove();
   $("back").disabled = index === 0;
-  $("next").textContent = finished ? "🔁" : (index === deck.length - 1 ? "🏆" : "▶");
+  $("next").textContent = finished ? "🔁" : (index === deck.length - 1 ? "🏁" : "▶");
   $("next").setAttribute("aria-label", finished ? "Play again" : (index === deck.length - 1 ? "Finish" : "Next"));
   $("sayBtn").disabled = finished;
   $("hintBtn").disabled = finished;
@@ -1181,7 +1239,7 @@ function goNext() {
   lit = null; freshPin = null;
   renderQuestion();
   if (index < deck.length) sayPrompt();
-  else { playSequence(["great"]); fanfare(); burst(); }
+  else { playSequence(finishClips()); if (allRight()) { fanfare(); burst(); } }
 }
 function goBack() {
   if (index === 0) return;
@@ -1219,7 +1277,8 @@ function tapLand(k) {
   if (q.type === "puzzle") return tapPlace(k);
   if (q.type === "countries") return visit(k);
   if (q.type === "fly") return fly();
-  if (st.solved) { playSequence([`c-${k}`]); return; }
+  if (st.solved || st.lost) { playSequence([`c-${k}`]); return; }
+  if (st.missed.includes(k) || tapBusy()) return;
   if (k === answerOf(q)) {
     const pi = Math.floor(Math.random() * PRAISE.length);
     const said = q.type === "find" ? [`p-${pi}`, `c-${k}`] : [`p-${pi}`, `home-${q.a}`];
@@ -1233,13 +1292,21 @@ function tapLand(k) {
   // Not this one: say its name (still learning), loop the plane, and ask again. After two misses, a glow.
   st.tries++;
   if (!st.missed.includes(k)) st.missed.push(k);
+  if (st.tries > RETRIES) { lockMissed(); return; }
   wobble(landEl(k));
   if (q.type === "home") { const p = $("plane"); p.classList.remove("loop"); void p.offsetWidth; p.classList.add("loop"); }
   beep(220, 0.15, "sine");
   $("msg").textContent = `That's ${contOf(k).name}. Try again!`;
   playSequence([`c-${k}`, "try-again", ...promptClips(q, st)]);
   resetHint();
-  if (st.tries >= 2) markHint();
+}
+// Second wrong tap: lock the question, lift the right continent and say it. Never "wrong".
+function lockMissed() {
+  const q = deck[index];
+  states[index].lost = true;
+  clearTimeout(hintTimer);
+  renderQuestion();
+  playSequence(["here-it-is", q.type === "find" ? `c-${q.k}` : `home-${q.a}`]);
 }
 // Meet: the continent lifts up, says its name and line, and its animals and foods pop up.
 function meet(k) {
