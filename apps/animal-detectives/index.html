@@ -8,11 +8,17 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
+/* ---------- design tokens (the same in every page) ---------- */
 :root {
-  --bg: #fff3d6; --ink: #1d3557; --card: #ffffff;
-  --accent: #ff6b6b; --accent-dark: #c94444; --ok: #06d6a0;
-  --slot: #eef3fb; --slot-edge: #4a7fc1; --hl: #ffd23f;
+  --ink: #1d3557; --soft: #53637a; --card: #fffdf8; --cream: #fbf7f0;
+  --accent: #e05252; --accent-dark: #b23b3b; --ok: #06d6a0; --hl: #ffd23f;
+  --pink: #ff8a9e; --blue: #3fb8e6; --yel: #ffc93c;
 }
+/* Evening mode: dimmer, warmer colours for the whole page, pictures and emoji included. */
+html[data-evening] { filter: brightness(0.8) sepia(0.08) saturate(0.9); }
+/* ---------- end design tokens ---------- */
+:root {
+  --bg: #fef4de; --slot: #eef3fb; --slot-edge: #4a7fc1; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; }
 body {
@@ -35,12 +41,12 @@ h1 { margin: 0; font-size: clamp(1.2rem, 4vw, 1.7rem); font-weight: 700; }
 }
 .home {
   width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center;
-  background: #fff; font-size: 1.5rem; text-decoration: none; box-shadow: 0 4px 0 rgba(29, 53, 87, 0.15);
+  background: var(--card); font-size: 1.5rem; text-decoration: none; box-shadow: 0 4px 0 rgba(29, 53, 87, 0.15);
 }
 .home:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 .home:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(29, 53, 87, 0.15); }
 #stars {
-  background: #fff; border-radius: 999px; padding: 6px 14px; font-size: 1.05rem; font-weight: 600;
+  background: var(--card); border-radius: 999px; padding: 6px 14px; font-size: 1.05rem; font-weight: 600;
   box-shadow: 0 4px 0 rgba(29, 53, 87, 0.15);
 }
 #stars.pop { animation: pop 0.5s cubic-bezier(.2, 1.6, .4, 1); }
@@ -60,7 +66,7 @@ main {
 #setup {
   position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 8;
   width: min(94vw, 480px); display: none; flex-wrap: wrap; gap: 12px 20px; justify-content: center;
-  background: #fff; border-radius: 24px; padding: 12px 16px; box-shadow: 0 6px 0 rgba(29, 53, 87, 0.12);
+  background: var(--card); border-radius: 24px; padding: 12px 16px; box-shadow: 0 6px 0 rgba(29, 53, 87, 0.12);
 }
 #setup.open { display: flex; max-height: calc(100vh - 68px); overflow-y: auto; }
 .opt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
@@ -70,14 +76,14 @@ main {
   border-radius: 999px; border: none; background: var(--slot); color: var(--ink); min-height: 44px;
 }
 #progress { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; min-height: 18px; }
-.dot { width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--slot-edge); }
+.dot { width: 14px; height: 14px; border-radius: 50%; background: var(--card); box-shadow: inset 0 0 0 2px var(--slot-edge); }
 .dot.loop { border-radius: 4px; }
 .dot.lost { background: #c9d6e6; box-shadow: none; }
 .dot.on { background: var(--ok); box-shadow: none; }
 .dot.cur { outline: 3px solid var(--ink); outline-offset: 2px; }
 #prompt {
   min-height: clamp(44px, 7vh, 64px); display: flex; align-items: center; justify-content: center; gap: 0.3em;
-  background: #fff; border-radius: 24px; padding: 6px 18px; text-align: center;
+  background: var(--card); border-radius: 24px; padding: 6px 18px; text-align: center;
   font-size: clamp(1.15rem, min(5vw, 4.2vh), 1.8rem); font-weight: 700;
   box-shadow: 0 6px 0 rgba(29, 53, 87, 0.12);
 }
@@ -88,14 +94,14 @@ main {
 .hidden { display: none !important; }
 #scene, #card {
   position: relative; width: min(100%, 440px, 50vh); aspect-ratio: 8 / 5; border-radius: 26px; overflow: hidden;
-  box-shadow: 0 8px 0 rgba(29, 53, 87, 0.15); background: #fff;
+  box-shadow: 0 8px 0 rgba(29, 53, 87, 0.15); background: var(--card);
 }
 #scene svg { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
 #scene.g-mammal .s-mammal, #scene.g-bird .s-bird, #scene.g-fish .s-fish,
 #scene.g-reptile .s-reptile, #scene.g-amphibian .s-amphibian { display: block; }
 #picker { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; width: min(100%, 440px); }
 .pick {
-  position: relative; border: none; border-radius: 26px; background: #fff; cursor: pointer; padding: 6px;
+  position: relative; border: none; border-radius: 26px; background: var(--card); cursor: pointer; padding: 6px;
   width: clamp(88px, 26vw, 124px); height: clamp(88px, 14vh, 116px); font-family: inherit; font-weight: 700;
   color: var(--ink); box-shadow: 0 6px 0 rgba(29, 53, 87, 0.2);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -171,7 +177,7 @@ main {
 #choices { display: flex; gap: clamp(8px, 2vw, 14px); flex-wrap: wrap; justify-content: center; max-width: 460px; }
 #choices:empty { display: none; }
 .choice {
-  border: none; border-radius: 26px; background: #fff; cursor: pointer; padding: 6px 10px;
+  border: none; border-radius: 26px; background: var(--card); cursor: pointer; padding: 6px 10px;
   box-shadow: 0 6px 0 rgba(29, 53, 87, 0.2); transition: transform 0.12s, opacity 0.2s;
   color: var(--ink); font-family: inherit; font-weight: 700;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -191,14 +197,14 @@ main {
 .buttons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .btn {
   font-family: inherit; font-size: 1.1rem; font-weight: 600; border: none; border-radius: 999px;
-  padding: 10px 16px; min-height: 44px; background: #fff; color: var(--ink);
+  padding: 10px 16px; min-height: 44px; background: var(--card); color: var(--ink);
   box-shadow: 0 5px 0 rgba(29, 53, 87, 0.2); cursor: pointer;
 }
 .btn:disabled { opacity: 0.4; cursor: default; }
 .arrow {
   position: fixed; top: 50%; transform: translateY(-50%); z-index: 5;
   width: 52px; height: 52px; border-radius: 50%; border: none;
-  display: grid; place-items: center; background: #fff; color: var(--ink); font-size: 1.5rem;
+  display: grid; place-items: center; background: var(--card); color: var(--ink); font-size: 1.5rem;
   box-shadow: 0 5px 0 rgba(29, 53, 87, 0.2); cursor: pointer;
 }
 #back { left: 4px; }
@@ -296,6 +302,30 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 }
 /* ---------- end settings gate ---------- */
 </style>
+<script>
+/* ---------- evening mode (the same in every page) ---------- */
+// Grown-ups choose Off, On or Match device (follows the device's dark mode) in the grown-ups corner or a game's
+// settings. Saved on this browser only (ll.evening). Runs in <head> so a page never flashes bright first.
+(() => {
+  const KEY = "ll.evening", dark = matchMedia("(prefers-color-scheme: dark)");
+  const get = () => { try { return localStorage.getItem(KEY) || "off"; } catch (e) { return "off"; } };
+  const apply = () => {
+    const m = get();
+    document.documentElement.toggleAttribute("data-evening", m === "on" || (m === "auto" && dark.matches));
+    document.querySelectorAll("[data-evening-choice]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.eveningChoice === m)));
+  };
+  window.setEvening = m => { try { localStorage.setItem(KEY, m); } catch (e) {} apply(); };
+  apply();
+  if (dark.addEventListener) dark.addEventListener("change", apply);
+  addEventListener("storage", e => { if (e.key === KEY) apply(); });
+  document.addEventListener("DOMContentLoaded", apply);
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-evening-choice]");
+    if (b) setEvening(b.dataset.eveningChoice);
+  });
+})();
+/* ---------- end evening mode ---------- */
+</script>
 </head>
 <body>
 <!-- Drawings used more than once: clue pictures for the answer buttons, the magnifying glass, and animals with no safe emoji -->
@@ -413,6 +443,10 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
       <option value="boy">Boy voice (built in)</option>
     </select>
   </div>
+  <div class="opt">
+    <span>Evening colours</span>
+    <button class="chip" data-evening-choice="off" aria-pressed="true">Off</button><button class="chip" data-evening-choice="on" aria-pressed="false">On</button><button class="chip" data-evening-choice="auto" aria-pressed="false">Match device</button>
+  </div>
 </div>
 
 <main>
@@ -454,7 +488,7 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
           <circle cx="247" cy="204" r="3" fill="#33221a"/>
           <path class="a2" d="M254 200 q4 4 8 0" stroke="#33221a" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle class="x2" cx="258" cy="200" r="2.8" fill="#33221a"/>
         </g>
-        <g class="a2"><path class="heart" d="M322 150 c-14 -18 -34 4 0 26 c34 -22 14 -44 0 -26 z" fill="#ff6b6b"/></g>
+        <g class="a2"><path class="heart" d="M322 150 c-14 -18 -34 4 0 26 c34 -22 14 -44 0 -26 z" fill="#e05252"/></g>
       </svg>
       <!-- BIRD: a hen and her egg -->
       <svg class="pic s-bird" viewBox="0 0 400 250" role="img" focusable="false">
