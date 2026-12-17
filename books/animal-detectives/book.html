@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Little Learners Detective Builders · book interior</title>
+<title>Little Wonderhands Detective Builders · book interior</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -66,7 +66,7 @@ body.peek .page.shown::after {
 /* ---------- content (from the app, so the book matches the game) ---------- */
 const BOOK = {
   title: "Detective Builders",
-  series: "Little Learners",
+  series: "Little Wonderhands",
   app: "Animal Detectives",
   subtitle: "Find the clues that make a mammal, bird, fish, reptile or amphibian: 32 pages for ages 4–6",
   site: "tummala-hareesh.github.io/little-learners",
@@ -84,9 +84,9 @@ const ART = {"eel": "<svg viewBox=\"0 0 100 100\" aria-hidden=\"true\">\n    <pa
 const PLURAL = {"mammal": "Mammals", "bird": "Birds", "fish": "Fish", "reptile": "Reptiles", "amphibian": "Amphibians"};
 const CUES = {"mammal": "hair and milk", "bird": "feathers and eggs", "fish": "gills and fins", "reptile": "dry scales", "amphibian": "damp skin and a big change"};
 
-/* ---------- drawing (the same helpers in every Little Learners book) ---------- */
-// The Little Learners logo (one colour: the book's interior is black ink).
-const LOGO = '<g stroke="#111111" stroke-width="8" stroke-linejoin="round"><rect x="14" y="78" width="74" height="74" rx="18" fill="#ffffff"/><rect x="96" y="78" width="74" height="74" rx="18" fill="#ffffff"/></g><path d="M38 96V134H64" fill="none" stroke="#111111" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 96V134H146" fill="none" stroke="#111111" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M51.4 31.1L41.8 28.5" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M62.3 12.3L55.2 5.2" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M121.7 12.3L128.8 5.2" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M132.6 31.1L142.2 28.5" stroke="#111111" stroke-width="8" stroke-linecap="round"/><polygon points="85.3,10.7 98.1,28.3 119.7,26.0 106.9,43.6 115.8,63.4 95.1,56.7 79.0,71.2 79.0,49.5 60.2,38.7 80.9,32.0" fill="#ffffff" stroke="#111111" stroke-width="8.0" stroke-linejoin="round"/>';
+/* ---------- drawing (the same helpers in every Little Wonderhands book) ---------- */
+// The Little Wonderhands logo (one colour: the book's interior is black ink).
+const LOGO = '<defs><mask id="wh-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><rect width="200" height="200" fill="#fff"/><polyline points="32,64 64,150 104,86" fill="none" stroke="#000" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></mask></defs><polyline points="96,92 132,150 162,80" fill="none" stroke="#111111" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" mask="url(#wh-gap)"/><polyline points="32,64 64,150 104,86" fill="none" stroke="#111111" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/><path d="M100 22Q103.6 38.4 120 42Q103.6 45.6 100 62Q96.4 45.6 80 42Q96.4 38.4 100 22Z" fill="#111111"/>';
 const svg = (inner, size, box = "0 0 200 200") => `<svg viewBox="${box}" style="width:${size};height:${size}" aria-hidden="true">${inner}</svg>`;
 const emo = (e, size) => `<span class="e" style="font-size:${size}" aria-hidden="true">${e}</span>`;
 const article = w => /^[aeiou]/i.test(w) ? "an" : "a";
@@ -123,7 +123,7 @@ function certificate(title, line, pics) {
 }
 function titlePage(pics) {
   return `<div style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:0.2in">
-  <div style="display:flex;justify-content:center">${svg(LOGO, "1.6in", "0 -4 184 160")}</div>
+  <div style="display:flex;justify-content:center">${svg(LOGO, "1.6in", "14 16 172 154")}</div>
   <p class="lead" style="letter-spacing:2pt">${BOOK.series.toUpperCase()}</p>
   <h1 style="font-size:54pt">${BOOK.title}</h1>
   <p class="lead">${BOOK.subtitle}</p>
@@ -132,11 +132,11 @@ function titlePage(pics) {
 }
 function grownUps(paras) {
   return `<h2>For grown-ups</h2>
-  <p>This book goes with <b>${BOOK.app}</b>, a free, voice-narrated game in the Little Learners playroom
+  <p>This book goes with <b>${BOOK.app}</b>, a free, voice-narrated game in the Little Wonderhands playroom
   (${BOOK.site}). It uses the same words as the game, so the screen and the paper agree.</p>
   ${paras}
   <p><b>Safety.</b> Crayons and chunky pencils are best. Projects that need scissors need a grown-up. No small loose pieces for children under 3.</p>
-  <p style="margin-top:auto;font-size:11pt;color:#444">${BOOK.series} ${BOOK.title}. Text and drawings © 2026 Little Learners.
+  <p style="margin-top:auto;font-size:11pt;color:#444">${BOOK.series} ${BOOK.title}. Text and drawings © 2026 Little Wonderhands.
   The game is free, with no accounts, no ads and no tracking.</p>`;
 }
 const pages = [];

@@ -1,4 +1,4 @@
-// The round rules every Little Learners game shares (one retry then lock, the victory shield only when every
+// The round rules every Little Wonderhands game shares (one retry then lock, the victory shield only when every
 // question is right, "Practise again" for the missed ones). Runs over every game, so a new game is checked too.
 const fs = require("fs");
 const path = require("path");

@@ -1,4 +1,4 @@
-// The grown-ups welcome page (welcome/index.html): what Little Learners is and how to use it at home.
+// The grown-ups welcome page (welcome/index.html): what Little Wonderhands is and how to use it at home.
 const fs = require("fs");
 const path = require("path");
 const { test, expect } = require("@playwright/test");

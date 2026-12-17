@@ -1,4 +1,4 @@
-# Little Learners
+# Little Wonderhands
 
 Voice-narrated early-learning games for young children (about ages 3 to 6), built to be the start of learning
 at home, not the whole of it:
@@ -14,13 +14,14 @@ happy words, and nothing to sign up for.
 **Play it:** https://tummala-hareesh.github.io/little-learners/
 
 <p align="center">
-  <img src="docs/images/hub.png" alt="The Little Learners home screen with two big picture tiles" width="260">
+  <img src="docs/images/hub.png" alt="The Little Wonderhands home screen with two big picture tiles" width="260">
   <img src="docs/images/shape-friends.png" alt="Shape Friends asking the child to find the cube" width="260">
   <img src="docs/images/word-pictures.png" alt="Word Pictures with letter tiles to spell a word" width="260">
 </p>
 
-**Logo:** two rounded L blocks (blue and pink) with a yellow star on top. It is the favicon of every page, sits
-in the playroom and welcome page headers, and appears in one colour on the prints and the book's title page.
+**Logo:** a "w" made of two strokes, a big pink one (the grown-up) in front of a small blue one (the child), with a
+yellow sparkle (wonder) above. It is the favicon of every page, sits in the playroom and welcome page headers, and
+appears in one colour on the prints and the books' title pages. The one source is `tests/brand/logo.js`.
 
 ## Contents
 
@@ -61,7 +62,7 @@ everyday objects. The Little level uses the first seven flat shapes; Big uses th
 
 **Off the screen (grown-ups corner → 🖨 Prints, book & crafts):** five free one-page prints (flat shapes poster,
 solid shapes poster, match the shape, build a truck, shape hunt), low-quality previews of a 34-page paperback,
-*Little Learners Shape Builders*, and three things to make for real (a box truck, sponge shape stamps, straw and
+*Little Wonderhands Shape Builders*, and three things to make for real (a box truck, sponge shape stamps, straw and
 dough shapes) with what you need for each.
 
 ### 🐱 Word Pictures (ages 4–6)
@@ -192,7 +193,7 @@ game's ⚙ settings you can also pick any English voice your device has.
 
 **Grown-ups corner (home screen):** press and hold ⚙ for 2 seconds (or hold Enter/Space on it). A single tap
 won't open it, so little fingers can't wander in. Inside you'll find the voice for the home screen and each
-game's ages and what it teaches, plus a **💡 How to use Little Learners at home** link to the welcome page
+game's ages and what it teaches, plus a **💡 How to use Little Wonderhands at home** link to the welcome page
 (`welcome/index.html`). Every game has a **🖨 Prints, book & crafts** link to their grown-ups page:
 free one-page prints (Letter or A4, black and white), previews of the game's paperback and craft projects.
 
@@ -219,7 +220,7 @@ apps/
   animal-detectives/     index.html + audio/ + audio-m/
   world-explorer/        index.html + audio/ + audio-m/
 hub/                     home-screen name clips (audio/, audio-m/)
-welcome/index.html       welcome page for grown-ups: how to use Little Learners at home
+welcome/index.html       welcome page for grown-ups: how to use Little Wonderhands at home
 books/<id>/book.html     a game's print-on-demand book interior (not published on the site)
 tests/                   Playwright tests: one folder per game, plus hub/ and site/
 tools/build-site.sh      assembles exactly what gets published
