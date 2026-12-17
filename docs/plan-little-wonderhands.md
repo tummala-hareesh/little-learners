@@ -13,6 +13,10 @@ Status key: ☐ not started · ◐ in progress · ☑ done · ? needs owner appr
 | Teach media (stage 1) | Built-in narrated animation (SVG/CSS + Kokoro clips, both voices). No video embeds. |
 | Build budget (stage 6) | New purchases ≤ $20 CAD (bands $ < 5, $$ < 10, $$$ < 20; owner 2026-12-17, was ≤ $10) per project, household items first. The grown-ups page shows a cost band ("$ · under $5"), not exact prices: an exception to the no-price rule for material estimates only. |
 | Review | 5 logo variants, then 3 landing page variants, before either is built in. |
+| Prints per game | No fixed number (owner 2026-12-17, was exactly 5). The owner picks which prints show, and their order, in one file. |
+| Grown-ups page size | When it doesn't fit one phone screen, the rest continues on page 2, 3… (owner 2026-12-17). |
+| Links on grown-up pages | Reference sources (like the welcome page's) are allowed, besides the plain Amazon book link (owner 2026-12-17). |
+| Small parts | Remove anything a child could choke on from every craft, print and build; never just warn (owner 2026-12-17). |
 | Buy links | Owner wants paid (affiliate) links in the grown-ups section only. Open: Amazon's policy judges the whole site, so the grown-ups section may need its own address. See Step 4f. |
 
 ## The pipeline (every topic)
@@ -99,6 +103,26 @@ stays the site's front door):
 - Footer links, © 2026 Little Wonderhands. Fredoka + Nunito. Canadian spelling (owner 2026-12-17).
 - Tests: `tests/welcome/welcome.spec.js` (sections, steps, topics, links allowlist, money = bands only, spelling,
   motion, phone fit, 44 px targets, file://).
+
+## Step 3b. Safer crafts (done 2026-12-17)
+
+Swapped bottle caps, buttons, pebbles, sequins and found feathers for safe household items; "torch" → flashlight,
+"miles" → kilometres. Tests: crafts, prints, books and the welcome example ask for nothing small enough to choke on.
+Still to do: Sign Spotters uses UK sign names and looks (give way, no entry, road works, red-triangle school sign);
+Ontario's are yield, do not enter, construction (orange diamond) and school zone (yellow-green pentagon). Needs the
+owner's go-ahead: game table, art, clips in both voices, prints and book.
+
+## Step 3c. Grown-ups pages: prints config and more pages
+
+- **Config file** `apps/extras-config.js` (served with the site, works from `file://`): for each game, the list of
+  prints to show, in order, by name (`"flat-shapes"` = `print-flat-shapes.html`). A game left out shows all its
+  prints. The print files and each page's `PRINTS` table stay the catalogue; the config only picks.
+- **Pages** `extras/index.html?page=2`: page 1 = up to 6 prints, the book, and up to 3 folded cards (activities,
+  then builds). The rest continue 6 folded cards per page (prints over 6 first). Next ▶ / ◀ Back at the bottom,
+  "Page 2 of 3".
+- Tests first: an unknown print name in the config fails; a game left out shows all; the order follows the config;
+  with a stubbed config of 8 prints, prints 7–8 are on page 2; every page of every game fits a phone screen with the
+  cards closed; Next/Back work by keyboard; page numbers out of range go to page 1; tests drop the "exactly 5" rule.
 
 ## Step 4. The pipeline in each micro app (pilot Shape Friends, then the other 7)
 
