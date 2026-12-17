@@ -11,7 +11,7 @@ Status key: ☐ not started · ◐ in progress · ☑ done · ? needs owner appr
 | Topic | Decision |
 |---|---|
 | Teach media (stage 1) | Built-in narrated animation (SVG/CSS + Kokoro clips, both voices). No video embeds. |
-| Build budget (stage 6) | New purchases ≤ $10 CAD per project, household items first. The grown-ups page shows a cost band ("$ · under $5"), not exact prices: an exception to the no-price rule for material estimates only. |
+| Build budget (stage 6) | New purchases ≤ $20 CAD (bands $ < 5, $$ < 10, $$$ < 20; owner 2026-12-17, was ≤ $10) per project, household items first. The grown-ups page shows a cost band ("$ · under $5"), not exact prices: an exception to the no-price rule for material estimates only. |
 | Review | 5 logo variants, then 3 landing page variants, before either is built in. |
 | Buy links | Owner wants paid (affiliate) links in the grown-ups section only. Open: Amazon's policy judges the whole site, so the grown-ups section may need its own address. See Step 4f. |
 
@@ -70,17 +70,20 @@ contrast (computed in the test); no `#fff` page background; reduced motion turns
 
 ## Step 3. Landing page
 
-The welcome page becomes the Little Wonderhands landing page. ? 3 variants for approval (the locked Playroom layout
-is one of them), with clear section breaks.
-- Hero: logo, "Tiny hands, big wonder. Ages 3 to 6.", one button into the playroom.
-- The core idea: the six stages as one simple picture (watch, play, explore, paper, book, build).
-- Montessori-inspired and Ontario Kindergarten (2026): a short paragraph and the expectation codes covered.
-- The topics (micro apps), "more topics coming".
-- For grown-ups: free prints, the books (colour or black and white), real builds on a budget.
-- Privacy promise: no accounts, no tracking, works offline.
-
-**Tests first** (`tests/site/`, `tests/welcome/`): sections in order, every link relative or an allowed Amazon
-link, no horizontal scroll on phone, tablet and laptop, keyboard reachable, fits the design tokens.
+**Done 2026-12-17 (branch `feat/little-wonderhands-brand`).** Owner picked option 3 "Two hands" from 3 variants
+(https://claude.ai/artifact/NXPJC2fxVMNvAC98PqVW7w) and reviewed every text. Built into `welcome/index.html` (the playroom
+stays the site's front door):
+- Navy top bar: logo, "learn · connect · build", How it works · Topics · Builds · Questions, a yellow Play button.
+- Hero "A big hand, a small hand, and something to wonder about."; logo floats twice then stops (none with reduced motion).
+- Three acts (Learn: Watch, Play · Connect: Explore together, Paper and pencil · Build: Design it for real, Build it for
+  real); "coming soon" on Watch, Design it for real, Build it for real.
+- Topics: every playroom game with Play and Grown-ups page links (heading counts the games).
+- "Every build it for real, itemized to your budget": tags Age / Help / Budget (under $5 · $10 · $20) / Steps (pictures,
+  animation; no video); the Shape Friends box truck as the example.
+- Fits any screen; 8 questions, with sources (CPS Caring for Kids, Montessori Canada, Wikipedia, Ontario Ministry).
+- Footer links, © 2026 Little Wonderhands. Fredoka + Nunito. US spelling on this page.
+- Tests: `tests/welcome/welcome.spec.js` (sections, steps, topics, links allowlist, money = bands only, spelling,
+  motion, phone fit, 44 px targets, file://).
 
 ## Step 4. The pipeline in each micro app (pilot Shape Friends, then the other 7)
 
@@ -113,7 +116,7 @@ vs buy, substitutes, tools, steps with grown-up-only steps marked, talk prompts,
   "directed toward children" unsuitable and judges the whole site, so tagged links need the grown-ups section on
   its own address with no games (option B in the spec). Until then, links are plain and go through one table, so
   tags switch on in one place.
-- Budget rule: household items first; new purchases ≤ $10 CAD per project; cost band shown, not prices; every bought item has
+- Budget rule: household items first; new purchases ≤ $20 CAD per project ($ < 5, $$ < 10, $$$ < 20); cost band shown, not prices; every bought item has
   a household substitute where one exists.
 - Shopping list: tick what you have, scale for 1–4 children, print or copy the list, buy links (see Step 4f
   decision on affiliate links).
