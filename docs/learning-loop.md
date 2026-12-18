@@ -1,6 +1,6 @@
 # The learning loop: spark → continue with a grown-up → practise
 
-How every Little Learners micro app reaches past the screen without breaking what makes the project what it is:
+How every Little Wonderhands micro app reaches past the screen without breaking what makes the project what it is:
 one file per app, no build step, no tracking, nothing leaves the device.
 
 **Positioning (owner decision, 2026-12-16).** The games are the *spark*, not the whole lesson:
@@ -115,7 +115,7 @@ Every app has a grown-ups page, `apps/<id>/extras/index.html`, with three things
 - One page that fits **both Letter and A4** (content area 186 × 250 mm inside 12 mm margins), black outlines on
   white, no full-colour fills (ink-conscious). The browser's *Save as PDF* gives a PDF for free.
 - A ◀ Back link to the extras page and a 🖨 Print button; both hidden in print.
-- A plain-text footer (no link): "Little Learners · <app> · free to print · Also a paperback: <title>".
+- A plain-text footer (no link): "Little Wonderhands · <app> · free to print · Also a paperback: <title>".
 
 **The book.** Its interior is `books/<id>/book.html` (8.5 × 11 in, black ink, no bleed, KDP-safe margins), outside
 the published site. `node tools/book.js <id>` checks it (30–60 pages, even, nothing off a page), writes the
@@ -214,7 +214,7 @@ Build (house, butterfly, boat, rocket, turtle) and Find (shapes in real objects)
 | Step | Shape Friends |
 |---|---|
 | 2 | "Can you find something round at home?", "Find a box — how many flat faces?", "Is your plate a circle or an oval?" |
-| 3 | *Built:* prints — flat shapes poster · solid shapes poster (with "flat or solid": circle ↔ cylinder, square ↔ cube…) · match the shape · build a truck (cut & glue) · shape hunt checklist. Book — *Little Learners Shape Builders*, 34 pages. Crafts — box truck, sponge shape stamps, straw and dough shapes. |
+| 3 | *Built:* prints — flat shapes poster · solid shapes poster (with "flat or solid": circle ↔ cylinder, square ↔ cube…) · match the shape · build a truck (cut & glue) · shape hunt checklist. Book — *Little Wonderhands Shape Builders*, 34 pages. Crafts — box truck, sponge shape stamps, straw and dough shapes. |
 | 4 | Find mode leans on shapes missed first time; Build is creative and is **not** tracked |
 
 Accuracy notes for the posters: use the app's names (*rhombus*, not *diamond*; *cuboid*, as in `SHAPES_3D`);

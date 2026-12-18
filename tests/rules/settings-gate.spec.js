@@ -1,4 +1,4 @@
-// The settings gate every Little Learners game shares: changing a setting starts a new game, so a child can't
+// The settings gate every Little Wonderhands game shares: changing a setting starts a new game, so a child can't
 // open settings by accident. Hold ⚙ (or hold Enter/Space on it) to open; a tap only nudges; one tap closes.
 const fs = require("fs");
 const path = require("path");
