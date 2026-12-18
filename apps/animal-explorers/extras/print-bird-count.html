@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bird count · Animal Explorers</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%2214%207%20172%20172%22%3E%3Cdefs%3E%3Cmask%20id%3D%22wh-gap%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22200%22%20height%3D%22200%22%3E%3Crect%20width%3D%22200%22%20height%3D%22200%22%20fill%3D%22%23fff%22%2F%3E%3Cpolyline%20points%3D%2232%2C64%2064%2C150%20104%2C86%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2240%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fmask%3E%3C%2Fdefs%3E%3Cpolyline%20points%3D%2296%2C92%20132%2C150%20162%2C80%22%20fill%3D%22none%22%20stroke%3D%22%233fb8e6%22%20stroke-width%3D%2224%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20mask%3D%22url(%23wh-gap)%22%2F%3E%3Cpolyline%20points%3D%2232%2C64%2064%2C150%20104%2C86%22%20fill%3D%22none%22%20stroke%3D%22%23ff8a9e%22%20stroke-width%3D%2228%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M100%2022Q103.6%2038.4%20120%2042Q103.6%2045.6%20100%2062Q96.4%2045.6%2080%2042Q96.4%2038.4%20100%2022Z%22%20fill%3D%22%23ffc93c%22%2F%3E%3C%2Fsvg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* One printable page. Sized to fit both Letter and A4 (186 × 250 mm inside 12 mm margins). */
+@page { margin: 12mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "Fredoka", "Trebuchet MS", system-ui, sans-serif; color: #111; background: #fff1c1; }
+.bar { position: sticky; top: 0; z-index: 1; display: flex; gap: 10px; justify-content: center; padding: 10px; background: #fff1c1; }
+.bar a, .bar button {
+  min-height: 44px; min-width: 44px; padding: 0 18px; border: none; border-radius: 22px; background: #fff; color: #1d3557;
+  font: inherit; font-size: 1rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+  text-decoration: none; cursor: pointer; box-shadow: 0 3px 0 rgba(29, 53, 87, 0.15);
+}
+.bar a:focus-visible, .bar button:focus-visible { outline: 4px solid #1d3557; outline-offset: 3px; }
+.sheet { width: 186mm; height: 250mm; margin: 8px auto 24px; padding: 6mm; background: #fff; display: flex; flex-direction: column; overflow: hidden; }
+@media screen { .sheet { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15); } }
+@media print { body { background: #fff; } .bar { display: none; } .sheet { margin: 0; zoom: 1 !important; } }
+h1 { margin: 0; font-size: 26pt; line-height: 1.1; }
+.sub { margin: 1mm 0 3mm; font-size: 12.5pt; line-height: 1.3; }
+.foot { margin-top: auto; padding-top: 2mm; border-top: 0.4mm solid #999; font-size: 8.5pt; color: #444; display: flex; justify-content: space-between; gap: 4mm; }
+.e { font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; filter: grayscale(1) contrast(1.15); line-height: 1; }
+.tip { margin-top: 3mm; padding: 2mm 3mm; border: 0.4mm dashed #111; border-radius: 3mm; font-size: 10.5pt; line-height: 1.35; }
+table.t { width: 100%; border-collapse: collapse; }
+table.t th, table.t td { border: 0.4mm solid #111; padding: 1mm 2.5mm; text-align: left; vertical-align: middle; font-size: 11pt; }
+.box { display: inline-block; width: 7mm; height: 7mm; border: 0.5mm solid #111; border-radius: 1.5mm; margin-right: 1.5mm; vertical-align: middle; }
+.cells { display: grid; gap: 2.5mm; flex: 1; min-height: 0; grid-auto-rows: 1fr; }
+.cell { border: 0.5mm solid #111; border-radius: 3mm; padding: 1.5mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1mm; min-height: 0; overflow: hidden; }
+.dot { display: inline-block; width: 3.2mm; height: 3.2mm; border-radius: 50%; background: #111; }
+.trace { fill: none; stroke: #111; stroke-width: 1.3; stroke-dasharray: 3 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.out { fill: #fff; stroke: #111; stroke-width: 2.5; stroke-linejoin: round; }
+
+.when { margin: 0 0 3mm; font-size: 11pt; }
+.birds { flex: 1; }
+.birds td { height: 20mm; }
+.birds td:first-child { width: 28mm; text-align: center; }
+.birds td:nth-child(2) { width: 46mm; }
+.birds td:nth-child(4), .birds th:nth-child(4) { width: 24mm; }
+.birds svg { height: 18mm; display: block; margin: auto; }
+.tip { margin-bottom: 3mm; }
+</style>
+</head>
+<body>
+<nav class="bar" aria-label="Page">
+  <a href="index.html" aria-label="Back to Animal Explorers extras">◀ Back</a>
+  <button type="button" onclick="print()">🖨 Print</button>
+</nav>
+<main class="sheet">
+  <h1>Bird count</h1>
+  <p class="sub">Watch from a window for 15 minutes. Make one mark each time a bird comes.</p>
+  <p class="when">Date ____________  Weather ____________  Minutes ______</p>
+  <table class="t birds"><thead><tr><th>Bird</th><th>Look for</th><th>Our marks</th><th>How many?</th></tr></thead><tbody><tr><td><svg viewBox="0 0 110 104" aria-hidden="true"><path d="M30 62L4 74L8 84L36 74Z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M52 84V98M62 84V98M46 98H58M56 98H70" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M26 66C30 44 52 46 64 38C66 22 92 22 92 40C92 54 88 84 58 86C42 87 30 80 26 66Z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M36 66C44 54 60 54 68 62C60 76 46 78 36 66Z" fill="#fff" stroke="#111" stroke-width="2"/><path d="M64 37C67 23 91 23 92 37C84 34 74 35 64 37Z" fill="#111"/><path d="M80 45C86 44 91 44 91 46C90 52 85 54 79 52Z" fill="#111"/><path d="M91 37L102 41L91 45Z" fill="#777" stroke="#111" stroke-width="2" stroke-linejoin="round"/><circle cx="81" cy="37" r="2.6" fill="#111" stroke="#fff" stroke-width="1"/></svg></td><td><b>Chickadee</b><br>black cap and bib</td><td></td><td></td></tr><tr><td><svg viewBox="0 0 110 104" aria-hidden="true"><path d="M30 62L4 74L8 84L36 74Z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M52 84V98M62 84V98M46 98H58M56 98H70" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M68 30L56 12L84 26Z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M26 66C30 44 52 46 64 38C66 22 92 22 92 40C92 54 88 84 58 86C42 87 30 80 26 66Z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M36 66C44 54 60 54 68 62C60 76 46 78 36 66Z" fill="#fff" stroke="#111" stroke-width="2"/><path d="M46 60L50 73M54 58L58 73" stroke="#111" stroke-width="2"/><path d="M70 50C76 56 84 56 90 52" fill="none" stroke="#111" stroke-width="3"/><path d="M91 37L102 41L91 45Z" fill="#777" stroke="#111" stroke-width="2" stroke-linejoin="round"/><circle cx="81" cy="37" r="2.6" fill="#111" stroke="#fff" stroke-width="1"/></svg></td><td><b>Blue jay</b><br>blue, with a crest</td><td></td><td></td></tr><tr><td><svg viewBox="0 0 110 104" aria-hidden="true"><path d="M30 62L4 74L8 84L36 74Z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M52 84V98M62 84V98M46 98H58M56 98H70" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M70 29L68 8L86 27Z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M26 66C30 44 52 46 64 38C66 22 92 22 92 40C92 54 88 84 58 86C42 87 30 80 26 66Z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M36 66C44 54 60 54 68 62C60 76 46 78 36 66Z" fill="#fff" stroke="#111" stroke-width="2"/><path d="M84 30C92 32 93 44 89 49C84 47 82 36 84 30Z" fill="#111"/><path d="M91 35L102 41L91 47Z" fill="#777" stroke="#111" stroke-width="2" stroke-linejoin="round"/><circle cx="81" cy="37" r="2.6" fill="#111" stroke="#fff" stroke-width="1"/></svg></td><td><b>Cardinal</b><br>red, crest, black face</td><td></td><td></td></tr><tr><td><svg viewBox="0 0 110 104" aria-hidden="true"><path d="M30 62L4 74L8 84L36 74Z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M52 84V98M62 84V98M46 98H58M56 98H70" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M26 66C30 44 52 46 64 38C66 22 92 22 92 40C92 54 88 84 58 86C42 87 30 80 26 66Z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M36 66C44 54 60 54 68 62C60 76 46 78 36 66Z" fill="#111"/><g fill="#fff"><circle cx="46" cy="66" r="2"/><circle cx="53" cy="62" r="2"/><circle cx="54" cy="69" r="2"/><circle cx="61" cy="65" r="2"/></g><path d="M66 33C70 24 86 23 91 33C84 31 74 31 66 33Z" fill="#111"/><path d="M68 43L86 42" stroke="#111" stroke-width="3"/><path d="M91 38L107 41L91 44Z" fill="#777" stroke="#111" stroke-width="2" stroke-linejoin="round"/><circle cx="81" cy="37" r="2.6" fill="#111" stroke="#fff" stroke-width="1"/></svg></td><td><b>Downy woodpecker</b><br>small, black and white</td><td></td><td></td></tr><tr><td><svg viewBox="0 0 110 104" aria-hidden="true"><path d="M30 60L0 80L4 88L38 76Z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M52 84V98M62 84V98M46 98H58M56 98H70" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M26 66C30 44 52 46 64 38C66 22 92 22 92 40C92 54 88 84 58 86C42 87 30 80 26 66Z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M36 66C44 54 60 54 68 62C60 76 46 78 36 66Z" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="50" cy="63" r="2" fill="#111"/><circle cx="57" cy="66" r="2" fill="#111"/><path d="M91 39L99 41L91 43Z" fill="#777" stroke="#111" stroke-width="2" stroke-linejoin="round"/><circle cx="81" cy="37" r="2.6" fill="#111" stroke="#fff" stroke-width="1"/></svg></td><td><b>Mourning dove</b><br>soft brown, long tail</td><td></td><td></td></tr><tr><td><svg viewBox="0 0 110 104" aria-hidden="true"><path d="M30 62L4 74L8 84L36 74Z" fill="#bbb" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M52 84V98M62 84V98M46 98H58M56 98H70" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M26 66C30 44 52 46 64 38C66 22 92 22 92 40C92 54 88 84 58 86C42 87 30 80 26 66Z" fill="#bbb" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M40 79C54 70 72 70 80 72C74 82 66 85 58 86C50 86 44 83 40 79Z" fill="#fff" stroke="#111" stroke-width="1.5"/><path d="M36 66C44 54 60 54 68 62C60 76 46 78 36 66Z" fill="#999" stroke="#111" stroke-width="2"/><path d="M91 37L102 41L91 45Z" fill="#777" stroke="#111" stroke-width="2" stroke-linejoin="round"/><circle cx="81" cy="37" r="2.6" fill="#111" stroke="#fff" stroke-width="1"/></svg></td><td><b>Dark-eyed junco</b><br>dark grey, white tummy</td><td></td><td></td></tr><tr><td><svg viewBox="0 0 110 104" aria-hidden="true"><path d="M30 62L4 74L8 84L36 74Z" fill="#222" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M52 84V98M62 84V98M46 98H58M56 98H70" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M26 66C30 44 52 46 64 38C66 22 92 22 92 40C92 54 88 84 58 86C42 87 30 80 26 66Z" fill="#222" stroke="#111" stroke-width="2" stroke-linejoin="round"/><path d="M38 66C46 56 60 56 68 62" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M91 35L105 42L91 46Z" fill="#777" stroke="#111" stroke-width="2" stroke-linejoin="round"/><circle cx="81" cy="37" r="2.6" fill="#fff" stroke="#fff" stroke-width="1"/></svg></td><td><b>Crow</b><br>big and all black</td><td></td><td></td></tr><tr><td></td><td><b>Another bird</b><br>draw it here</td><td></td><td></td></tr></tbody></table>
+  <div class="tip">Colour the birds you saw. Which one came most? You can see all of these in an Ontario winter. Where do the other birds go?</div>
+  <div class="foot"><span style="display:inline-flex;align-items:center;gap:1.5mm"><svg viewBox="14 16 172 154" style="width:7mm;height:6mm" aria-hidden="true"><defs><mask id="wh-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><rect width="200" height="200" fill="#fff"/><polyline points="32,64 64,150 104,86" fill="none" stroke="#000" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></mask></defs><polyline points="96,92 132,150 162,80" fill="none" stroke="#111111" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" mask="url(#wh-gap)"/><polyline points="32,64 64,150 104,86" fill="none" stroke="#111111" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/><path d="M100 22Q103.6 38.4 120 42Q103.6 45.6 100 62Q96.4 45.6 80 42Q96.4 38.4 100 22Z" fill="#111111"/></svg>Little Wonderhands · Animal Explorers · free to print</span><span>Also a paperback: <i>Little Wonderhands Animal Builders</i></span></div>
+</main>
+<script>
+// On a phone the page is shown smaller; printing always uses the real size.
+const sheet = document.querySelector(".sheet");
+function fit() { sheet.style.zoom = ""; sheet.style.zoom = String(Math.min(1, (innerWidth - 16) / sheet.offsetWidth)); }
+addEventListener("resize", fit); addEventListener("beforeprint", () => { sheet.style.zoom = ""; }); addEventListener("afterprint", fit);
+fit();
+</script>
+</body>
+</html>

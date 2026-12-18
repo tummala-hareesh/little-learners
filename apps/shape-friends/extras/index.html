@@ -38,7 +38,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 4px soli
 }
 section { background: var(--card); border-radius: 18px; padding: 10px 12px; box-shadow: 0 4px 0 rgba(29, 53, 87, 0.12); }
 
-/* Free prints: 5 tiles */
+/* Free prints */
 .prints { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; list-style: none; margin: 0; padding: 0; }
 .prints a {
   min-height: 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px;
@@ -70,6 +70,8 @@ summary span { font-weight: 400; font-size: 0.8rem; opacity: 0.75; }
 details ul, details ol { margin: 0 0 8px; padding-left: 22px; font-size: 0.88rem; line-height: 1.4; }
 details h3 { margin: 4px 0 2px; font-size: 0.85rem; }
 .kit { font-size: 0.8rem; line-height: 1.35; margin: 4px 0 0; opacity: 0.85; }
+summary b { font-weight: 600; }
+.src { display: flex; align-items: center; min-height: 44px; font-size: 0.85rem; overflow-wrap: anywhere; }
 [hidden] { display: none !important; }
 .pager { display: flex; align-items: center; gap: 8px; }
 .pager span { flex: 1; text-align: center; font-size: 0.85rem; }
@@ -130,6 +132,11 @@ dialog button { min-width: 44px; min-height: 44px; border: none; border-radius: 
     <a class="buy" id="bookLink" hidden rel="noopener noreferrer" target="_blank">See the paperback on Amazon ↗</a>
   </section>
 
+  <section aria-labelledby="doTitle">
+    <h2 id="doTitle">Do it together <span>tap an idea</span></h2>
+    <div id="activities"></div>
+  </section>
+
   <section aria-labelledby="craftTitle">
     <h2 id="craftTitle">Make it for real <span>tap a project</span></h2>
     <div id="crafts"></div>
@@ -152,8 +159,8 @@ dialog button { min-width: 44px; min-height: 44px; border: none; border-radius: 
 <!-- The owner's choice of prints (optional: without it every print shows). -->
 <script src="../../../hub/extras-config.js"></script>
 <script>
-/* ---------- content: every micro app's extras page has these three tables ---------- */
-// Five free one-page prints (files in this folder). art: a small outline for the tile, in a 100 × 100 box.
+/* ---------- content: every micro app's extras page has these four tables ---------- */
+// Free one-page prints (files in this folder). art: a small outline for the tile, in a 100 × 100 box.
 const PRINTS = [
   { href: "print-flat-shapes.html", name: "Flat shapes", kind: "Poster",
     art: '<circle cx="28" cy="30" r="18"/><path d="M60 12H92V44H60Z M28 58L48 92H8Z"/><path d="M76 56L82 72H98L85 82L90 98L76 88L62 98L67 82L54 72H70Z" stroke-width="6"/>' },
@@ -177,6 +184,22 @@ const BOOK = {
   ],
   status: "soon", isbn: "", url: "",
 };
+// Hands-on ideas to do together, strongest first. cost: "free" | "$" | "$$" | "$$$" (under $5 / $10 / $20 for anything
+// new). from: the print it uses, if any. Nothing small enough to choke on. src: pages we opened and checked.
+const ACTIVITIES = [
+  { e: "👜", name: "Mystery shape bag", time: "10 min", ages: "3–6", cost: "free",
+    need: ["a pillowcase", "4–6 kitchen solids, all bigger than a toilet-paper roll is wide: an orange, a can with a smooth rim, a small box, a paper cone cup, a tissue box"],
+    steps: ["Hide the things in the pillowcase while your child isn't looking.", "Your child reaches in, feels one, and tells you about it before guessing.", "Pull it out to check. Then swap: you feel, they ask."],
+    say: ["“Is it round all over, or does it have flat parts?”", "“Would it roll or stack?”", "“Find me the cylinder, just by feeling.”"],
+    older: "Ages 3–4: three things. Ages 5–6: six things, and you name a solid for them to find by touch alone.",
+    src: [{ t: "The Montessori Notebook", u: "https://themontessorinotebook.com/what-are-stereognostic-bags" }, { t: "DREME Family Math", u: "https://familymath.stanford.edu/math-snacks/" }] },
+  { e: "🦅", name: "Bird's-eye builder", time: "20–30 min", ages: "3–6", cost: "free",
+    need: ["clean boxes, tubes and cans from the recycling (smooth edges)", "a glue stick or masking tape", "paper and a crayon"],
+    steps: ["Build a town, a robot or a castle together.", "Stand up and look straight down on it, like a bird flying over.", "Your child draws the shape each piece makes from the top."],
+    say: ["“From up here, what shape is the can?” (a circle)", "“And the box?” (a rectangle or a square)", "“Which shape would you see from the side?”"],
+    older: "Ages 3–4: build and name the shapes. Ages 5–6: draw the top view, then find the piece from the drawing.",
+    src: [{ t: "Ontario Kindergarten (2026), via KPR DSB", u: "https://media-002-ca.cdn.govstack.com/kprschools-010-ca/media/x0yfph5h/kindergarten-overall-expectations-specific-expectations-may6-1.pdf" }] },
+];
 // Real things to build from the game's ideas, with what you need. Grown-up does any cutting.
 const CRAFTS = [
   { e: "🚚", name: "Box truck", from: "Build a truck",
@@ -201,7 +224,7 @@ const $ = id => document.getElementById(id);
 const GAME = decodeURIComponent(location.pathname.split("/").slice(-3)[0]);
 const PICK = typeof EXTRAS_PRINTS === "object" && EXTRAS_PRINTS ? EXTRAS_PRINTS[GAME] : null;
 const SHOWN = Array.isArray(PICK) ? PICK.map(n => PRINTS.find(p => p.href === `print-${n}.html`)).filter(Boolean) : PRINTS;
-const CARDS = CRAFTS;
+const CARDS = [...ACTIVITIES.map(a => ({ ...a, together: true })), ...CRAFTS];   // ideas first, then projects
 const ONE = SHOWN.length <= 6 && CARDS.length <= 3;   // everything fits page 1
 const FIRST = ONE ? 3 : 2;                              // with a pager, page 1 keeps room for it
 const PAGES = [{ prints: SHOWN.slice(0, 6), cards: CARDS.slice(0, FIRST), book: true }];
@@ -218,7 +241,9 @@ $("prints").innerHTML = HERE.prints.map(p => `<li><a href="${p.href}"><svg viewB
   `<b>${p.name}</b><i>${p.kind}</i></a></li>`).join("");
 $("prints").closest("section").hidden = !HERE.prints.length;
 document.querySelector("section.book").hidden = !HERE.book;
-$("crafts").closest("section").hidden = !HERE.cards.length;
+const IDEAS = HERE.cards.filter(c => c.together), PROJECTS = HERE.cards.filter(c => !c.together);
+$("activities").closest("section").hidden = !IDEAS.length;
+$("crafts").closest("section").hidden = !PROJECTS.length;
 if (PAGES.length > 1) {
   const go = (n, cls, text, label) => `<a class="${cls}" href="index.html${n > 1 ? `?page=${n}` : ""}" aria-label="${label}">${text}</a>`;
   const nav = document.createElement("nav");
@@ -240,7 +265,13 @@ $("peeks").innerHTML = BOOK.peeks.map((p, i) =>
   `<button type="button" data-i="${i}" aria-label="Preview of page ${p.page}, low quality"><img src="${p.src}" alt="" width="204" height="264"></button>`).join("") +
   `<span class="hint">Tap a page for a quick look. Previews are low quality on purpose.</span>`;
 
-$("crafts").innerHTML = HERE.cards.map(c => `<details><summary><span aria-hidden="true" style="opacity:1;font-size:1.2rem">${c.e}</span>${c.name}` +
+const COST = { free: "free", $: "under $5", $$: "under $10", $$$: "under $20" };
+const list = (tag, items) => `<${tag}>${items.map(i => `<li>${i}</li>`).join("")}</${tag}>`;
+$("activities").innerHTML = IDEAS.map(a => `<details><summary><span aria-hidden="true" style="opacity:1;font-size:1.2rem">${a.e}</span><b>${a.name}</b></summary>` +
+  `<p class="kit" style="margin:0 0 4px">${a.time} · ages ${a.ages} · ${COST[a.cost]}${a.from ? ` · uses the ${a.from} print` : ""}</p>` +
+  `<h3>You need</h3>${list("ul", a.need)}<h3>Do it</h3>${list("ol", a.steps)}<h3>Say</h3>${list("ul", a.say)}<p class="kit">${a.older}</p>` +
+  a.src.map(x => `<a class="src" href="${x.u}" target="_blank" rel="noopener noreferrer">Source: ${x.t} ↗</a>`).join("") + `</details>`).join("");
+$("crafts").innerHTML = PROJECTS.map(c => `<details><summary><span aria-hidden="true" style="opacity:1;font-size:1.2rem">${c.e}</span><b>${c.name}</b>` +
   `</summary><p class="kit" style="margin:0 0 4px">Goes with the ${c.from} print.</p><h3>You need</h3><ul>${c.need.map(n => `<li>${n}</li>`).join("")}</ul>` +
   `<h3>Make it</h3><ol>${c.steps.map(s => `<li>${s}</li>`).join("")}</ol></details>`).join("");
 $("kit").textContent = "Grown-up does all the cutting. Glue sticks, not runny glue. No small loose pieces for under-3s.";

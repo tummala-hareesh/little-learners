@@ -189,7 +189,7 @@ Do the steps that make sense for the app, in this order.
 - [ ] Tests: content test checks clips exist; play test checks a challenge is spoken and shown on finish.
 
 **Step 3 – extras (required)**
-- [ ] `apps/<id>/extras/index.html` with `PRINTS`, `BOOK` and `CRAFTS`, and its prints listed in `hub/extras-config.js`; `extras` on the app's `APPS` entry.
+- [ ] `apps/<id>/extras/index.html` with `PRINTS`, `ACTIVITIES` (2 or more), `BOOK` and `CRAFTS`, and its prints listed in `hub/extras-config.js`; `extras` on the app's `APPS` entry.
 - [ ] 5 × `extras/print-*.html`, one page on Letter and A4.
 - [ ] `books/<id>/book.html` (30–60 pages); `node tools/book.js <id>` for the PDF and the 3–5 previews.
 - [ ] `tests/extras/` covers it automatically once `extras` is set.

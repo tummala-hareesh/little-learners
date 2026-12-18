@@ -7,6 +7,7 @@ const fs = require("fs");
 const path = require("path");
 const { test, expect } = require("@playwright/test");
 const { prepare, openHub, isCleanAmazonLink, ROOT } = require("../helpers");
+const { SMALL_PARTS, REFERENCE_HOSTS } = require("./rules");
 
 /** The hub's APPS table, read from the file (tests are made per app, before any page opens). */
 function hubApps() {
@@ -39,8 +40,6 @@ test("the Amazon link check accepts only plain product pages", () => {
 });
 
 /** Number of pages in a PDF made by Chromium. */
-// Things small enough to choke on (fit through a toilet-paper roll; Caring for Kids / Health Canada), or found outside.
-const SMALL_PARTS = /bottle.?caps?|buttons?\b|pebbles?|sequins?|\bbeads?\b|dried beans?|marbles?|\bcoins?\b|found and washed/i;
 const pdfPages = (buf) => (buf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
 
 /** Collects page errors and failed local requests (external ones are blocked by prepare and are allowed). */
@@ -127,14 +126,16 @@ for (const app of WITH_EXTRAS) {
         expect(words, c.name).not.toMatch(/\btorch\b|\bmiles?\b/i);
       }
 
-      // A grown-up page: the only link out is the book's plain Amazon page. Never a price.
+      // A grown-up page: links out are the book's plain Amazon page and checked sources.
       const links = await page.locator("a[href]").evaluateAll((as) => as.map((a) => ({ href: a.getAttribute("href"), rel: a.rel })));
       for (const { href, rel } of links) {
         if (!/^[a-z]+:|^\/\//i.test(href)) continue;
-        expect(isCleanAmazonLink(href), href).toBe(true);
+        expect(isCleanAmazonLink(href) || REFERENCE_HOSTS.includes(new URL(href).hostname), href).toBe(true);
         expect(rel, href).toContain("noreferrer");
       }
-      await expect(page.locator("body")).not.toContainText(/[$€£₹]\s?\d|buy now/i);
+      // Never a price: only the cost bands for materials (under $5 / $10 / $20).
+      const visible = await page.evaluate(() => document.querySelector("main").textContent);
+      expect(visible.replace(/under \$(5|10|20)(?![\d.,]\d|\d)/gi, "")).not.toMatch(/[$€£₹]\s?\d|buy now/i);
       expect(problems).toEqual([]);
     });
 
@@ -220,6 +221,7 @@ for (const app of WITH_EXTRAS) {
 
     test("the book: 30–60 pages, even, nothing off the page, and the previews come from it", async ({ page, isMobile }) => {
       test.skip(isMobile, "PDF output doesn't depend on the device; run once");
+      test.setTimeout(120_000);   // a whole book to PDF takes 11–13 s alone, far more on a busy machine
       const src = path.join(ROOT, "books", app.id, "book.html");
       expect(fs.existsSync(src), "books/<id>/book.html").toBe(true);
       await prepare(page);

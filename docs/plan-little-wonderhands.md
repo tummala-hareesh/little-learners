@@ -124,6 +124,25 @@ owner's go-ahead: game table, art, clips in both voices, prints and book.
   with a stubbed config of 8 prints, prints 7–8 are on page 2; every page of every game fits a phone screen with the
   cards closed; Next/Back work by keyboard; page numbers out of range go to page 1; tests drop the "exactly 5" rule.
 
+## Step 3d. Do it together: hands-on activities (first 16 built 2026-12-17)
+
+The two strongest ideas per game, as folded cards on the grown-ups pages (table `ACTIVITIES`), shown before the
+projects. Four new prints: Race to 10 board, Dot cards, Letter tiles, Bird count. Sources are linked only when the
+page could be opened and checked; cards without one show none.
+
+| Game | Built |
+|---|---|
+| Shape Friends | Mystery shape bag, Bird's-eye builder |
+| Number Pals | Race to 10, Quick-look dots |
+| Word Pictures | Build it on the table, Family post office |
+| Sign Spotters | Safety boss walk, Be-seen flashlight test |
+| Animal Explorers | Animal-track cookies, 15-minute bird count |
+| Cloud Makers | Snow-jar meltdown, Sweaty glass |
+| Animal Detectives | Spot my mistake, Tricky twins: act it out |
+| World Explorer | Floor-map continent hop, Family food story |
+
+Next: the rest of the researched ideas, and the ideas that go across all games. Voice callers and timers come later.
+
 ## Step 4. The pipeline in each micro app (pilot Shape Friends, then the other 7)
 
 **4a. Watch mode (stage 1).** A new first mode in each app: a short narrated animation of the topic, skippable,

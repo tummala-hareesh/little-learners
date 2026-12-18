@@ -272,13 +272,16 @@ regenerate that app with `--skip ipa-`.
 ## Off-screen extras (prints, book, crafts)
 
 Every game gets a grown-ups page at `apps/<id>/extras/index.html`, linked from the `APPS` entry's `extras` field
-(grown-ups corner only, never a tile). It has three tables:
+(grown-ups corner only, never a tile). It has four tables:
 
 - `PRINTS`: the game's **free one-page prints**, `extras/print-*.html`. Each is a self-contained page (same rules
   as a game) that prints on one Letter or A4 page in black and white, with a ◀ Back link and a 🖨 Print button.
   **Which prints show, and in what order, is set in one file: `hub/extras-config.js`** (a game left out shows all
   of them; a name with no print file fails the tests). Up to 6 prints, the book and up to 3 projects fit the first
   page; anything more continues on page 2, 3… (`extras/index.html?page=2`, with ◀ Back and More ▶).
+- `ACTIVITIES`: **Do it together**, hands-on ideas for a child and a grown-up (time, ages, cost band, what you need,
+  3 steps, 3 things to say, and a checked source where there is one). Nothing small enough to choke on. A source's
+  site must be in `REFERENCE_HOSTS` in `tests/extras/rules.js`; open the page and check it before adding it.
 - `BOOK`: the game's **print-on-demand paperback**, 30–60 pages. Its interior is `books/<id>/book.html`, which is
   *not* published. `node tools/book.js <id>` checks it, writes the upload-ready PDF to `books/<id>/out/`
   (git-ignored) and photographs 3–5 of its pages as tiny, PREVIEW-stamped JPEGs into `extras/peek-*.jpg`. Set
