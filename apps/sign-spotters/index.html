@@ -8,11 +8,17 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
+/* ---------- design tokens (the same in every page) ---------- */
 :root {
-  --bg: #dff3e4; --ink: #1d3557; --card: #ffffff;
-  --accent: #ff6b6b; --accent-dark: #c94444; --ok: #06d6a0;
-  --slot: #eef7f0; --slot-edge: #2a9d8f; --hl: #ffd23f;
-  --sign: clamp(76px, min(24vw, 17vh), 130px);
+  --ink: #1d3557; --soft: #53637a; --card: #fffdf8; --cream: #fbf7f0;
+  --accent: #e05252; --accent-dark: #b23b3b; --ok: #06d6a0; --hl: #ffd23f;
+  --pink: #ff8a9e; --blue: #3fb8e6; --yel: #ffc93c;
+}
+/* Evening mode: dimmer, warmer colours for the whole page, pictures and emoji included. */
+html[data-evening] { filter: brightness(0.8) sepia(0.08) saturate(0.9); }
+/* ---------- end design tokens ---------- */
+:root {
+  --bg: #e7f4e8; --slot: #eef7f0; --slot-edge: #2a9d8f; --sign: clamp(76px, min(24vw, 17vh), 130px);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; }
@@ -36,12 +42,12 @@ h1 { margin: 0; font-size: clamp(1.2rem, 4vw, 1.7rem); font-weight: 700; }
 }
 .home {
   width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center;
-  background: #fff; font-size: 1.5rem; text-decoration: none; box-shadow: 0 4px 0 rgba(29, 53, 87, 0.15);
+  background: var(--card); font-size: 1.5rem; text-decoration: none; box-shadow: 0 4px 0 rgba(29, 53, 87, 0.15);
 }
 .home:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 .home:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(29, 53, 87, 0.15); }
 #stars {
-  background: #fff; border-radius: 999px; padding: 6px 14px; font-size: 1.05rem; font-weight: 600;
+  background: var(--card); border-radius: 999px; padding: 6px 14px; font-size: 1.05rem; font-weight: 600;
   box-shadow: 0 4px 0 rgba(29, 53, 87, 0.15);
 }
 #stars.pop { animation: pop 0.5s cubic-bezier(.2, 1.6, .4, 1); }
@@ -61,7 +67,7 @@ main {
 #setup {
   position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 8;
   width: min(94vw, 480px); display: none; flex-wrap: wrap; gap: 12px 20px; justify-content: center;
-  background: #fff; border-radius: 24px; padding: 12px 16px; box-shadow: 0 6px 0 rgba(29, 53, 87, 0.12);
+  background: var(--card); border-radius: 24px; padding: 12px 16px; box-shadow: 0 6px 0 rgba(29, 53, 87, 0.12);
 }
 #setup.open { display: flex; }
 .opt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
@@ -71,13 +77,13 @@ main {
   border-radius: 999px; border: none; background: var(--slot); color: var(--ink); min-height: 44px;
 }
 #progress { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; min-height: 18px; }
-.dot { width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--slot-edge); }
+.dot { width: 14px; height: 14px; border-radius: 50%; background: var(--card); box-shadow: inset 0 0 0 2px var(--slot-edge); }
 .dot.lost { background: #c9d6e6; box-shadow: none; }
 .dot.on { background: var(--ok); box-shadow: none; }
 .dot.cur { outline: 3px solid var(--ink); outline-offset: 2px; }
 #prompt {
   min-height: clamp(44px, 8vh, 70px); display: flex; align-items: center; justify-content: center; gap: 0.3em;
-  background: #fff; border-radius: 24px; padding: 8px 18px; text-align: center;
+  background: var(--card); border-radius: 24px; padding: 8px 18px; text-align: center;
   font-size: clamp(1.2rem, min(5vw, 4.2vh), 2rem); font-weight: 700;
   box-shadow: 0 6px 0 rgba(29, 53, 87, 0.12);
 }
@@ -113,7 +119,7 @@ main {
 #msg { min-height: 1.5em; font-size: clamp(1rem, 3.5vw, 1.35rem); font-weight: 600; text-align: center; }
 #choices { display: flex; gap: clamp(8px, 2vw, 16px); flex-wrap: wrap; justify-content: center; }
 .choice {
-  border: none; border-radius: 26px; background: #fff; cursor: pointer; padding: 8px;
+  border: none; border-radius: 26px; background: var(--card); cursor: pointer; padding: 8px;
   box-shadow: 0 6px 0 rgba(29, 53, 87, 0.2); transition: transform 0.12s;
   color: var(--ink); font-family: inherit; font-weight: 700;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -133,14 +139,14 @@ main {
 .buttons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .btn {
   font-family: inherit; font-size: 1.1rem; font-weight: 600; border: none; border-radius: 999px;
-  padding: 10px 16px; min-height: 44px; background: #fff; color: var(--ink);
+  padding: 10px 16px; min-height: 44px; background: var(--card); color: var(--ink);
   box-shadow: 0 5px 0 rgba(29, 53, 87, 0.2); cursor: pointer;
 }
 .btn:disabled { opacity: 0.4; cursor: default; }
 .arrow {
   position: fixed; top: 50%; transform: translateY(-50%); z-index: 5;
   width: 52px; height: 52px; border-radius: 50%; border: none;
-  display: grid; place-items: center; background: #fff; color: var(--ink); font-size: 1.5rem;
+  display: grid; place-items: center; background: var(--card); color: var(--ink); font-size: 1.5rem;
   box-shadow: 0 5px 0 rgba(29, 53, 87, 0.2); cursor: pointer;
 }
 #back { left: 4px; }
@@ -194,6 +200,30 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 }
 /* ---------- end settings gate ---------- */
 </style>
+<script>
+/* ---------- evening mode (the same in every page) ---------- */
+// Grown-ups choose Off, On or Match device (follows the device's dark mode) in the grown-ups corner or a game's
+// settings. Saved on this browser only (ll.evening). Runs in <head> so a page never flashes bright first.
+(() => {
+  const KEY = "ll.evening", dark = matchMedia("(prefers-color-scheme: dark)");
+  const get = () => { try { return localStorage.getItem(KEY) || "off"; } catch (e) { return "off"; } };
+  const apply = () => {
+    const m = get();
+    document.documentElement.toggleAttribute("data-evening", m === "on" || (m === "auto" && dark.matches));
+    document.querySelectorAll("[data-evening-choice]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.eveningChoice === m)));
+  };
+  window.setEvening = m => { try { localStorage.setItem(KEY, m); } catch (e) {} apply(); };
+  apply();
+  if (dark.addEventListener) dark.addEventListener("change", apply);
+  addEventListener("storage", e => { if (e.key === KEY) apply(); });
+  document.addEventListener("DOMContentLoaded", apply);
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-evening-choice]");
+    if (b) setEvening(b.dataset.eveningChoice);
+  });
+})();
+/* ---------- end evening mode ---------- */
+</script>
 </head>
 <body>
 <header>
@@ -226,6 +256,10 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
       <option value="girl">Girl voice (built in)</option>
       <option value="boy">Boy voice (built in)</option>
     </select>
+  </div>
+  <div class="opt">
+    <span>Evening colours</span>
+    <button class="chip" data-evening-choice="off" aria-pressed="true">Off</button><button class="chip" data-evening-choice="on" aria-pressed="false">On</button><button class="chip" data-evening-choice="auto" aria-pressed="false">Match device</button>
   </div>
 </div>
 
@@ -353,7 +387,7 @@ const SIGN_ART = {
 function svg(inner) { return `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">${inner}</svg>`; }
 function signSVG(k) { return svg(SIGN_ART[k]()); }
 const CAR_SVG = `<svg viewBox="0 0 120 60" aria-hidden="true" focusable="false">` +
-  `<path d="M28 27 L40 9 H80 L97 27 Z" fill="#ff6b6b"/><rect x="4" y="24" width="112" height="22" rx="10" fill="#ff6b6b"/>` +
+  `<path d="M28 27 L40 9 H80 L97 27 Z" fill="#e05252"/><rect x="4" y="24" width="112" height="22" rx="10" fill="#e05252"/>` +
   `<path d="M39 26 L47 14 H59 V26 Z M64 14 H78 L88 26 H64 Z" fill="#bde0fe"/>` +
   `<rect class="brake" x="2" y="28" width="7" height="8" rx="2"/><rect x="111" y="28" width="7" height="7" rx="2" fill="#ffd23f"/>` +
   `<circle cx="30" cy="46" r="10" fill="#1d3557"/><circle cx="90" cy="46" r="10" fill="#1d3557"/>` +
@@ -542,7 +576,7 @@ function promptText(q, st) {
 // Pick-one questions: a burst of taps counts once; 1st wrong tap = "Try again!", 2nd wrong tap locks the
 // question as missed and shows + says the right answer. Right on either tap counts. The victory shield
 // shows only when every question is right; otherwise "Good job! Let's practise again" replays the missed ones.
-const SHIELD = '<svg class="shield" viewBox="0 -6 120 128" role="img" aria-label="Victory shield"><path d="M60 14L102 28V62C102 90 84 108 60 118C36 108 18 90 18 62V28Z" fill="#ff9f1c" stroke="#1d3557" stroke-width="5" stroke-linejoin="round"/><path d="M60 24L92 35V62C92 84 78 98 60 106C42 98 28 84 28 62V35Z" fill="#fff8e6" stroke="#1d3557" stroke-width="3" stroke-linejoin="round" opacity="0.95"/><rect x="48" y="40" width="24" height="48" rx="8" fill="#1d3557"/><circle cx="60" cy="52" r="6" fill="#ff6b6b"/><circle cx="60" cy="64" r="6" fill="#ffd23f"/><circle cx="60" cy="76" r="6" fill="#06d6a0"/><polygon points="60.0,-7.0 64.1,2.3 74.3,3.4 66.7,10.2 68.8,20.1 60.0,15.0 51.2,20.1 53.3,10.2 45.7,3.4 55.9,2.3" fill="#ffd23f" stroke="#1d3557" stroke-width="4" stroke-linejoin="round"/></svg>';
+const SHIELD = '<svg class="shield" viewBox="0 -6 120 128" role="img" aria-label="Victory shield"><path d="M60 14L102 28V62C102 90 84 108 60 118C36 108 18 90 18 62V28Z" fill="#ff9f1c" stroke="#1d3557" stroke-width="5" stroke-linejoin="round"/><path d="M60 24L92 35V62C92 84 78 98 60 106C42 98 28 84 28 62V35Z" fill="#fff8e6" stroke="#1d3557" stroke-width="3" stroke-linejoin="round" opacity="0.95"/><rect x="48" y="40" width="24" height="48" rx="8" fill="#1d3557"/><circle cx="60" cy="52" r="6" fill="#e05252"/><circle cx="60" cy="64" r="6" fill="#ffd23f"/><circle cx="60" cy="76" r="6" fill="#06d6a0"/><polygon points="60.0,-7.0 64.1,2.3 74.3,3.4 66.7,10.2 68.8,20.1 60.0,15.0 51.2,20.1 53.3,10.2 45.7,3.4 55.9,2.3" fill="#ffd23f" stroke="#1d3557" stroke-width="4" stroke-linejoin="round"/></svg>';
 const RETRIES = 1;                         // wrong taps allowed before the question locks
 const TAP_GAP = 350;                       // ms: a double tap or a mash inside this counts once
 let tapLock = 0, tapOn = null;

@@ -58,7 +58,9 @@ Source of truth: `tests/brand/logo.js` (colour, one-colour, favicon). Done on br
 
 ## Step 2. Design system: modern, sleek, kid-friendly, easy on the eyes
 
-Preview for approval: https://claude.ai/artifact/7bzjY1upP7ce3sQM353V5B
+**Approved and built 2026-12-17 (branch `feat/design-tokens`).** Preview: https://claude.ai/artifact/7bzjY1upP7ce3sQM353V5B
+Evening mode: Off / On / Match device, off by default. Hub tiles lilac and pink softened (#c6a8ff, #ffa8bd) so
+labels pass AA in evening mode too.
 
 **Found (audit 2026-12-17, every page, phone size):** all text passes WCAG AA except the shared coral `--accent`
 #ff6b6b: the white ▶ on the next button is 2.78:1 in all 8 games, and coral text on white in Word Pictures and Number
