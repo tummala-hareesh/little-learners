@@ -37,6 +37,18 @@ for (const app of APPS) {
       }
     });
 
+    test("still fits a phone when the web font can't load and the device's own font is wide", async ({ page, isMobile }) => {
+      test.skip(!isMobile, "a phone layout check");
+      await prepare(page);
+      for (let n = 1, pages = 1; n <= pages; n++) {
+        await page.goto(`${url}?page=${n}`);
+        await page.addStyleTag({ content: '* { font-family: "DejaVu Sans", Verdana, sans-serif !important; }' });
+        pages = await page.evaluate(() => PAGES.length);
+        const r = await page.evaluate(() => ({ b: document.querySelector("main").getBoundingClientRect().bottom, h: innerHeight }));
+        expect.soft(r.b, `page ${n}`).toBeLessThanOrEqual(r.h);
+      }
+    });
+
     test("every activity and project shows once, every page fits a phone, and cards open", async ({ page, isMobile }) => {
       await prepare(page);
       await page.goto(url);

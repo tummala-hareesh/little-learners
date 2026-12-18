@@ -94,6 +94,8 @@ test("more than fits: the rest continue on page 2, 3…, every page fits a phone
   for (let n = 3; n >= 1; n--) {
     await expect(page.locator(".pager")).toContainText(`Page ${n} of 3`);   // the page has loaded
     if (isMobile) {
+      // The web font may not load, and some devices' own font is wide (GitHub's machines, for one).
+      await page.addStyleTag({ content: '* { font-family: "DejaVu Sans", Verdana, sans-serif !important; }' });
       const { bottom, height } = await page.evaluate(() =>
         ({ bottom: document.querySelector("main").getBoundingClientRect().bottom, height: innerHeight }));
       expect(bottom, `page ${n} fits a phone`).toBeLessThanOrEqual(height);
