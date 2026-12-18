@@ -39,7 +39,7 @@ test("the config is published with the site", () => {
 });
 
 for (const app of WITH_EXTRAS) {
-  test(`${app.name}: the prints shown follow the config, all on one page`, async ({ page }) => {
+  test(`${app.name}: the prints shown follow the config`, async ({ page }) => {
     await prepare(page);
     await page.goto(`/apps/${app.id}/extras/index.html`);
     const all = await page.evaluate(() => PRINTS.map((p) => p.href));
@@ -47,8 +47,6 @@ for (const app of WITH_EXTRAS) {
     const want = chosen ? chosen.map((n) => `print-${n}.html`) : all;
     const shown = await page.locator("#prints a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     expect(shown).toEqual(want.slice(0, 6));
-    // Every game fits one page today: no pager.
-    if (want.length <= 6) await expect(page.locator(".pager")).toHaveCount(0);
   });
 }
 
@@ -60,6 +58,7 @@ async function stubBig(page, { prints = 8, crafts = 9 } = {}) {
     `{ href: "print-extra-${i + 1}.html", name: "Extra ${i + 1}", kind: "Test", art: '<circle cx="50" cy="50" r="30"/>' },`).join(""));
   html = html.replace(/\nconst CRAFTS = \[/, "\nconst CRAFTS = [" + Array.from({ length: crafts - 3 }, (_, i) =>
     `{ e: "⭐", name: "Card ${i + 1}", from: "Flat shapes", need: ["paper", "crayons"], steps: ["Draw.", "Talk."] },`).join(""));
+  html = html.replace(/\nconst ACTIVITIES = \[[\s\S]*?\n\];/, "\nconst ACTIVITIES = [];");   // only the stub cards count here
   const names = ["flat-shapes", "solid-shapes", "match-shapes", "build-a-truck", "shape-hunt",
     ...Array.from({ length: prints - 5 }, (_, i) => `extra-${i + 1}`)];
   await page.route("**/apps/shape-friends/extras/index.html*", (r) => r.fulfill({ contentType: "text/html", body: html }));
@@ -93,7 +92,10 @@ test("more than fits: the rest continue on page 2, 3…, every page fits a phone
   await expect(page.locator(".pager a.next")).toHaveCount(0);
 
   for (let n = 3; n >= 1; n--) {
+    await expect(page.locator(".pager")).toContainText(`Page ${n} of 3`);   // the page has loaded
     if (isMobile) {
+      // The web font may not load, and some devices' own font is wide (GitHub's machines, for one).
+      await page.addStyleTag({ content: '* { font-family: "DejaVu Sans", Verdana, sans-serif !important; }' });
       const { bottom, height } = await page.evaluate(() =>
         ({ bottom: document.querySelector("main").getBoundingClientRect().bottom, height: innerHeight }));
       expect(bottom, `page ${n} fits a phone`).toBeLessThanOrEqual(height);
@@ -123,4 +125,12 @@ test("with no config file, every print shows", async ({ page }) => {
   await page.goto("/apps/shape-friends/extras/index.html");
   const all = await page.evaluate(() => PRINTS.length);
   await expect(page.locator("#prints a")).toHaveCount(Math.min(all, 6));
+});
+
+test("when everything fits one page there is no pager", async ({ page }) => {
+  await prepare(page);
+  await stubBig(page, { prints: 5, crafts: 3 });
+  await page.goto("/apps/shape-friends/extras/index.html");
+  await expect(page.locator("#crafts details")).toHaveCount(3);
+  await expect(page.locator(".pager")).toHaveCount(0);
 });
