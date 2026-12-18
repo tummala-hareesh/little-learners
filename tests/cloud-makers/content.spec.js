@@ -81,7 +81,7 @@ test("clips exist in both voices, or CLIPS_RECORDED says they aren't recorded ye
 
 test("every clip the game can ask for is in the content tables", async ({ page }) => {
   const asked = await page.evaluate(() => {
-    const out = new Set(["great", "try-again", "cycle", "whats-happening"]);
+    const out = new Set(["great", "try-again", "cycle", "whats-happening", "here-it-is", "all-right", "practise-again", "lets-practise"]);
     for (const lv of ["little", "big"]) {
       level = lv;
       const loop = makeLoop();

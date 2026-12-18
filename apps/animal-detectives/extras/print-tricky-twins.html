@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tricky twins · Animal Detectives</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20x%3D%226%22%20y%3D%2224%22%20width%3D%2270%22%20height%3D%2270%22%20rx%3D%2222%22%20fill%3D%22%234cc9f0%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%227%22/%3E%3Cpath%20d%3D%22M28%2042V76H56%22%20fill%3D%22none%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpolygon%20points%3D%2276.0%2C2.0%2081.9%2C15.9%2096.9%2C17.2%2085.5%2C27.1%2088.9%2C41.8%2076.0%2C34.0%2063.1%2C41.8%2066.5%2C27.1%2055.1%2C17.2%2070.1%2C15.9%22%20fill%3D%22%23ffd23f%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%226%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* One printable page. Sized to fit both Letter and A4 (186 × 250 mm inside 12 mm margins). */
+@page { margin: 12mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "Fredoka", "Trebuchet MS", system-ui, sans-serif; color: #111; background: #fff1c1; }
+.bar { position: sticky; top: 0; z-index: 1; display: flex; gap: 10px; justify-content: center; padding: 10px; background: #fff1c1; }
+.bar a, .bar button {
+  min-height: 44px; min-width: 44px; padding: 0 18px; border: none; border-radius: 22px; background: #fff; color: #1d3557;
+  font: inherit; font-size: 1rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+  text-decoration: none; cursor: pointer; box-shadow: 0 3px 0 rgba(29, 53, 87, 0.15);
+}
+.bar a:focus-visible, .bar button:focus-visible { outline: 4px solid #1d3557; outline-offset: 3px; }
+.sheet { width: 186mm; height: 250mm; margin: 8px auto 24px; padding: 6mm; background: #fff; display: flex; flex-direction: column; overflow: hidden; }
+@media screen { .sheet { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15); } }
+@media print { body { background: #fff; } .bar { display: none; } .sheet { margin: 0; zoom: 1 !important; } }
+h1 { margin: 0; font-size: 26pt; line-height: 1.1; }
+.sub { margin: 1mm 0 3mm; font-size: 12.5pt; line-height: 1.3; }
+.foot { margin-top: auto; padding-top: 2mm; border-top: 0.4mm solid #999; font-size: 8.5pt; color: #444; display: flex; justify-content: space-between; gap: 4mm; }
+.e { font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; filter: grayscale(1) contrast(1.15); line-height: 1; }
+.tip { margin-top: 3mm; padding: 2mm 3mm; border: 0.4mm dashed #111; border-radius: 3mm; font-size: 10.5pt; line-height: 1.35; }
+table.t { width: 100%; border-collapse: collapse; }
+table.t th, table.t td { border: 0.4mm solid #111; padding: 1mm 2.5mm; text-align: left; vertical-align: middle; font-size: 11pt; }
+.box { display: inline-block; width: 7mm; height: 7mm; border: 0.5mm solid #111; border-radius: 1.5mm; margin-right: 1.5mm; vertical-align: middle; }
+.cells { display: grid; gap: 2.5mm; flex: 1; min-height: 0; grid-auto-rows: 1fr; }
+.cell { border: 0.5mm solid #111; border-radius: 3mm; padding: 1.5mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1mm; min-height: 0; overflow: hidden; }
+.dot { display: inline-block; width: 3.2mm; height: 3.2mm; border-radius: 50%; background: #111; }
+.trace { fill: none; stroke: #111; stroke-width: 1.3; stroke-dasharray: 3 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.out { fill: #fff; stroke: #111; stroke-width: 2.5; stroke-linejoin: round; }
+
+</style>
+</head>
+<body>
+<nav class="bar" aria-label="Page">
+  <a href="index.html" aria-label="Back to Animal Detectives extras">◀ Back</a>
+  <button type="button" onclick="print()">🖨 Print</button>
+</nav>
+<main class="sheet">
+  <h1>Tricky twins</h1>
+  <p class="sub">They look alike, but they are in different groups! Read the clues and write each group.</p>
+  <div class="cells" style="grid-template-columns:1fr"><div class="cell" style="flex-direction:row;justify-content:space-around;padding:2mm 4mm"><div style="display:flex;flex-direction:column;align-items:center;gap:1mm;width:60mm"><span class="e" style="font-size:40pt" aria-hidden="true">🦇</span><b style="font-size:14pt">bat</b><span style="font-size:10.5pt">It flies, but it has fur, and its baby drinks milk.</span><span style="font-size:11pt">It is: <span style="display:inline-block;border-bottom:0.4mm solid #111;width:26mm"></span></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:1mm;width:60mm"><span class="e" style="font-size:40pt" aria-hidden="true">🦉</span><b style="font-size:14pt">owl</b><span style="font-size:10.5pt">It has soft feathers.</span><span style="font-size:11pt">It is: <span style="display:inline-block;border-bottom:0.4mm solid #111;width:26mm"></span></span></div></div><div class="cell" style="flex-direction:row;justify-content:space-around;padding:2mm 4mm"><div style="display:flex;flex-direction:column;align-items:center;gap:1mm;width:60mm"><span class="e" style="font-size:40pt" aria-hidden="true">🐬</span><b style="font-size:14pt">dolphin</b><span style="font-size:10.5pt">It swims like a fish, but its baby drinks milk.</span><span style="font-size:11pt">It is: <span style="display:inline-block;border-bottom:0.4mm solid #111;width:26mm"></span></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:1mm;width:60mm"><span class="e" style="font-size:40pt" aria-hidden="true">🦈</span><b style="font-size:14pt">shark</b><span style="font-size:10.5pt">It breathes in the water with gills.</span><span style="font-size:11pt">It is: <span style="display:inline-block;border-bottom:0.4mm solid #111;width:26mm"></span></span></div></div><div class="cell" style="flex-direction:row;justify-content:space-around;padding:2mm 4mm"><div style="display:flex;flex-direction:column;align-items:center;gap:1mm;width:60mm"><svg class="e" style="height:40pt;width:40pt" viewBox="0 0 100 100" aria-hidden="true">
+    <path d="M18 34 C40 18 52 44 40 56 C28 70 46 88 64 76 C76 68 80 58 92 62" fill="none" stroke="#4d6b57" stroke-width="15" stroke-linecap="round"></path>
+    <path d="M34 22 C56 18 64 44 50 58 C42 68 52 78 62 70 C74 60 82 48 95 55" fill="none" stroke="#86a98f" stroke-width="4" stroke-linecap="round"></path>
+    <ellipse cx="18" cy="35" rx="13" ry="9.5" fill="#4d6b57"></ellipse>
+    <circle cx="13" cy="32" r="3.2" fill="#fff"></circle><circle cx="12.5" cy="32" r="1.6" fill="#000"></circle>
+    <path d="M6 39 q6 3 11 1" stroke="#22382b" stroke-width="2" fill="none" stroke-linecap="round"></path>
+    <path d="M27 31 q-3 5 0 9" stroke="#c9302c" stroke-width="2.5" fill="none" stroke-linecap="round"></path>
+    <path d="M30 40 q8 4 9 11 q-8 -1 -11 -8 z" fill="#86a98f"></path>
+  </svg><b style="font-size:14pt">eel</b><span style="font-size:10.5pt">It looks like a snake, but it breathes with gills.</span><span style="font-size:11pt">It is: <span style="display:inline-block;border-bottom:0.4mm solid #111;width:26mm"></span></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:1mm;width:60mm"><span class="e" style="font-size:40pt" aria-hidden="true">🐍</span><b style="font-size:14pt">snake</b><span style="font-size:10.5pt">It has no legs, but its skin is dry and scaly.</span><span style="font-size:11pt">It is: <span style="display:inline-block;border-bottom:0.4mm solid #111;width:26mm"></span></span></div></div><div class="cell" style="flex-direction:row;justify-content:space-around;padding:2mm 4mm"><div style="display:flex;flex-direction:column;align-items:center;gap:1mm;width:60mm"><svg class="e" style="height:40pt;width:40pt" viewBox="0 0 100 100" aria-hidden="true">
+    <path d="M36 50 C58 44 70 56 94 34" fill="none" stroke="#5b6b3a" stroke-width="9" stroke-linecap="round"></path>
+    <path d="M38 40 l5 -8 5 8 5 -8 5 9 5 -7 5 9 5 -8 4 5" fill="#8a9c55" stroke="#5b6b3a" stroke-width="2" stroke-linejoin="round"></path>
+    <ellipse cx="44" cy="50" rx="24" ry="11" fill="#5b6b3a"></ellipse><path d="M24 55 Q44 66 66 54 Q46 59 24 55 Z" fill="#ff9f1c"></path>
+    <ellipse cx="18" cy="47" rx="14" ry="10" fill="#5b6b3a"></ellipse>
+    <circle cx="13" cy="43" r="3.2" fill="#fff"></circle><circle cx="12.5" cy="43" r="1.7" fill="#000"></circle>
+    <path d="M6 51 q7 4 13 1" stroke="#2e3719" stroke-width="2" fill="none" stroke-linecap="round"></path>
+    <path d="M30 58 l-6 13 M36 60 l2 13 M56 58 l-2 14 M62 56 l8 13" stroke="#5b6b3a" stroke-width="5" stroke-linecap="round"></path>
+    <g fill="#2e3719"><circle cx="36" cy="48" r="2.2"></circle><circle cx="46" cy="50" r="2.2"></circle><circle cx="56" cy="48" r="2.2"></circle></g>
+  </svg><b style="font-size:14pt">newt</b><span style="font-size:10.5pt">It looks like a lizard, but its skin is damp, with no scales.</span><span style="font-size:11pt">It is: <span style="display:inline-block;border-bottom:0.4mm solid #111;width:26mm"></span></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:1mm;width:60mm"><span class="e" style="font-size:40pt" aria-hidden="true">🦎</span><b style="font-size:14pt">lizard</b><span style="font-size:10.5pt">Its skin is dry and scaly.</span><span style="font-size:11pt">It is: <span style="display:inline-block;border-bottom:0.4mm solid #111;width:26mm"></span></span></div></div></div>
+  <p style="font-size:8pt;color:#555;margin:1mm 0 0">For grown-ups: bat mammal, owl bird; dolphin mammal, shark fish; eel fish, snake reptile; newt amphibian, lizard reptile.</p>
+  <div class="foot"><span style="display:inline-flex;align-items:center;gap:1.5mm"><svg viewBox="0 -4 184 160" style="width:7mm;height:6mm" aria-hidden="true"><g stroke="#111111" stroke-width="8" stroke-linejoin="round"><rect x="14" y="78" width="74" height="74" rx="18" fill="#ffffff"/><rect x="96" y="78" width="74" height="74" rx="18" fill="#ffffff"/></g><path d="M38 96V134H64" fill="none" stroke="#111111" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 96V134H146" fill="none" stroke="#111111" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M51.4 31.1L41.8 28.5" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M62.3 12.3L55.2 5.2" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M121.7 12.3L128.8 5.2" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M132.6 31.1L142.2 28.5" stroke="#111111" stroke-width="8" stroke-linecap="round"/><polygon points="85.3,10.7 98.1,28.3 119.7,26.0 106.9,43.6 115.8,63.4 95.1,56.7 79.0,71.2 79.0,49.5 60.2,38.7 80.9,32.0" fill="#ffffff" stroke="#111111" stroke-width="8.0" stroke-linejoin="round"/></svg>Little Learners · Animal Detectives · free to print</span><span>Also a paperback: <i>Little Learners Detective Builders</i></span></div>
+</main>
+<script>
+
+// On a phone the page is shown smaller; printing always uses the real size.
+const sheet = document.querySelector(".sheet");
+function fit() { sheet.style.zoom = ""; sheet.style.zoom = String(Math.min(1, (innerWidth - 16) / sheet.offsetWidth)); }
+addEventListener("resize", fit); addEventListener("beforeprint", () => { sheet.style.zoom = ""; }); addEventListener("afterprint", fit);
+fit();
+</script>
+</body>
+</html>

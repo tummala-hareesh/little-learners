@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Learners Word Builders · book interior</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Print-on-demand interior: 8.5 × 11 in, black ink, no bleed. Not part of the website (tools/build-site.sh
+   publishes index.html, apps/ and hub/ only). Make the PDF and the low-res previews with: node tools/book.js word-pictures
+   Margins: KDP asks for ≥ 0.375 in inside (24–150 pages) and ≥ 0.25 in outside; these are wider on purpose. */
+@page { size: 8.5in 11in; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "Fredoka", "Trebuchet MS", system-ui, sans-serif; color: #111; background: #ddd; }
+.page {
+  width: 8.5in; height: 11in; overflow: hidden; position: relative; background: #fff;
+  padding: 0.6in 0.5in 0.75in 0.75in; display: flex; flex-direction: column;
+  break-after: page;
+}
+.page.even { padding-left: 0.5in; padding-right: 0.75in; }  /* left-hand page: the spine is on the right */
+@media screen { .page { margin: 0.25in auto; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2); } }
+@media print { body { background: #fff; } .page { margin: 0; } }
+.num { position: absolute; bottom: 0.4in; font-size: 10pt; color: #444; }
+.page:not(.even) .num { right: 0.5in; }
+.page.even .num { left: 0.5in; }
+
+h1 { font-size: 40pt; margin: 0 0 0.1in; line-height: 1.05; }
+h2 { font-size: 30pt; margin: 0 0 0.08in; line-height: 1.1; }
+p { font-size: 14pt; line-height: 1.4; margin: 0 0 0.12in; }
+.lead { font-size: 16pt; }
+.tag { display: inline-block; border: 1.5pt solid #111; border-radius: 99px; padding: 1pt 9pt; font-size: 11pt; vertical-align: middle; margin-left: 8pt; }
+svg { display: block; }
+svg .o { fill: none; stroke: #111; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+svg .trace { fill: none; stroke: #111; stroke-width: 2.2; stroke-dasharray: 7 7; stroke-linecap: round; }
+svg .h { stroke-dasharray: 9 8; stroke-width: 2.2; }
+/* The interior prints in black ink: show it that way here and in the previews. */
+.page { filter: grayscale(1); }
+.e { font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; filter: grayscale(1) contrast(1.15); line-height: 1; display: inline-block; }
+svg .trace, .trace { fill: none; stroke: #111; stroke-width: 1.6; stroke-dasharray: 4 3; stroke-linecap: round; stroke-linejoin: round; }
+.out { fill: #fff; stroke: #111; stroke-width: 2.5; stroke-linejoin: round; }
+
+.line { border-bottom: 1.5pt solid #111; flex: 1; min-width: 1.5in; height: 0.3in; display: inline-block; }
+.ask { display: flex; gap: 0.15in; align-items: flex-end; font-size: 15pt; margin: 0.1in 0; }
+.box { border: 1.5pt solid #111; border-radius: 0.15in; }
+.drawbox { border: 1.5pt dashed #111; border-radius: 0.15in; flex: 1; min-height: 1.4in; padding: 0.08in 0.12in; font-size: 12pt; color: #444; }
+.grid { display: grid; gap: 0.12in; }
+.cell { border: 1.5pt solid #111; border-radius: 0.15in; padding: 0.08in; text-align: center; font-size: 12pt; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1.2pt solid #111; padding: 0.06in 0.1in; font-size: 13pt; text-align: left; }
+
+/* Peek mode (?peek=N): one page, tiny, stamped PREVIEW: what tools/book.js photographs. */
+body.peek { background: #fff; }
+body.peek .page { display: none; margin: 0; box-shadow: none; }
+body.peek .page.shown { display: flex; transform: scale(var(--peek, 0.25)); transform-origin: 0 0; }
+body.peek .page.shown::after {
+  content: "PREVIEW"; position: absolute; top: 45%; left: -10%; right: -10%; text-align: center;
+  font-size: 110pt; font-weight: 700; color: rgba(0, 0, 0, 0.16); transform: rotate(-35deg); letter-spacing: 8pt;
+}
+</style>
+</head>
+<body>
+<div id="book"></div>
+<script>
+/* ---------- content (from the app, so the book matches the game) ---------- */
+const BOOK = {
+  title: "Word Builders",
+  series: "Little Learners",
+  app: "Word Pictures",
+  subtitle: "Letters, sounds and first words: 34 pages for ages 4–6",
+  site: "tummala-hareesh.github.io/little-learners",
+  // Interior pages shown as low-quality previews in the grown-ups extras page (apps/word-pictures/extras/).
+  peeks: [1, 5, 31, 33],
+};
+// One word per letter: [word, picture, the sound it starts with]. Most are the game's own WORDS; a few are extra.
+const ALPHA = {"A": ["APPLE", "🍎", "ah"], "B": ["BUS", "🚌", "buh"], "C": ["CAT", "🐱", "kuh"], "D": ["DOG", "🐶", "duh"], "E": ["EGG", "🥚", "eh"], "F": ["FISH", "🐟", "fff"], "G": ["GRAPE", "🍇", "guh"], "H": ["HAT", "🎩", "huh"], "I": ["ICE", "🧊", "eye"], "J": ["JUICE", "🧃", "juh"], "K": ["KITE", "🪁", "kuh"], "L": ["LION", "🦁", "lll"], "M": ["MOON", "🌙", "mmm"], "N": ["NUT", "🥜", "nnn"], "O": ["OX", "🐂", "ah"], "P": ["PIG", "🐷", "puh"], "Q": ["QUEEN", "👸", "kwuh"], "R": ["RABBIT", "🐰", "rrr"], "S": ["SUN", "☀️", "sss"], "T": ["TREE", "🌳", "tuh"], "U": ["UP", "⬆️", "uh"], "V": ["VAN", "🚐", "vvv"], "W": ["WHALE", "🐳", "wuh"], "X": ["BOX", "📦", "ks"], "Y": ["YO-YO", "🪀", "yuh"], "Z": ["ZEBRA", "🦓", "zzz"]};
+// The game's words split into sounds (its PHONICS table): [sound key, letters].
+const PHONICS = {"CAT": [["k", 1], ["ae", 1], ["t", 1]], "SUN": [["s", 1], ["uh", 1], ["n", 1]], "DOG": [["d", 1], ["aw", 1], ["g", 1]], "FISH": [["f", 1], ["ih", 1], ["sh", 2]], "SHIP": [["sh", 2], ["ih", 1], ["p", 1]], "BOAT": [["b", 1], ["oh", 2], ["t", 1]], "FROG": [["f", 1], ["r", 1], ["aw", 1], ["g", 1]], "BEE": [["b", 1], ["ee", 2]], "MOON": [["m", 1], ["oo", 2], ["n", 1]], "DUCK": [["d", 1], ["uh", 1], ["k", 2]]};
+const PICS = {"CAT": "🐱", "SUN": "☀️", "DOG": "🐶", "FISH": "🐟", "SHIP": "🚢", "BOAT": "⛵", "FROG": "🐸", "BEE": "🐝", "MOON": "🌙", "DUCK": "🦆", "PIG": "🐷", "HEN": "🐔", "BUS": "🚌", "CUP": "☕", "HAT": "🎩", "FOX": "🦊", "BUG": "🐞", "BOX": "📦"};
+
+/* ---------- drawing (the same helpers in every Little Learners book) ---------- */
+// The Little Learners logo (one colour: the book's interior is black ink).
+const LOGO = '<g stroke="#111111" stroke-width="8" stroke-linejoin="round"><rect x="14" y="78" width="74" height="74" rx="18" fill="#ffffff"/><rect x="96" y="78" width="74" height="74" rx="18" fill="#ffffff"/></g><path d="M38 96V134H64" fill="none" stroke="#111111" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 96V134H146" fill="none" stroke="#111111" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M51.4 31.1L41.8 28.5" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M62.3 12.3L55.2 5.2" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M121.7 12.3L128.8 5.2" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M132.6 31.1L142.2 28.5" stroke="#111111" stroke-width="8" stroke-linecap="round"/><polygon points="85.3,10.7 98.1,28.3 119.7,26.0 106.9,43.6 115.8,63.4 95.1,56.7 79.0,71.2 79.0,49.5 60.2,38.7 80.9,32.0" fill="#ffffff" stroke="#111111" stroke-width="8.0" stroke-linejoin="round"/>';
+const svg = (inner, size, box = "0 0 200 200") => `<svg viewBox="${box}" style="width:${size};height:${size}" aria-hidden="true">${inner}</svg>`;
+const emo = (e, size) => `<span class="e" style="font-size:${size}" aria-hidden="true">${e}</span>`;
+const article = w => /^[aeiou]/i.test(w) ? "an" : "a";
+const cap = w => w[0].toUpperCase() + w.slice(1);
+const orList = list => list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} or ${list[list.length - 1]}`;
+const andList = list => list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
+// Dotted letters or numbers to trace with a finger, then a crayon.
+function trace(text, height, size = 100) {
+  const w = Math.max(70, Math.round(text.length * size * 0.64) + 12);
+  return `<svg viewBox="0 0 ${w} ${Math.round(size * 1.05)}" style="height:${height};max-width:100%" aria-hidden="true">` +
+    `<text x="${w / 2}" y="${Math.round(size * 0.86)}" text-anchor="middle" font-size="${size}" font-weight="600" ` +
+    `font-family="Fredoka, Trebuchet MS, sans-serif" class="trace">${text}</text></svg>`;
+}
+const blank = (w = "1.6in") => `<span class="line" style="min-width:${w};flex:none"></span>`;
+const drawbox = (text, h = "1.4in") => `<div class="drawbox" style="min-height:${h}">${text}</div>`;
+// A tick-list table: rows of [picture html, name, hint].
+function hunt(rows) {
+  return `<table style="flex:1">${rows.map(([pic, name, hint]) => `<tr><td style="width:0.8in;text-align:center">${pic}</td>` +
+    `<td style="font-size:15pt;width:1.9in">${name}</td><td style="font-size:12pt">${hint || ""}</td><td style="width:0.7in"></td></tr>`).join("")}</table>`;
+}
+// Draw-a-line matching: left and right columns with dots.
+function match(left, right) {
+  return `<div style="flex:1;display:grid;grid-template-columns:1fr 1fr;align-items:center;row-gap:0.08in">${left.map((l, i) =>
+    `<div style="display:flex;align-items:center;gap:0.2in;font-size:16pt">${l} <b>●</b></div>` +
+    `<div style="display:flex;align-items:center;gap:0.2in;justify-content:flex-end;font-size:16pt"><b>●</b> ${right[i]}</div>`).join("")}</div>`;
+}
+function certificate(title, line, pics) {
+  return `<div style="flex:1;border:4pt double #111;border-radius:0.3in;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:0.25in;padding:0.4in">
+  <div style="display:flex;gap:0.2in">${pics}</div>
+  <h1>${title}</h1>
+  <p class="lead" style="font-size:20pt"><span class="line" style="min-width:4in"></span></p>
+  <p class="lead">${line}</p>
+  <p class="lead">Date: <span class="line" style="min-width:2in"></span></p></div>`;
+}
+function titlePage(pics) {
+  return `<div style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:0.2in">
+  <div style="display:flex;justify-content:center">${svg(LOGO, "1.6in", "0 -4 184 160")}</div>
+  <p class="lead" style="letter-spacing:2pt">${BOOK.series.toUpperCase()}</p>
+  <h1 style="font-size:54pt">${BOOK.title}</h1>
+  <p class="lead">${BOOK.subtitle}</p>
+  <div style="display:flex;justify-content:center;gap:0.2in;margin:0.3in 0">${pics}</div>
+  <p>This book belongs to: <span class="line" style="min-width:3in"></span></p></div>`;
+}
+function grownUps(paras) {
+  return `<h2>For grown-ups</h2>
+  <p>This book goes with <b>${BOOK.app}</b>, a free, voice-narrated game in the Little Learners playroom
+  (${BOOK.site}). It uses the same words as the game, so the screen and the paper agree.</p>
+  ${paras}
+  <p><b>Safety.</b> Crayons and chunky pencils are best. Projects that need scissors need a grown-up. No small loose pieces for children under 3.</p>
+  <p style="margin-top:auto;font-size:11pt;color:#444">${BOOK.series} ${BOOK.title}. Text and drawings © 2026 Little Learners.
+  The game is free, with no accounts, no ads and no tracking.</p>`;
+}
+const pages = [];
+const add = (html, opts = {}) => pages.push({ html, ...opts });
+
+/* ---------- pages ---------- */
+
+// 1 · title
+add(titlePage(["CAT", "SUN", "BEE"].map(w => `<div style="display:flex;flex-direction:column;align-items:center">${emo(PICS[w], "46pt")}<b style="font-size:18pt">${w}</b></div>`).join("")), { bare: true });
+// 2 · grown-ups
+add(grownUps(`<p><b>Sounds first.</b> Say the sound a letter makes, not only its name: “B says b-b-b, like bus.”
+  Keep the sounds short (b, not buh), as the game does.</p>
+  <p><b>How to use it.</b> One letter a day is plenty. Trace it, say the word, then hunt for something at home that starts with that sound.</p>
+  <p><b>Sound boxes.</b> One box for each sound, not each letter: FISH has 4 letters but 3 sounds, f-i-sh.</p>`));
+// 3 · contents
+add("", { contents: true });
+// 4 · the alphabet
+add(`<h2>A to Z</h2><p>Point to each letter and say its sound.</p>
+  <div class="grid" style="grid-template-columns:repeat(5,1fr);flex:1">${Object.entries(ALPHA).map(([L, [w, e]]) =>
+    `<div class="cell" style="padding:0.03in"><b style="font-size:22pt">${L}${L.toLowerCase()}</b>${emo(e, "22pt")}<span style="font-size:9pt">${w}</span></div>`).join("")}</div>`,
+  { section: "Letters A to Z" });
+// 5–30 · a page per letter
+for (const [L, [w, e, sound]] of Object.entries(ALPHA)) {
+  const at = L === "X" ? `${cap(w.toLowerCase())} ends with the sound “${sound}”.` : `${cap(w.toLowerCase())} starts with the sound “${sound}”.`;
+  add(`<h2>${L} ${L.toLowerCase()}</h2>
+    <div style="display:flex;justify-content:space-around;align-items:center">${trace(L + L.toLowerCase(), "2.6in")}${emo(e, "110pt")}</div>
+    <p class="lead" style="text-align:center"><b>${w}</b>. ${at}</p>
+    <p style="font-size:13pt">Trace the word:</p>
+    <div style="display:flex;justify-content:center">${trace(w, "1in")}</div>
+    <div class="ask">Write ${L} ${L.toLowerCase()}: ${blank("1in")} ${blank("1in")} ${blank("1in")}</div>
+    ${drawbox(L === "X" ? "Draw something with an x in it: a fox, a box, a six." : `Draw something that starts with ${L}.`, "2.2in")}`, { letter: L });
+}
+// 31 · sound boxes
+const SB = ["CAT", "SUN", "FISH", "SHIP", "BOAT", "FROG"];
+add(`<h2>Sound boxes</h2><p>Say the word slowly. Put one sound in each box.</p>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:space-around">${SB.map(w =>
+    `<div style="display:flex;align-items:center;gap:0.3in">${emo(PICS[w], "44pt")}<div style="display:flex;gap:0.1in">${PHONICS[w].map(([, n]) =>
+      `<span class="box" style="width:${0.75 * n + 0.15}in;height:0.85in;display:inline-block"></span>`).join("")}</div></div>`).join("")}</div>
+  <p style="font-size:10pt;color:#555">For grown-ups: c-a-t, s-u-n, f-i-sh, sh-i-p, b-oa-t, f-r-o-g.</p>`, { section: "Word games" });
+// 32 · picture match
+add(`<h2>Picture match</h2><p>Draw a line from each picture to its word.</p>
+  ${match(["PIG", "HEN", "BUS", "CUP", "HAT"].map(w => emo(PICS[w], "48pt")), ["CUP", "HAT", "PIG", "BUS", "HEN"].map(w => `<b style="font-size:26pt;letter-spacing:2pt">${w}</b>`))}`);
+// 33 · missing letter
+const GAP = [["CAT", 1], ["DOG", 0], ["SUN", 2], ["BUG", 1], ["FOX", 0], ["BEE", 2]];
+add(`<h2>What's missing?</h2><p>Say the word. Which sound is missing? Write its letter.</p>
+  <div class="grid" style="grid-template-columns:1fr 1fr;flex:1">${GAP.map(([w, i]) =>
+    `<div class="cell" style="gap:0.12in">${emo(PICS[w], "48pt")}<div style="display:flex;gap:0.08in">${[...w].map((c, j) =>
+      `<span class="box" style="width:0.7in;height:0.75in;display:grid;place-items:center;font-size:30pt;font-weight:600">${j === i ? "" : c}</span>`).join("")}</div></div>`).join("")}</div>`);
+// 34 · certificate
+add(certificate("Word Builder!", "knows letter sounds, built words and found them at home.",
+  ["A", "B", "C"].map(L => `<b style="font-size:48pt">${L}</b>`).join("")), { bare: true });
+
+/* ---------- lay out ---------- */
+const sections = pages.map((p, i) => p.section && [p.section, i + 1]).filter(Boolean);
+const contents = pages.find(p => p.contents);
+contents.html = `<h2>What's inside</h2><table style="font-size:16pt">${sections.map(([name, n]) =>
+  `<tr><td style="font-size:16pt">${name}</td><td style="width:1in;font-size:16pt">page ${n}</td></tr>`).join("")}</table>
+  <p style="margin-top:0.3in">Every letter has a word and a picture. Most words come from the game.</p>`;
+document.getElementById("book").innerHTML = pages.map((p, i) => {
+  const n = i + 1;
+  return `<section class="page${n % 2 ? "" : " even"}" data-n="${n}">${p.html}${p.bare ? "" : `<span class="num">${n}</span>`}</section>`;
+}).join("");
+
+const peek = Number(new URLSearchParams(location.search).get("peek"));
+if (peek) {
+  document.body.classList.add("peek");
+  document.querySelector(`.page[data-n="${peek}"]`).classList.add("shown");
+}
+</script>
+</body>
+</html>

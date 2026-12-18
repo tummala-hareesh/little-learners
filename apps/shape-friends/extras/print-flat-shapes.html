@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flat shapes poster · Shape Friends</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20x%3D%226%22%20y%3D%2224%22%20width%3D%2270%22%20height%3D%2270%22%20rx%3D%2222%22%20fill%3D%22%234cc9f0%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%227%22/%3E%3Cpath%20d%3D%22M28%2042V76H56%22%20fill%3D%22none%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpolygon%20points%3D%2276.0%2C2.0%2081.9%2C15.9%2096.9%2C17.2%2085.5%2C27.1%2088.9%2C41.8%2076.0%2C34.0%2063.1%2C41.8%2066.5%2C27.1%2055.1%2C17.2%2070.1%2C15.9%22%20fill%3D%22%23ffd23f%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%226%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* One printable page. Sized to fit both Letter and A4 (186 × 250 mm inside 12 mm margins). */
+@page { margin: 12mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "Fredoka", "Trebuchet MS", system-ui, sans-serif; color: #111; background: #fff1c1; }
+.bar { position: sticky; top: 0; z-index: 1; display: flex; gap: 10px; justify-content: center; padding: 10px; background: #fff1c1; }
+.bar a, .bar button {
+  min-height: 44px; min-width: 44px; padding: 0 18px; border: none; border-radius: 22px; background: #fff; color: #1d3557;
+  font: inherit; font-size: 1rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+  text-decoration: none; cursor: pointer; box-shadow: 0 3px 0 rgba(29, 53, 87, 0.15);
+}
+.bar a:focus-visible, .bar button:focus-visible { outline: 4px solid #1d3557; outline-offset: 3px; }
+.sheet { width: 186mm; height: 250mm; margin: 8px auto 24px; padding: 6mm; background: #fff; display: flex; flex-direction: column; }
+@media screen { .sheet { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15); } }
+@media print { body { background: #fff; } .bar { display: none; } .sheet { margin: 0; zoom: 1 !important; } }
+h1 { margin: 0; font-size: 28pt; line-height: 1.1; }
+.sub { margin: 1mm 0 4mm; font-size: 13pt; }
+.foot { margin-top: auto; padding-top: 2mm; border-top: 0.4mm solid #999; font-size: 8.5pt; color: #444; display: flex; justify-content: space-between; gap: 4mm; }
+svg.shape { fill: none; stroke: #111; stroke-width: 5; stroke-linejoin: round; }
+
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 2.5mm; flex: 1; min-height: 0; }
+.cell { border: 0.5mm solid #111; border-radius: 4mm; padding: 1.5mm 3mm; justify-content: center; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.cell svg { width: 19mm; height: 19mm; flex: none; }
+.cell b { font-size: 14pt; }
+.cell span { font-size: 9pt; line-height: 1.25; }
+.tip { grid-column: span 2; border: 0.5mm dashed #111; border-radius: 4mm; padding: 3mm 4mm; font-size: 10.5pt; line-height: 1.35; }
+.tip p { margin: 0 0 2mm; }
+</style>
+</head>
+<body>
+<nav class="bar" aria-label="Page">
+  <a href="index.html" aria-label="Back to Shape Friends extras">◀ Back</a>
+  <button type="button" onclick="print()">🖨 Print</button>
+</nav>
+<main class="sheet">
+  <h1>Flat shapes</h1>
+  <p class="sub">Say its name. Trace it with a finger. Find one at home!</p>
+  <div class="grid" id="grid"></div>
+  <div class="foot"><span style="display:inline-flex;align-items:center;gap:1.5mm"><svg viewBox="0 -4 184 160" style="width:7mm;height:6mm" aria-hidden="true"><g stroke="#111111" stroke-width="8" stroke-linejoin="round"><rect x="14" y="78" width="74" height="74" rx="18" fill="#ffffff"/><rect x="96" y="78" width="74" height="74" rx="18" fill="#ffffff"/></g><path d="M38 96V134H64" fill="none" stroke="#111111" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 96V134H146" fill="none" stroke="#111111" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M51.4 31.1L41.8 28.5" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M62.3 12.3L55.2 5.2" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M121.7 12.3L128.8 5.2" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M132.6 31.1L142.2 28.5" stroke="#111111" stroke-width="8" stroke-linecap="round"/><polygon points="85.3,10.7 98.1,28.3 119.7,26.0 106.9,43.6 115.8,63.4 95.1,56.7 79.0,71.2 79.0,49.5 60.2,38.7 80.9,32.0" fill="#ffffff" stroke="#111111" stroke-width="8.0" stroke-linejoin="round"/></svg>Little Learners · Shape Friends · free to print</span><span>Also a paperback: <i>Little Learners Shape Builders</i></span></div>
+</main>
+<script>
+// Outlines and words are the app's own (apps/shape-friends/index.html: SHAPE_INFO), in a 200 × 200 box.
+const FLAT = [
+  ["circle", '<circle cx="100" cy="100" r="62"/>', "A circle is perfectly round. No corners!"],
+  ["square", '<polygon points="45,45 155,45 155,155 45,155"/>', "A square has four sides, all the same, and four square corners."],
+  ["triangle", '<polygon points="100,38 166,152 34,152"/>', "A triangle has three straight sides and three corners."],
+  ["rectangle", '<polygon points="25,62 175,62 175,138 25,138"/>', "A rectangle has four straight sides and four square corners."],
+  ["star", '<polygon points="100,22 121.2,76.9 179.9,80 134.2,117.1 149.4,174 100,142 50.6,174 65.8,117.1 20.1,80 78.8,76.9"/>', "This star has five points."],
+  ["oval", '<ellipse cx="100" cy="100" rx="84" ry="54"/>', "An oval is round and stretched."],
+  ["heart", '<path d="M100 69C92 38 50 30 30 55C10 82 40 120 100 170C160 120 190 82 170 55C150 30 108 38 100 69Z"/>', "A heart has two round tops and one point."],
+  ["semicircle", '<path d="M28 134A72 72 0 0 1 172 134Z"/>', "A semicircle is half of a circle."],
+  ["rhombus", '<polygon points="100,28 150,100 100,172 50,100"/>', "A rhombus has four sides, all the same length."],
+  ["trapezoid", '<polygon points="65,55 135,55 180,145 20,145"/>', "A trapezoid has four sides. Two run side by side like train tracks."],
+  ["pentagon", '<polygon points="100,26 176.1,81.3 147,170.7 53,170.7 23.9,81.3"/>', "A pentagon has five straight sides."],
+  ["hexagon", '<polygon points="60,30.7 140,30.7 180,100 140,169.3 60,169.3 20,100"/>', "A hexagon has six straight sides."],
+  ["octagon", '<polygon points="68.6,24.2 131.4,24.2 175.8,68.6 175.8,131.4 131.4,175.8 68.6,175.8 24.2,131.4 24.2,68.6"/>', "An octagon has eight straight sides."],
+];
+document.getElementById("grid").innerHTML = FLAT.map(([name, el, line]) =>
+  `<div class="cell"><svg class="shape" viewBox="0 0 200 200" aria-hidden="true">${el}</svg><b>${name}</b><span>${line}</span></div>`
+).join("") + `<div class="tip"><p><b>For grown-ups:</b> point to a plate, a door, a slice of pizza and ask,
+  “What shape is that? How do you know?” Count the sides and corners together.</p>
+  <p>A square is also a rectangle and a rhombus: all its sides are the same and its corners are square.</p></div>`;
+
+// On a phone the page is shown smaller; printing always uses the real size.
+const sheet = document.querySelector(".sheet");
+function fit() { sheet.style.zoom = ""; sheet.style.zoom = String(Math.min(1, (innerWidth - 16) / sheet.offsetWidth)); }
+addEventListener("resize", fit); addEventListener("beforeprint", () => { sheet.style.zoom = ""; }); addEventListener("afterprint", fit);
+fit();
+</script>
+</body>
+</html>

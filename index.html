@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Little Learners</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20x%3D%226%22%20y%3D%2224%22%20width%3D%2270%22%20height%3D%2270%22%20rx%3D%2222%22%20fill%3D%22%234cc9f0%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%227%22/%3E%3Cpath%20d%3D%22M28%2042V76H56%22%20fill%3D%22none%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpolygon%20points%3D%2276.0%2C2.0%2081.9%2C15.9%2096.9%2C17.2%2085.5%2C27.1%2088.9%2C41.8%2076.0%2C34.0%2063.1%2C41.8%2066.5%2C27.1%2055.1%2C17.2%2070.1%2C15.9%22%20fill%3D%22%23ffd23f%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%226%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -21,7 +22,8 @@ body {
   user-select: none; -webkit-user-select: none; touch-action: manipulation;
 }
 header { width: 100%; max-width: 720px; display: flex; align-items: center; min-height: 68px; padding: 10px 84px 10px 16px; }
-h1 { margin: 0; font-size: clamp(1.3rem, 4.5vw, 1.9rem); font-weight: 700; }
+h1 { margin: 0; font-size: clamp(1.3rem, 4.5vw, 1.9rem); font-weight: 700; display: flex; align-items: center; gap: 10px; }
+h1 .logo { width: 1.7em; height: 1.48em; flex: none; }
 button { font-family: inherit; color: var(--ink); }
 button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 
@@ -112,6 +114,11 @@ main { flex: 1; min-height: 0; width: 100%; max-width: 720px; padding: 0 16px 48
 #panel ul { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 6px; }
 #panel .close { float: right; width: 44px; height: 44px; border: none; border-radius: 50%; background: var(--slot); font-size: 1.2rem; cursor: pointer; }
 #panel .clear { min-height: 44px; margin-top: 8px; padding: 0 16px; border: none; border-radius: 22px; background: var(--slot); font: inherit; font-size: 1rem; cursor: pointer; }
+#panel .extras {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; margin-top: 4px; border-radius: 22px;
+  background: var(--slot); color: var(--ink); font-weight: 600; text-decoration: none;
+}
+#panel .extras:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; }
 #panel .note { margin-top: 14px; font-size: 1rem; color: #4a4a4a; }
 .voice-select {
   font-family: inherit; font-size: 1rem; font-weight: 600; padding: 8px 12px; max-width: 100%;
@@ -126,7 +133,7 @@ main { flex: 1; min-height: 0; width: 100%; max-width: 720px; padding: 0 16px 48
 </head>
 <body>
 <header>
-  <h1>Little Learners</h1>
+  <h1><svg class="logo" viewBox="0 -4 184 160" aria-hidden="true"><g stroke="#1d3557" stroke-width="8" stroke-linejoin="round"><rect x="14" y="78" width="74" height="74" rx="18" fill="#4cc9f0"/><rect x="96" y="78" width="74" height="74" rx="18" fill="#ff8fab"/></g><path d="M38 96V134H64" fill="none" stroke="#1d3557" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 96V134H146" fill="none" stroke="#1d3557" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M51.4 31.1L41.8 28.5" stroke="#1d3557" stroke-width="8" stroke-linecap="round"/><path d="M62.3 12.3L55.2 5.2" stroke="#1d3557" stroke-width="8" stroke-linecap="round"/><path d="M121.7 12.3L128.8 5.2" stroke="#1d3557" stroke-width="8" stroke-linecap="round"/><path d="M132.6 31.1L142.2 28.5" stroke="#1d3557" stroke-width="8" stroke-linecap="round"/><polygon points="85.3,10.7 98.1,28.3 119.7,26.0 106.9,43.6 115.8,63.4 95.1,56.7 79.0,71.2 79.0,49.5 60.2,38.7 80.9,32.0" fill="#ffd23f" stroke="#1d3557" stroke-width="8.0" stroke-linejoin="round"/></svg>Little Learners</h1>
 </header>
 
 <!-- Source order = Tab order: tiles, then ▶, then ⚙. CSS keeps the go-bar above the grid and ⚙ top-right. -->
@@ -153,6 +160,7 @@ main { flex: 1; min-height: 0; width: 100%; max-width: 720px; padding: 0 16px 48
     <h3>This week on this device</h3>
     <div id="plays" aria-live="polite"></div>
     <button id="clearPlays" class="clear">Clear play log</button>
+    <a class="extras" href="welcome/index.html">💡 How to use Little Learners at home</a>
     <p class="note">No accounts. No tracking. Nothing leaves this device.</p>
   </div>
 </div>
@@ -164,23 +172,33 @@ main { flex: 1; min-height: 0; width: 100%; max-width: 720px; padding: 0 16px 48
 // Name clips hub/audio/app-<id>.wav (girl) and hub/audio-m/app-<id>.wav (boy) say `say`; they are made with
 // Kokoro (node tools/voices/manifest.js hub && make_clips.py hub). A new app without its clips yet gets
 // clips: false, and the hub speaks `say` with the device voice instead.
+// extras: the app's grown-ups page (free prints, the paperback's previews, craft projects). It is linked only from the
+// grown-ups corner, never from a tile.
 const APPS = [
   { id: "shape-friends", href: "apps/shape-friends/index.html", e: "🔺", name: "Shape Friends",
-    say: "Shape Friends! Meet and build!", ages: "3–6", skills: "Shape names, what makes each shape, building pictures" },
+    say: "Shape Friends! Meet and build!", ages: "3–6", skills: "Shape names, what makes each shape, building pictures",
+    extras: "apps/shape-friends/extras/index.html" },
   { id: "word-pictures", href: "apps/word-pictures/index.html", e: "🐱", name: "Word Pictures",
-    say: "Word Pictures! Spell the word!", ages: "4–6", skills: "Phonics, spelling 2–6 letters" },
+    say: "Word Pictures! Spell the word!", ages: "4–6", skills: "Phonics, spelling 2–6 letters",
+    extras: "apps/word-pictures/extras/index.html" },
   { id: "number-pals", href: "apps/number-pals/index.html", e: "🐞", name: "Number Pals",
-    say: "Number Pals! Let's count!", ages: "3–6", skills: "Counting 1–10, numerals" },
+    say: "Number Pals! Let's count!", ages: "3–6", skills: "Counting 1–10, numerals",
+    extras: "apps/number-pals/extras/index.html" },
   { id: "sign-spotters", href: "apps/sign-spotters/index.html", e: "🚦", name: "Sign Spotters",
-    say: "Sign Spotters! Find the road signs!", ages: "3–6", skills: "Road signs, shapes, road safety" },
+    say: "Sign Spotters! Find the road signs!", ages: "3–6", skills: "Road signs, shapes, road safety",
+    extras: "apps/sign-spotters/extras/index.html" },
   { id: "animal-explorers", href: "apps/animal-explorers/index.html", e: "🦔", name: "Animal Explorers",
-    say: "Animal Explorers! What do animals do in winter?", ages: "3–6", skills: "Hibernation, migration, animal groups" },
+    say: "Animal Explorers! What do animals do in winter?", ages: "3–6", skills: "Hibernation, migration, animal groups",
+    extras: "apps/animal-explorers/extras/index.html" },
   { id: "cloud-makers", href: "apps/cloud-makers/index.html", e: "☁️", name: "Cloud Makers",
-    say: "Cloud Makers! Let's make it rain!", ages: "4–6", skills: "Water cycle: evaporation, condensation, precipitation" },
+    say: "Cloud Makers! Let's make it rain!", ages: "4–6", skills: "Water cycle: evaporation, condensation, precipitation",
+    extras: "apps/cloud-makers/extras/index.html" },
   { id: "animal-detectives", href: "apps/animal-detectives/index.html", e: "🐸", name: "Animal Detectives",
-    say: "Animal Detectives! Look for the clues!", ages: "4–6", skills: "Animal groups: mammals, birds, fish, reptiles, amphibians" },
+    say: "Animal Detectives! Look for the clues!", ages: "4–6", skills: "Animal groups: mammals, birds, fish, reptiles, amphibians",
+    extras: "apps/animal-detectives/extras/index.html" },
   { id: "world-explorer", href: "apps/world-explorer/index.html", e: "🌍", name: "World Explorer",
-    say: "World Explorer! Where in the world?", ages: "3–6", skills: "Continents, where foods and animals come from, countries, a round Earth" },
+    say: "World Explorer! Where in the world?", ages: "3–6", skills: "Continents, where foods and animals come from, countries, a round Earth",
+    extras: "apps/world-explorer/extras/index.html" },
 ];
 const TILE_COLORS = ["#ffd23f", "#4cc9f0", "#06d6a0", "#ff9f1c", "#b388ff", "#ff8fab"];
 const HOLD_MS = 2000;
@@ -257,6 +275,14 @@ function renderTiles() {
   APPS.forEach(app => {
     const li = document.createElement("li");
     li.textContent = `${app.e} ${app.name} · ages ${app.ages} · ${app.skills}`;
+    if (app.extras) {
+      const a = document.createElement("a");
+      a.className = "extras";
+      a.href = app.extras;
+      a.textContent = "🖨 Prints, book & crafts";
+      a.setAttribute("aria-label", `${app.name}: prints, book and crafts`);
+      li.append(" ", a);
+    }
     info.appendChild(li);
   });
 }
@@ -517,7 +543,7 @@ $("voice").addEventListener("change", () => { pickedVoice = $("voice").value; sa
 // Keep Tab inside the grown-ups corner while it is open (the page behind it is inert).
 $("panel").addEventListener("keydown", e => {
   if (e.key !== "Tab") return;
-  const items = [...$("panel").querySelectorAll("button, select")].filter(el => !el.disabled);
+  const items = [...$("panel").querySelectorAll("button, select, a[href]")].filter(el => !el.disabled);
   const first = items[0], last = items[items.length - 1];
   if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }

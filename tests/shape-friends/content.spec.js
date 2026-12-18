@@ -85,8 +85,10 @@ test("celebration text uses the right article for every object and shape", async
   );
   const an = (w) => (/^[aeiou]/i.test(w) ? "An" : "A");
   const bad = lines.filter((l) => {
+    const same = l.match(/^This is (an?) (\w+)!$/); // a heart or a star, named like its shape
+    if (same) return same[1] !== an(same[2]).toLowerCase();
     const m = l.match(/^(An?) (.+) is (an?) (\w+)!$/);
-    return !m || m[1] !== an(m[2]) || m[3] !== an(m[4]).toLowerCase();
+    return !m || m[1] !== an(m[2]) || m[3] !== an(m[4]).toLowerCase() || m[2] === m[4];
   });
   expect(bad).toEqual([]);
 });

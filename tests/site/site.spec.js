@@ -12,7 +12,7 @@ const { test, expect } = require("@playwright/test");
 const { prepare, ROOT } = require("../helpers");
 
 const SCRIPT = path.join(ROOT, "tools", "build-site.sh");
-const ALLOWED_TOP = new Set(["index.html", "apps", "hub", ".nojekyll"]); // must match tools/build-site.sh
+const ALLOWED_TOP = new Set(["index.html", "apps", "hub", "welcome", ".nojekyll"]); // must match tools/build-site.sh
 
 const tmp = (prefix) => fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 const run = (script, args, env = {}) =>
@@ -68,7 +68,7 @@ test.describe("built site", () => {
   });
 
   test("has every tracked app file and clip from the repo, byte for byte", () => {
-    for (const dir of ["apps", "hub"].filter((d) => fs.existsSync(path.join(ROOT, d)))) {
+    for (const dir of ["apps", "hub", "welcome"].filter((d) => fs.existsSync(path.join(ROOT, d)))) {
       const want = tracked(ROOT, dir);
       expect(files(path.join(out, dir)), dir).toEqual(want);
       for (const f of want) {

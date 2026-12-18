@@ -1,6 +1,7 @@
 // Browser play-through tests for Number Pals.
 const { test, expect } = require("@playwright/test");
-const { openApp, playedClips, clipExists, swipe } = require("../helpers");
+const TAP_GAP = 400; // ms, longer than the game's one-tap window (golden rule R1)
+const { openApp, playedClips, clipExists, swipe, toggleSettings } = require("../helpers");
 
 const current = (page) =>
   page.evaluate(() => {
@@ -98,7 +99,9 @@ test("a wrong numeral wobbles, says Let's count again and counts from one", asyn
   await expect(page.locator("#stars")).toHaveText("⭐ 0");
   await expect.poll(() => spoken(page)).toEqual(["one", "Let's count again!", "one", "two", "three"]);
   await expect(page.locator("#stage .badge")).toHaveText(["1", "2", "3"]);
-  // answering after a mistake still counts, and tapping again after solving changes nothing
+  await expect(choice(page, 4)).toHaveClass(/tried/);
+  // answering right on the retry still counts, and tapping again after solving changes nothing
+  await page.waitForTimeout(TAP_GAP);
   await choice(page, 3).click();
   await expect(page.locator("#stars")).toHaveText("⭐ 1");
   await choice(page, 2).click();
@@ -118,6 +121,7 @@ test("digit keys answer How many? (0 is ten)", async ({ page, isMobile }) => {
   await setDeck(page, [{ type: "how", n: 10, thing: "star", choices: [8, 9, 10] }, { type: "how", n: 2, choices: [1, 2, 3] }]);
   await page.keyboard.press("9");
   await expect(page.locator("#msg")).toHaveText("Let's count again!");
+  await page.waitForTimeout(TAP_GAP);
   await page.keyboard.press("0");
   await expect(page.locator("#stars")).toHaveText("⭐ 1");
   await expect(choice(page, 10)).toHaveClass(/done/);
@@ -223,10 +227,12 @@ test("finishing a full round shows the score and Play again restarts", async ({ 
     await expect(page.locator("#stars")).toHaveText(`⭐ ${i + 1}`);
     await page.locator("#next").click();
   }
-  await expect(page.locator("#msg")).toHaveText(/^You got 5 of 5 right!/);
+  await expect(page.locator("#msg")).toHaveText(/^You got 5 of 5! Here is your shield!/);
+  await expect(page.locator("#stage .win .shield")).toBeVisible();
+  await expect(page.locator("#stage")).not.toContainText("🏆");
   await expect(page.locator("#next")).toHaveAttribute("aria-label", "Play again");
   await expect(page.locator("#sayBtn")).toBeDisabled();
-  await expect.poll(() => spoken(page)).toContain("Great counting! You are a super star!");
+  await expect.poll(() => spoken(page)).toContain("You got them all! Here is your shield!");
   await page.locator("#next").click();
   expect((await current(page)).index).toBe(0);
   await expect(page.locator("#stars")).toHaveText("⭐ 0");
@@ -250,7 +256,7 @@ test("swipe left goes to the next question, swipe right goes back", async ({ pag
 
 test("settings: game type, number range and round size each start a new game", async ({ page }) => {
   const chip = (g, v) => page.locator(`.chip[data-group="${g}"][data-val="${v}"]`);
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
 
   await chip("round", 10).click();
   await expect(page.locator("#progress .dot")).toHaveCount(10);
@@ -278,7 +284,7 @@ test("no missing audio (404) during play in either voice; no clip requests while
   await setDeck(page, [{ type: "how", n: 2 }, { type: "show", n: 2 }]);
   await choice(page, 1).click();
   await choice(page, 2).click();
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await page.locator("#voice").selectOption("boy");
   await page.keyboard.press("Escape");
   await page.locator("#next").click();
@@ -303,7 +309,7 @@ test("with recorded clips, the built-in voices play the right files from audio/ 
   await expect.poll(() => playedClips(page)).toEqual(
     ["show-me", "n-4", "thing-bug-many", "put-in"].map((n) => `/apps/number-pals/audio/${n}.wav`)
   );
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await page.locator("#voice").selectOption("boy");
   await page.keyboard.press("Escape");
   // changing the voice repeats the prompt in the new voice; wait for it to finish
@@ -367,10 +373,35 @@ test("browser shortcuts (Alt/Ctrl + key) don't move or answer", async ({ page, i
   await expect(page.locator("#stars")).toHaveText("⭐ 0");
 });
 
-test("finishing with no stars still gets a happy message", async ({ page }) => {
+test("skipping everything gets Let's practise, no shield and no round logged", async ({ page }) => {
   await setDeck(page, [{ type: "how", n: 2 }]);
   await page.locator("#next").click();
-  await expect(page.locator("#msg")).toHaveText("Let's play again! 🔁");
+  await expect(page.locator("#msg")).toHaveText("Let's practise!");
+  await expect(page.locator("#stage .shield")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("ll.plays"))).toBeNull();
+});
+
+test("two wrong numerals lock and count out the answer; Practise again replays just that one", async ({ page }) => {
+  await setDeck(page, [{ type: "how", n: 3, thing: "car", choices: [2, 3, 4] }, { type: "how", n: 2, choices: [1, 2, 3] }]);
+  await choice(page, 4).click();
+  await page.waitForTimeout(TAP_GAP);
+  await choice(page, 2).click();
+  await expect(choice(page, 3)).toHaveClass(/answer/);
+  await expect(page.locator("#msg")).toHaveText("Here it is! 3 cars!");
+  await expect.poll(() => spoken(page)).toContain("Here it is!");
+  await page.waitForTimeout(TAP_GAP);
+  await choice(page, 3).click();
+  await expect(page.locator("#stars")).toHaveText("⭐ 0");
+  await page.locator("#next").click();
+  await choice(page, 2).click();
+  await page.locator("#next").click();
+  await expect(page.locator("#msg")).toHaveText(/^Good job! You got 1 of 2\. Let's practise again!/);
+  await expect(page.locator("#stage .shield")).toHaveCount(0);
+  await page.locator("#practise").click();
+  await expect(page.locator("#progress .dot")).toHaveCount(1);
+  await choice(page, 3).click();
+  await page.locator("#next").click();
+  await expect(page.locator("#stage .win .shield")).toBeVisible();
 });
 
 test("keyboard focus stays on the game after taking a thing out and after a right answer", async ({ page, isMobile }) => {

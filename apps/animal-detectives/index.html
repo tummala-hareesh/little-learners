@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Animal Detectives</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20x%3D%226%22%20y%3D%2224%22%20width%3D%2270%22%20height%3D%2270%22%20rx%3D%2222%22%20fill%3D%22%234cc9f0%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%227%22/%3E%3Cpath%20d%3D%22M28%2042V76H56%22%20fill%3D%22none%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpolygon%20points%3D%2276.0%2C2.0%2081.9%2C15.9%2096.9%2C17.2%2085.5%2C27.1%2088.9%2C41.8%2076.0%2C34.0%2063.1%2C41.8%2066.5%2C27.1%2055.1%2C17.2%2070.1%2C15.9%22%20fill%3D%22%23ffd23f%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%226%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -71,6 +72,7 @@ main {
 #progress { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; min-height: 18px; }
 .dot { width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--slot-edge); }
 .dot.loop { border-radius: 4px; }
+.dot.lost { background: #c9d6e6; box-shadow: none; }
 .dot.on { background: var(--ok); box-shadow: none; }
 .dot.cur { outline: 3px solid var(--ink); outline-offset: 2px; }
 #prompt {
@@ -268,6 +270,31 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* round rules: the victory shield, Practise again, a locked answer */
+.win { display: grid; place-items: center; }
+.win .shield { width: clamp(120px, min(36vw, 24vh), 200px); height: auto; animation: shieldIn 0.7s ease-out both; }
+@keyframes shieldIn { from { transform: scale(0.4) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.practise { min-height: 60px; padding: 0 28px; border-radius: 999px; border: 3px solid #1d3557; background: #ffd23f;
+  color: #1d3557; font: 700 clamp(1.1rem, 4.5vw, 1.5rem) Fredoka, "Trebuchet MS", system-ui, sans-serif; cursor: pointer; box-shadow: 0 5px 0 #1d3557; }
+.practise:active { transform: translateY(3px); box-shadow: 0 2px 0 #1d3557; }
+.practise:focus-visible { outline: 4px solid #1d3557; outline-offset: 4px; }
+.answer { outline: 5px dashed #1d3557 !important; outline-offset: 2px; }
+.tried { opacity: 0.4; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .win .shield { animation: none; } }
+/* ---------- settings gate (the same in every game) ---------- */
+#settingsBtn { position: relative; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+#settingsBtn.holding { background: #ffd23f; }
+#settingsBtn.holding::after { content: ""; position: absolute; inset: -5px; border-radius: inherit; border: 4px solid #1d3557;
+  pointer-events: none; animation: gate-fill 2s linear forwards; }
+@keyframes gate-fill { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+#settingsBtn.nudge { animation: gate-nudge 0.4s; }
+@keyframes gate-nudge { 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
+@media (prefers-reduced-motion: reduce) {
+  #settingsBtn.holding::after { animation: none; }
+  #settingsBtn.nudge { animation: none; outline: 4px dashed #1d3557; }
+}
+/* ---------- end settings gate ---------- */
 </style>
 </head>
 <body>
@@ -351,7 +378,7 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
   </div>
   <div class="head-right">
     <div id="stars" aria-label="Stars">⭐ 0</div>
-    <button class="chip" id="settingsBtn" aria-expanded="false" aria-label="Settings">⚙️</button>
+    <button class="chip" id="settingsBtn" aria-expanded="false" aria-label="Settings (grown-ups: press and hold)">⚙️</button>
   </div>
 </header>
 
@@ -617,6 +644,8 @@ const ANIMALS = [
 const PRAISE = ["Amazing!", "You found the clue!", "Super detective!", "Wow, you're a star!", "Hooray!"];
 // Spoken text for the device voices (the clip files use the same words)
 const PHRASES = {
+  "here-it-is": "Here it is!", "all-right": "You got them all! Here is your shield!",
+  "practise-again": "Good job! Let's practise again.", "lets-practise": "Let's practise!",
   "pick-animal": "Pick an animal to look at!", "which-group": "Which group is it in?", "try-again": "Try again!",
   "is-a": "is a", "is-an": "is an", "change-1": "A tadpole!", "change-2": "Now it has legs!",
   "great": "Great detective work! Can you spot an animal outside, with a grown-up?",
@@ -729,7 +758,7 @@ function makeDeck() {
   if (mode === "quiz") return quizItems(roundSize);
   return [...meetItems(), ...quizItems(roundSize)];
 }
-function freshState() { return { solved: false, tries: 0, missed: [], picked: null, group: null, at: 0, change: 0 }; }
+function freshState() { return { solved: false, lost: false, tries: 0, missed: [], picked: null, group: null, at: 0, change: 0 }; }
 // A meet item with no animal picked yet shows the picker.
 function picking(q, st) { return q.type === "meet" && !st.group; }
 function beatOf(st) { const g = groupOf(st.group); return g ? g.beats[st.at] || null : null; }
@@ -922,6 +951,47 @@ function wordFor(q, st) {
 }
 
 /* ---------- game flow ---------- */
+/* ---------- round rules (the same block is in every Little Learners game; golden rules R1-R15) ---------- */
+// Pick-one questions: a burst of taps counts once; 1st wrong tap = "Try again!", 2nd wrong tap locks the
+// question as missed and shows + says the right answer. Right on either tap counts. The victory shield
+// shows only when every question is right; otherwise "Good job! Let's practise again" replays the missed ones.
+const SHIELD = '<svg class="shield" viewBox="0 -6 120 128" role="img" aria-label="Victory shield"><path d="M60 14L102 28V62C102 90 84 108 60 118C36 108 18 90 18 62V28Z" fill="#ff8fab" stroke="#1d3557" stroke-width="5" stroke-linejoin="round"/><path d="M60 24L92 35V62C92 84 78 98 60 106C42 98 28 84 28 62V35Z" fill="#fff8e6" stroke="#1d3557" stroke-width="3" stroke-linejoin="round" opacity="0.95"/><circle cx="55" cy="60" r="14" fill="#e8f7fd" stroke="#1d3557" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M65 70L78 83" stroke="#1d3557" stroke-width="7" stroke-linecap="round"/><polygon points="60.0,-7.0 64.1,2.3 74.3,3.4 66.7,10.2 68.8,20.1 60.0,15.0 51.2,20.1 53.3,10.2 45.7,3.4 55.9,2.3" fill="#ffd23f" stroke="#1d3557" stroke-width="4" stroke-linejoin="round"/></svg>';
+const RETRIES = 1;                         // wrong taps allowed before the question locks
+const TAP_GAP = 350;                       // ms: a double tap or a mash inside this counts once
+let tapLock = 0, tapOn = null;
+function tapBusy() {                       // true for a second tap on the same question within TAP_GAP
+  const t = Date.now(), st = states[index];
+  if (tapOn === st && t < tapLock) return true;
+  tapOn = st;
+  tapLock = t + TAP_GAP;
+  return false;
+}
+function isLocked(st) { return !!(st.solved || st.lost); }
+function rightCount() { return states.filter(s => s.solved).length; }
+function allRight() { return deck.length > 0 && rightCount() === deck.length; }
+function anyAnswered() { return states.some(s => s.solved || s.lost || s.tries); }
+function finishClips() { return [allRight() ? "all-right" : anyAnswered() ? "practise-again" : "lets-practise"]; }
+function finishText() {
+  const n = rightCount(), stars = n ? " " + "⭐".repeat(n) : "";
+  if (!anyAnswered()) return "Let's practise!";
+  return allRight() ? `You got ${n} of ${n}! Here is your shield!${stars}` : `Good job! You got ${n} of ${deck.length}. Let's practise again!${stars}`;
+}
+function finishHTML() {
+  return allRight()
+    ? `<div class="win">${SHIELD}</div>`
+    : '<button id="practise" class="practise" type="button">🔁 Practise again</button>';
+}
+function practiseAgain() {                 // a short round of just the missed and skipped ones
+  logged = false;
+  stopAudio();
+  deck = deck.filter((_, i) => !states[i].solved);
+  states = deck.map(freshState);
+  index = 0;
+  renderQuestion();
+  sayPrompt();
+}
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#practise")) practiseAgain(); });
+
 function newGame() {
   logged = false;
   stopAudio();
@@ -943,7 +1013,7 @@ function renderDots() {
   box.innerHTML = "";
   deck.forEach((q, i) => {
     const d = document.createElement("span");
-    d.className = "dot" + (q.type === "meet" ? " loop" : "") + (states[i] && states[i].solved ? " on" : "") + (i === index ? " cur" : "");
+    d.className = "dot" + (q.type === "meet" ? " loop" : "") + (states[i] && states[i].solved ? " on" : "") + (states[i] && states[i].lost ? " lost" : "") + (i === index ? " cur" : "");
     box.appendChild(d);
   });
   box.setAttribute("aria-label", `${Math.min(index + 1, deck.length)} of ${deck.length}`);
@@ -956,8 +1026,8 @@ function renderChoices(q, st) {
   q.choices.forEach(k => {
     const g = groupOf(k);
     const b = document.createElement("button");
-    b.className = "choice" + (st.solved && k === right ? " done" : "") +
-      (!st.solved && st.missed.includes(k) ? " faded" : "") + (!st.solved && st.picked === k ? " picked" : "");
+    b.className = "choice" + (k === right ? (st.solved ? " done" : st.lost ? " answer" : "") : "") +
+      (!isLocked(st) && st.missed.includes(k) ? " faded" : "");
     b.dataset.value = k;
     b.setAttribute("aria-label", g.name);
     b.innerHTML = `<svg class="cue" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#cue-${k}"/></svg><span aria-hidden="true">${g.name}</span>`;
@@ -965,7 +1035,7 @@ function renderChoices(q, st) {
   });
 }
 function msgFor(q, st) {
-  if (q.type === "quiz") return st.solved ? animalOf(q.animal).clue : "Tap a group to hear it. Tap it again to pick it!";
+  if (q.type === "quiz") return st.solved ? animalOf(q.animal).clue : st.lost ? `Here it is! ${answerText(animalOf(q.animal))}` : "Tap its group!";
   if (!st.group) return "Which one has a clue for you? 🔍";
   if (st.solved) return groupOf(st.group).is;
   if (beatOf(st).steps && st.change) return PHRASES[`change-${st.change}`];
@@ -989,7 +1059,7 @@ function renderQuestion(play = null) {
 }
 function renderFinish() {
   const n = solvedCount();
-  if (!logged) { logged = true; recordRound("animal-detectives", n); }
+  if (!logged && anyAnswered()) { logged = true; recordRound("animal-detectives", n); }
   sceneTimers.forEach(clearTimeout);
   $("progress").innerHTML = "";
   $("progress").setAttribute("aria-label", "All done");
@@ -1000,13 +1070,12 @@ function renderFinish() {
   if (!fin) {
     fin = document.createElement("div");
     fin.id = "finish";
-    fin.innerHTML = '<span class="emo" role="img" aria-label="Magnifying glass">🔍</span>' +
-      "<span>Can you spot an animal outside, with a grown-up? 🐦</span>";
     $("stage").appendChild(fin);
   }
+  fin.innerHTML = finishHTML() + "<span>Can you spot an animal outside, with a grown-up? 🐦</span>";
   $("choices").innerHTML = "";
   showWord("");
-  $("msg").textContent = n ? `You got ${n} ${n === 1 ? "star" : "stars"}! ${"⭐".repeat(n)}` : "Let's play again! 🔁";
+  $("msg").textContent = finishText();
   clearTimeout(hintTimer);
   setNav();
 }
@@ -1014,7 +1083,7 @@ function setNav() {
   const finished = index >= deck.length;
   if (!finished && $("finish")) $("finish").remove();
   $("back").disabled = index === 0;
-  $("next").textContent = finished ? "🔁" : (index === deck.length - 1 ? "🏆" : "▶");
+  $("next").textContent = finished ? "🔁" : (index === deck.length - 1 ? "🏁" : "▶");
   $("next").setAttribute("aria-label", finished ? "Play again" : (index === deck.length - 1 ? "Finish" : "Next"));
   $("sayBtn").disabled = finished;
   $("hintBtn").disabled = finished;
@@ -1024,7 +1093,7 @@ function goNext() {
   index++;
   renderQuestion();
   if (index < deck.length) sayPrompt();
-  else playSequence(["great"]);
+  else playSequence(finishClips());
 }
 function goBack() {
   if (index === 0) return;
@@ -1112,14 +1181,7 @@ function tapTarget(name, btn) {
 function tapChoice(value, btn) {
   if (index >= deck.length) return;
   const q = deck[index], st = states[index];
-  if (q.type !== "quiz" || st.solved) return;
-  if (st.picked !== value) {
-    st.picked = value;
-    document.querySelectorAll("#choices .choice").forEach(c => c.classList.toggle("picked", c === btn));
-    playSequence([`grp-${value}`]);
-    resetHint();
-    return;
-  }
+  if (q.type !== "quiz" || isLocked(st) || st.missed.includes(value) || tapBusy()) return;
   choose(value, btn);
 }
 // A wrong answer wobbles and fades (it can still be picked) and the clue plays again; after two misses the
@@ -1130,17 +1192,25 @@ function choose(value, btn) {
   if (value !== animalOf(q.animal).group) {
     st.tries++;
     if (!st.missed.includes(value)) st.missed.push(value);
-    if (btn) { btn.classList.remove("picked"); btn.classList.add("faded"); }
+    if (st.tries > RETRIES) { lockMissed(); return; }
+    if (btn) btn.classList.add("faded");
     wobble(btn);
     beep(220, 0.15, "sine");
     $("msg").textContent = `Try again! ${animalOf(q.animal).clue}`;
     look();
-    playSequence(["try-again", `clue-${q.animal}`]);
+    playSequence([`grp-${value}`, "try-again", `clue-${q.animal}`]);
     resetHint();
-    if (st.tries >= 2) markHint();
     return;
   }
   celebrate();
+}
+// Second wrong tap: lock the question, show the right group and say it. Never "wrong".
+function lockMissed() {
+  const q = deck[index];
+  states[index].lost = true;
+  clearTimeout(hintTimer);
+  renderQuestion();
+  playSequence(["here-it-is", ...answerClips(q.animal)]);
 }
 function celebrate() {
   const q = deck[index], st = states[index];
@@ -1342,7 +1412,37 @@ $("sayBtn").addEventListener("click", () => { audio(); sayPrompt(); });
 $("hintBtn").addEventListener("click", () => { audio(); showHint(); });
 $("next").addEventListener("click", () => { audio(); goNext(); });
 $("back").addEventListener("click", () => { audio(); goBack(); });
-$("settingsBtn").addEventListener("click", () => setSettings(!$("setup").classList.contains("open")));
+/* ---------- settings gate (the same in every game) ---------- */
+// Changing a setting starts a new game, so a child can't open settings by accident: hold ⚙ for SETTINGS_HOLD ms
+// (or hold Enter/Space on it). A quick tap only nudges it. Once open, one tap closes them.
+const SETTINGS_HOLD = 2000;
+const gate = { timer: null, opened: false, key: false };
+const setupOpen = () => $("setup").classList.contains("open");
+function gateStart() {
+  if (gate.timer || setupOpen()) return;
+  gate.opened = false;
+  $("settingsBtn").classList.add("holding");
+  gate.timer = setTimeout(() => { gateStop(); gate.opened = true; setSettings(true); }, SETTINGS_HOLD);
+}
+function gateStop() { clearTimeout(gate.timer); gate.timer = null; $("settingsBtn").classList.remove("holding"); }
+function gateNudge() { const b = $("settingsBtn"); b.classList.remove("nudge"); void b.offsetWidth; b.classList.add("nudge"); }
+$("settingsBtn").addEventListener("pointerdown", () => { if (setupOpen()) gate.opened = false; else gateStart(); });
+["pointerup", "pointerleave", "pointercancel"].forEach(ev => $("settingsBtn").addEventListener(ev, gateStop));
+$("settingsBtn").addEventListener("contextmenu", e => e.preventDefault());
+$("settingsBtn").addEventListener("keydown", e => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  if (gate.key || !setupOpen()) e.preventDefault();
+  if (!setupOpen() && !e.repeat) { gate.key = true; gateStart(); }
+});
+$("settingsBtn").addEventListener("keyup", e => {
+  if ((e.key === "Enter" || e.key === " ") && gate.key) { e.preventDefault(); gate.key = false; gate.opened = false; gateStop(); }
+});
+$("settingsBtn").addEventListener("blur", () => { gate.key = false; gateStop(); });
+$("settingsBtn").addEventListener("click", () => {
+  if (gate.opened) { gate.opened = false; return; }
+  if (setupOpen()) setSettings(false); else gateNudge();
+});
+/* ---------- end settings gate ---------- */
 document.addEventListener("click", e => {
   if (!$("setup").classList.contains("open")) return;
   if ($("setup").contains(e.target) || $("settingsBtn").contains(e.target)) return;

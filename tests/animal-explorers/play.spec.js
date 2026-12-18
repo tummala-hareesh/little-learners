@@ -1,6 +1,7 @@
 // Browser play-through tests for Animal Explorers.
 const { test, expect } = require("@playwright/test");
-const { openApp, playedClips, clipExists, swipe } = require("../helpers");
+const TAP_GAP = 400; // ms, longer than the game's one-tap window (golden rule R1)
+const { openApp, playedClips, clipExists, swipe, toggleSettings } = require("../helpers");
 
 const current = (page) =>
   page.evaluate(() => {
@@ -83,7 +84,7 @@ test("Winter ways: the monarch butterfly goes on a trip and flies off the card",
   await expect(page.locator("#card")).toHaveAttribute("aria-label", "A monarch butterfly");
 });
 
-test("a wrong answer wobbles, fades and says Try again; the second miss makes the right one glow", async ({ page }) => {
+test("a wrong answer wobbles, fades and says Try again; the second miss locks and shows the answer", async ({ page }) => {
   await setDeck(page, [{ winter: "owl" }]);
   await choice(page, "sleep").click();
   await expect(choice(page, "sleep")).toHaveClass(/wobble/);
@@ -92,15 +93,16 @@ test("a wrong answer wobbles, fades and says Try again; the second miss makes th
   await expect(page.locator("#stars")).toHaveText("⭐ 0");
   await expect(page.locator(".hint")).toHaveCount(0);
   await expect.poll(() => spoken(page)).toEqual(["Try again!", "owl", "What does it do in winter?"]);
+  await page.waitForTimeout(TAP_GAP);
   await choice(page, "trip").click();
-  await expect(choice(page, "stay")).toHaveClass(/hint/);
-  await choice(page, "stay").click({ force: true }); // it pulses, so it is never "stable"
-  await expect(page.locator("#stars")).toHaveText("⭐ 1");
-  await expect(page.locator("#fx")).toHaveText("🧣");
-  await expect(page.locator("#msg")).toHaveText(/It stays and keeps warm! Owls fluff up their feathers to keep warm\.$/);
-  // tapping again after solving changes nothing
-  await choice(page, "sleep").click();
-  await expect(choice(page, "sleep")).not.toHaveClass(/wobble/);
+  await expect(choice(page, "stay")).toHaveClass(/answer/);
+  await expect(page.locator("#msg")).toHaveText(/^Here it is! It stays and keeps warm!/);
+  await expect.poll(async () => (await spoken(page)).includes("Here it is!")).toBe(true);
+  // locked: the right answer now changes nothing
+  await page.waitForTimeout(TAP_GAP);
+  await choice(page, "stay").click();
+  await expect(page.locator("#stars")).toHaveText("⭐ 0");
+  await expect(page.locator("#progress .dot.lost")).toHaveCount(1);
   await expect(page.locator("body")).not.toContainText(/wrong/i);
 });
 
@@ -112,6 +114,7 @@ test("Animal groups: fur, feathers, fins; a whale is a mammal", async ({ page })
   await expect(choice(page, "mammal")).toHaveAttribute("aria-label", "Mammal: fur");
   await choice(page, "fish").click();
   await expect(page.locator("#msg")).toHaveText("Try again!");
+  await page.waitForTimeout(TAP_GAP);
   await choice(page, "mammal").click();
   await expect(page.locator("#prompt")).toHaveText("A whale is a mammal!");
   await expect(page.locator("#stars")).toHaveText("⭐ 1");
@@ -126,7 +129,7 @@ test("Animal groups: articles are right (An owl is a bird)", async ({ page }) =>
 });
 
 test("Big explorer adds scales and six legs; An ant is an insect", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await chip(page, "level", "big").click();
   await chip(page, "mode", "groups").click();
   await page.keyboard.press("Escape");
@@ -142,7 +145,7 @@ test("Big explorer adds scales and six legs; An ant is an insect", async ({ page
 });
 
 test("Little explorer never asks about reptiles or insects", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await chip(page, "mode", "groups").click();
   await chip(page, "round", 10).click();
   expect(await page.evaluate(() => deck.every((q) => ["mammal", "bird", "fish"].includes(q.animal.group)))).toBe(true);
@@ -163,6 +166,7 @@ test("keys: 1–3 pick an answer; Up/Down move focus and Enter taps", async ({ p
   await setDeck(page, [{ winter: "fox" }, { groups: "penguin" }]);
   await page.keyboard.press("1");
   await expect(page.locator("#msg")).toHaveText("Try again!");
+  await page.waitForTimeout(TAP_GAP);
   await page.keyboard.press("3");
   await expect(page.locator("#stars")).toHaveText("⭐ 1");
   await page.keyboard.press("ArrowRight");
@@ -200,20 +204,42 @@ test("finishing a full round shows the score, points outside, and Play again res
     await expect(page.locator("#stars")).toHaveText(`⭐ ${i + 1}`);
     await page.locator("#next").click();
   }
-  await expect(page.locator("#msg")).toHaveText(/^You got 8 of 8 right!/);
+  await expect(page.locator("#msg")).toHaveText(/^You got 8 of 8! Here is your shield!/);
+  await expect(page.locator("#finish .win .shield")).toBeVisible();
+  await expect(page.locator("#finish")).not.toContainText("🏆");
   await expect(page.locator("#finish")).toContainText("Can you spot a bird outside, with a grown-up?");
   await expect(page.locator("#next")).toHaveAttribute("aria-label", "Play again");
   await expect(page.locator("#sayBtn")).toBeDisabled();
-  await expect.poll(() => spoken(page)).toContain("Great exploring! Can you spot a bird outside, with a grown-up?");
+  await expect.poll(() => spoken(page)).toContain("You got them all! Here is your shield!");
   await page.locator("#next").click();
   expect((await current(page)).index).toBe(0);
   await expect(page.locator("#stars")).toHaveText("⭐ 0");
 });
 
-test("finishing with no stars still gets a happy message", async ({ page }) => {
+test("skipping everything gets Let's practise, no shield and no round logged", async ({ page }) => {
   await setDeck(page, [{ winter: "frog" }]);
   await page.locator("#next").click();
-  await expect(page.locator("#msg")).toHaveText("Let's play again! 🔁");
+  await expect(page.locator("#msg")).toHaveText("Let's practise!");
+  await expect(page.locator("#finish .shield")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("ll.plays"))).toBeNull();
+});
+
+test("a missed question: Good job, no shield, and Practise again replays just that one", async ({ page }) => {
+  await setDeck(page, [{ winter: "owl" }, { groups: "whale" }]);
+  await choice(page, "sleep").click();
+  await page.waitForTimeout(TAP_GAP);
+  await choice(page, "trip").click();
+  await page.locator("#next").click();
+  await choice(page, "mammal").click();
+  await page.locator("#next").click();
+  await expect(page.locator("#msg")).toHaveText(/^Good job! You got 1 of 2\. Let's practise again!/);
+  await expect(page.locator("#finish .shield")).toHaveCount(0);
+  await page.locator("#practise").click();
+  await expect(page.locator("#progress .dot")).toHaveCount(1);
+  await expect(page.locator("#prompt")).toContainText("Owl");
+  await choice(page, "stay").click();
+  await page.locator("#next").click();
+  await expect(page.locator("#finish .win .shield")).toBeVisible();
 });
 
 test("arrow keys move between questions; browser shortcuts don't", async ({ page, isMobile }) => {
@@ -235,7 +261,7 @@ test("swipe left goes to the next question, swipe right goes back", async ({ pag
 });
 
 test("settings: game type, level and round size each start a new game; Esc closes", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await chip(page, "round", 5).click();
   await expect(page.locator("#progress .dot")).toHaveCount(5);
   await expect(chip(page, "round", 5)).toHaveAttribute("aria-pressed", "true");
@@ -260,7 +286,7 @@ test("no missing audio (404) during play in either voice", async ({ page }) => {
   await setDeck(page, [{ winter: "reindeer" }, { groups: "puffer" }]);
   await choice(page, "stay").click();
   await choice(page, "trip").click();
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await page.locator("#voice").selectOption("boy");
   await page.keyboard.press("Escape");
   await page.locator("#next").click();

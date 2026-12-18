@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Learners Cloud Builders · book interior</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Print-on-demand interior: 8.5 × 11 in, black ink, no bleed. Not part of the website (tools/build-site.sh
+   publishes index.html, apps/ and hub/ only). Make the PDF and the low-res previews with: node tools/book.js cloud-makers
+   Margins: KDP asks for ≥ 0.375 in inside (24–150 pages) and ≥ 0.25 in outside; these are wider on purpose. */
+@page { size: 8.5in 11in; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "Fredoka", "Trebuchet MS", system-ui, sans-serif; color: #111; background: #ddd; }
+.page {
+  width: 8.5in; height: 11in; overflow: hidden; position: relative; background: #fff;
+  padding: 0.6in 0.5in 0.75in 0.75in; display: flex; flex-direction: column;
+  break-after: page;
+}
+.page.even { padding-left: 0.5in; padding-right: 0.75in; }  /* left-hand page: the spine is on the right */
+@media screen { .page { margin: 0.25in auto; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2); } }
+@media print { body { background: #fff; } .page { margin: 0; } }
+.num { position: absolute; bottom: 0.4in; font-size: 10pt; color: #444; }
+.page:not(.even) .num { right: 0.5in; }
+.page.even .num { left: 0.5in; }
+
+h1 { font-size: 40pt; margin: 0 0 0.1in; line-height: 1.05; }
+h2 { font-size: 30pt; margin: 0 0 0.08in; line-height: 1.1; }
+p { font-size: 14pt; line-height: 1.4; margin: 0 0 0.12in; }
+.lead { font-size: 16pt; }
+.tag { display: inline-block; border: 1.5pt solid #111; border-radius: 99px; padding: 1pt 9pt; font-size: 11pt; vertical-align: middle; margin-left: 8pt; }
+svg { display: block; }
+svg .o { fill: none; stroke: #111; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+svg .trace { fill: none; stroke: #111; stroke-width: 2.2; stroke-dasharray: 7 7; stroke-linecap: round; }
+svg .h { stroke-dasharray: 9 8; stroke-width: 2.2; }
+/* The interior prints in black ink: show it that way here and in the previews. */
+.page { filter: grayscale(1); }
+.e { font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; filter: grayscale(1) contrast(1.15); line-height: 1; display: inline-block; }
+svg .trace, .trace { fill: none; stroke: #111; stroke-width: 1.6; stroke-dasharray: 4 3; stroke-linecap: round; stroke-linejoin: round; }
+.out { fill: #fff; stroke: #111; stroke-width: 2.5; stroke-linejoin: round; }
+
+.line { border-bottom: 1.5pt solid #111; flex: 1; min-width: 1.5in; height: 0.3in; display: inline-block; }
+.ask { display: flex; gap: 0.15in; align-items: flex-end; font-size: 15pt; margin: 0.1in 0; }
+.box { border: 1.5pt solid #111; border-radius: 0.15in; }
+.drawbox { border: 1.5pt dashed #111; border-radius: 0.15in; flex: 1; min-height: 1.4in; padding: 0.08in 0.12in; font-size: 12pt; color: #444; }
+.grid { display: grid; gap: 0.12in; }
+.cell { border: 1.5pt solid #111; border-radius: 0.15in; padding: 0.08in; text-align: center; font-size: 12pt; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1.2pt solid #111; padding: 0.06in 0.1in; font-size: 13pt; text-align: left; }
+
+/* Peek mode (?peek=N): one page, tiny, stamped PREVIEW: what tools/book.js photographs. */
+body.peek { background: #fff; }
+body.peek .page { display: none; margin: 0; box-shadow: none; }
+body.peek .page.shown { display: flex; transform: scale(var(--peek, 0.25)); transform-origin: 0 0; }
+body.peek .page.shown::after {
+  content: "PREVIEW"; position: absolute; top: 45%; left: -10%; right: -10%; text-align: center;
+  font-size: 110pt; font-weight: 700; color: rgba(0, 0, 0, 0.16); transform: rotate(-35deg); letter-spacing: 8pt;
+}
+</style>
+</head>
+<body>
+<div id="book"></div>
+<script>
+/* ---------- content (from the app, so the book matches the game) ---------- */
+const BOOK = {
+  title: "Cloud Builders",
+  series: "Little Learners",
+  app: "Cloud Makers",
+  subtitle: "Sun, clouds, rain and snow: 30 pages about the water cycle for ages 3–6",
+  site: "tummala-hareesh.github.io/little-learners",
+  // Interior pages shown as low-quality previews in the grown-ups extras page (apps/cloud-makers/extras/).
+  peeks: [1, 4, 5, 15],
+};
+// The game's four steps of the water cycle (STEPS) and its warm/cold air (AIRS), with the same words.
+const STEPS = [{"k": "evap", "word": "Evaporation", "e": "☀️", "target": "sun", "line": "The sun warms the water. It floats up, so tiny you can't see it. That's called evaporation!"}, {"k": "cond", "word": "Condensation", "e": "☁️", "target": "wind", "line": "High up, the air is cold. Tiny drops huddle together and make a cloud. That's called condensation!"}, {"k": "prec", "word": "Precipitation", "e": "🌧️", "target": "cloud", "line": "The cloud gets full and heavy. Down comes the rain! That's called precipitation!", "snow": "It's so cold, the drops freeze. Down comes the snow! That's precipitation too!"}, {"k": "coll", "word": "Collection", "e": "🌊", "target": "sea", "line": "The rain runs down the hill back to the sea. That's called collection!", "snow": "The snow melts and runs down the hill back to the sea. That's called collection!"}];
+const AIRS = [{"k": "warm", "e": "☀️", "say": "Warm", "label": "Warm air"}, {"k": "cold", "e": "❄️", "say": "Cold", "label": "Cold air"}];
+// The water cycle drawing: with labels, and with empty boxes to fill.
+const CYCLE = "<path d=\"M0 170 Q20 162 40 170 T80 170 T120 170 T160 170 V200 H0Z\" fill=\"#fff\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M150 200 L215 110 L245 140 L270 105 L300 140 V200Z\" fill=\"#fff\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"38\" cy=\"38\" r=\"17\" fill=\"#fff\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M62.0 38.0 L69.0 38.0\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M55.0 55.0 L59.9 59.9\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M38.0 62.0 L38.0 69.0\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M21.0 55.0 L16.1 59.9\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M14.0 38.0 L7.0 38.0\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M21.0 21.0 L16.1 16.1\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M38.0 14.0 L38.0 7.0\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M55.0 21.0 L59.9 16.1\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M160 70 Q150 45 175 45 Q185 22 210 35 Q235 22 245 45 Q268 48 260 70 Z\" fill=\"#fff\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M185 80 l-4 10\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M205 84 l-4 10\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M225 80 l-4 10\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M195 98 l-4 10\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M215 100 l-4 10\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M240 92 l-4 10\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M70 158 Q60 120 80 95\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" stroke-dasharray=\"5 5\"/><path d=\"M100 158 Q92 120 110 90\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" stroke-dasharray=\"5 5\"/><path d=\"M74 99 L80 95 L82 102 M104 94 L110 90 L112 97\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M115 60 Q130 45 150 50\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M146 44 L152 50 L144 54\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M205 170 Q170 185 150 175\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M156 170 L149 175 L156 181\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><text x=\"20\" y=\"125\" font-size=\"11\" font-weight=\"700\" font-family=\"Fredoka, sans-serif\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"4\">Evaporation</text><text x=\"120\" y=\"20\" font-size=\"11\" font-weight=\"700\" font-family=\"Fredoka, sans-serif\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"4\">Condensation</text><text x=\"240\" y=\"120\" font-size=\"11\" font-weight=\"700\" font-family=\"Fredoka, sans-serif\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"4\">Precipitation</text><text x=\"175\" y=\"196\" font-size=\"11\" font-weight=\"700\" font-family=\"Fredoka, sans-serif\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"4\">Collection</text>";
+const CYCLE_BLANK = "<path d=\"M0 170 Q20 162 40 170 T80 170 T120 170 T160 170 V200 H0Z\" fill=\"#fff\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M150 200 L215 110 L245 140 L270 105 L300 140 V200Z\" fill=\"#fff\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"38\" cy=\"38\" r=\"17\" fill=\"#fff\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M62.0 38.0 L69.0 38.0\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M55.0 55.0 L59.9 59.9\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M38.0 62.0 L38.0 69.0\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M21.0 55.0 L16.1 59.9\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M14.0 38.0 L7.0 38.0\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M21.0 21.0 L16.1 16.1\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M38.0 14.0 L38.0 7.0\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M55.0 21.0 L59.9 16.1\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M160 70 Q150 45 175 45 Q185 22 210 35 Q235 22 245 45 Q268 48 260 70 Z\" fill=\"#fff\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M185 80 l-4 10\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M205 84 l-4 10\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M225 80 l-4 10\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M195 98 l-4 10\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M215 100 l-4 10\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M240 92 l-4 10\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M70 158 Q60 120 80 95\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" stroke-dasharray=\"5 5\"/><path d=\"M100 158 Q92 120 110 90\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" stroke-dasharray=\"5 5\"/><path d=\"M74 99 L80 95 L82 102 M104 94 L110 90 L112 97\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M115 60 Q130 45 150 50\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M146 44 L152 50 L144 54\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M205 170 Q170 185 150 175\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M156 170 L149 175 L156 181\" stroke=\"#111\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"16\" y=\"112\" width=\"72\" height=\"18\" rx=\"4\" fill=\"#fff\" stroke=\"#111\" stroke-width=\"1.4\"/><rect x=\"116\" y=\"7\" width=\"72\" height=\"18\" rx=\"4\" fill=\"#fff\" stroke=\"#111\" stroke-width=\"1.4\"/><rect x=\"236\" y=\"107\" width=\"72\" height=\"18\" rx=\"4\" fill=\"#fff\" stroke=\"#111\" stroke-width=\"1.4\"/><rect x=\"171\" y=\"183\" width=\"72\" height=\"18\" rx=\"4\" fill=\"#fff\" stroke=\"#111\" stroke-width=\"1.4\"/>";
+
+/* ---------- drawing (the same helpers in every Little Learners book) ---------- */
+// The Little Learners logo (one colour: the book's interior is black ink).
+const LOGO = '<g stroke="#111111" stroke-width="8" stroke-linejoin="round"><rect x="14" y="78" width="74" height="74" rx="18" fill="#ffffff"/><rect x="96" y="78" width="74" height="74" rx="18" fill="#ffffff"/></g><path d="M38 96V134H64" fill="none" stroke="#111111" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 96V134H146" fill="none" stroke="#111111" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M51.4 31.1L41.8 28.5" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M62.3 12.3L55.2 5.2" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M121.7 12.3L128.8 5.2" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M132.6 31.1L142.2 28.5" stroke="#111111" stroke-width="8" stroke-linecap="round"/><polygon points="85.3,10.7 98.1,28.3 119.7,26.0 106.9,43.6 115.8,63.4 95.1,56.7 79.0,71.2 79.0,49.5 60.2,38.7 80.9,32.0" fill="#ffffff" stroke="#111111" stroke-width="8.0" stroke-linejoin="round"/>';
+const svg = (inner, size, box = "0 0 200 200") => `<svg viewBox="${box}" style="width:${size};height:${size}" aria-hidden="true">${inner}</svg>`;
+const emo = (e, size) => `<span class="e" style="font-size:${size}" aria-hidden="true">${e}</span>`;
+const article = w => /^[aeiou]/i.test(w) ? "an" : "a";
+const cap = w => w[0].toUpperCase() + w.slice(1);
+const orList = list => list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} or ${list[list.length - 1]}`;
+const andList = list => list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
+// Dotted letters or numbers to trace with a finger, then a crayon.
+function trace(text, height, size = 100) {
+  const w = Math.max(70, Math.round(text.length * size * 0.64) + 12);
+  return `<svg viewBox="0 0 ${w} ${Math.round(size * 1.05)}" style="height:${height};max-width:100%" aria-hidden="true">` +
+    `<text x="${w / 2}" y="${Math.round(size * 0.86)}" text-anchor="middle" font-size="${size}" font-weight="600" ` +
+    `font-family="Fredoka, Trebuchet MS, sans-serif" class="trace">${text}</text></svg>`;
+}
+const blank = (w = "1.6in") => `<span class="line" style="min-width:${w};flex:none"></span>`;
+const drawbox = (text, h = "1.4in") => `<div class="drawbox" style="min-height:${h}">${text}</div>`;
+// A tick-list table: rows of [picture html, name, hint].
+function hunt(rows) {
+  return `<table style="flex:1">${rows.map(([pic, name, hint]) => `<tr><td style="width:0.8in;text-align:center">${pic}</td>` +
+    `<td style="font-size:15pt;width:1.9in">${name}</td><td style="font-size:12pt">${hint || ""}</td><td style="width:0.7in"></td></tr>`).join("")}</table>`;
+}
+// Draw-a-line matching: left and right columns with dots.
+function match(left, right) {
+  return `<div style="flex:1;display:grid;grid-template-columns:1fr 1fr;align-items:center;row-gap:0.08in">${left.map((l, i) =>
+    `<div style="display:flex;align-items:center;gap:0.2in;font-size:16pt">${l} <b>●</b></div>` +
+    `<div style="display:flex;align-items:center;gap:0.2in;justify-content:flex-end;font-size:16pt"><b>●</b> ${right[i]}</div>`).join("")}</div>`;
+}
+function certificate(title, line, pics) {
+  return `<div style="flex:1;border:4pt double #111;border-radius:0.3in;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:0.25in;padding:0.4in">
+  <div style="display:flex;gap:0.2in">${pics}</div>
+  <h1>${title}</h1>
+  <p class="lead" style="font-size:20pt"><span class="line" style="min-width:4in"></span></p>
+  <p class="lead">${line}</p>
+  <p class="lead">Date: <span class="line" style="min-width:2in"></span></p></div>`;
+}
+function titlePage(pics) {
+  return `<div style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:0.2in">
+  <div style="display:flex;justify-content:center">${svg(LOGO, "1.6in", "0 -4 184 160")}</div>
+  <p class="lead" style="letter-spacing:2pt">${BOOK.series.toUpperCase()}</p>
+  <h1 style="font-size:54pt">${BOOK.title}</h1>
+  <p class="lead">${BOOK.subtitle}</p>
+  <div style="display:flex;justify-content:center;gap:0.2in;margin:0.3in 0">${pics}</div>
+  <p>This book belongs to: <span class="line" style="min-width:3in"></span></p></div>`;
+}
+function grownUps(paras) {
+  return `<h2>For grown-ups</h2>
+  <p>This book goes with <b>${BOOK.app}</b>, a free, voice-narrated game in the Little Learners playroom
+  (${BOOK.site}). It uses the same words as the game, so the screen and the paper agree.</p>
+  ${paras}
+  <p><b>Safety.</b> Crayons and chunky pencils are best. Projects that need scissors need a grown-up. No small loose pieces for children under 3.</p>
+  <p style="margin-top:auto;font-size:11pt;color:#444">${BOOK.series} ${BOOK.title}. Text and drawings © 2026 Little Learners.
+  The game is free, with no accounts, no ads and no tracking.</p>`;
+}
+const pages = [];
+const add = (html, opts = {}) => pages.push({ html, ...opts });
+
+/* ---------- pages ---------- */
+
+const cyc = (art, w) => `<svg viewBox="0 0 325 205" style="width:${w}" aria-hidden="true">${art}</svg>`;
+const DO = {
+  evap: ["Put a wet cloth in the sun. Come back later. Where did the water go?", "Draw the sun warming the sea."],
+  cond: ["Breathe on a cold window. See the tiny drops? That's condensation!", "Draw a big fluffy cloud."],
+  prec: ["Listen to the rain. Is it a pitter-patter or a big storm?", "Draw rain falling from a cloud."],
+  coll: ["After rain, find a puddle. Where will the water go next?", "Draw a river running to the sea."],
+};
+// 1 · title
+add(titlePage(["☀️", "☁️", "🌧️", "🌊"].map(e => emo(e, "50pt")).join("")), { bare: true });
+// 2 · grown-ups
+add(grownUps(`<p><b>The water cycle.</b> The same water goes round and round: the sun warms it and it rises (evaporation), it cools into
+  clouds (condensation), falls as rain or snow (precipitation) and runs back to the sea (collection).</p>
+  <p><b>The big words.</b> Children love saying them. Use them with the simple words: “Evaporation: the water floats up!”</p>
+  <p><b>How to use it.</b> Read a step, then try its little experiment. Look at the sky together every day.</p>`));
+// 3 · contents
+add("", { contents: true });
+// 4 · overview
+add(`<h2>Round and round</h2><p class="lead">Water goes on a never-ending trip. It's called the water cycle.</p>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center">${cyc(CYCLE, "6.6in")}</div>
+  <p class="lead">Can you follow the arrows with your finger?</p>`, { section: "The water cycle" });
+// 5–12 · two pages per step
+STEPS.forEach((s, i) => {
+  add(`<h2>${i + 1}. ${s.word}</h2>
+    <div style="display:flex;justify-content:center;margin:0.15in 0">${emo(s.e, "130pt")}</div>
+    <p class="lead">${s.line}</p>
+    <div class="ask">Say it: ${s.word}! &nbsp; Trace it:</div>
+    <div style="display:flex;justify-content:center">${trace(s.word, "0.8in")}</div>
+    <p style="margin-top:0.15in"><b>Try it:</b> ${DO[s.k][0]}</p>`, { step: s.k });
+  add(`<h2>${s.word}</h2><p>${DO[s.k][1]}</p>${drawbox("", "7.4in")}`);
+});
+// 13 · snow
+const prec = STEPS.find(s => s.k === "prec"), coll = STEPS.find(s => s.k === "coll");
+add(`<h2>When it's cold: snow!</h2>
+  <div style="display:flex;justify-content:center;margin:0.2in 0">${emo("❄️", "120pt")}</div>
+  <p class="lead">${prec.snow}</p><p class="lead">${coll.snow}</p>
+  ${drawbox("Draw a snowy day. What would you build?", "3in")}`);
+// 14 · warm and cold air
+add(`<h2>Warm air, cold air</h2>
+  <div class="grid" style="grid-template-columns:1fr 1fr;flex:1">${AIRS.map(a =>
+    `<div class="cell" style="gap:0.15in">${emo(a.e, "90pt")}<b style="font-size:20pt">${a.label}</b><span>${a.k === "warm" ? "Warm air helps water float up." : "Cold air turns water into clouds, and rain into snow."}</span></div>`).join("")}</div>`);
+// 15 · label
+add(`<h2>Label the water cycle</h2><p>Write each word in its box: ${STEPS.map(s => `<b>${s.word}</b>`).join(", ")}.</p>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center">${cyc(CYCLE_BLANK, "6.6in")}</div>`, { section: "Weather games" });
+// 16 · order
+add(`<h2>What comes next?</h2><p>Number the pictures 1, 2, 3, 4 in the right order.</p>
+  <div class="grid" style="grid-template-columns:1fr 1fr;flex:1">${["prec", "evap", "coll", "cond"].map(k => {
+    const s = STEPS.find(x => x.k === k);
+    return `<div class="cell" style="gap:0.1in">${emo(s.e, "80pt")}<b>${s.word}</b><span class="box" style="width:0.7in;height:0.7in;display:inline-block"></span></div>`;
+  }).join("")}</div>
+  <p style="font-size:10pt;color:#555">For grown-ups: evaporation 1, condensation 2, precipitation 3, collection 4.</p>`);
+// 17 · what to wear
+add(`<h2>What should I wear?</h2><p>Draw a line from the weather to what you wear.</p>
+  ${match(["🌧️", "☀️", "❄️", "💨"].map(e => emo(e, "52pt")), ["🧤", "☂️", "🪁", "🧢"].map(e => emo(e, "52pt")))}
+  <p style="font-size:10pt;color:#555">For grown-ups: rain and an umbrella, sun and a cap, snow and gloves, wind and a kite. Other answers can be right too: ask why!</p>`);
+// 18 · weather diary
+add(`<h2>My weather week</h2><p>Draw the weather every day.</p>
+  <table style="flex:1">${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map(d =>
+    `<tr><td style="width:1.6in;font-size:15pt">${d}</td><td></td></tr>`).join("")}</table>`);
+// 19 · cloud shapes
+add(`<h2>Cloud pictures</h2><p>Lie down and look up. What shapes can you see in the clouds? Draw them!</p>
+  <div class="grid" style="grid-template-columns:1fr 1fr;flex:1">${[1, 2, 3, 4].map(() =>
+    `<div class="cell">${svg('<path d="M40 130 Q14 128 22 100 Q20 66 58 70 Q70 36 108 50 Q140 30 160 64 Q192 66 184 104 Q192 132 160 132 Z" class="o" style="stroke-dasharray:8 7"/>', "2.4in")}<span class="line" style="min-width:2in;flex:none"></span></div>`).join("")}</div>`);
+// 20 · experiment: evaporation
+add(`<h2>Experiment: the vanishing puddle</h2>
+  <p>1. On a sunny day, pour a cup of water on the ground. 2. Draw around the puddle with chalk.
+  3. Come back after one hour and draw around it again.</p>
+  ${drawbox("Draw your puddle, first and later.", "4in")}
+  <div class="ask">Where did the water go? ${blank("3.5in")}</div>
+  <p style="font-size:10pt;color:#555">For grown-ups: the sun warmed it, and it floated up into the air. Evaporation!</p>`);
+// 21 · experiment: condensation
+add(`<h2>Experiment: a cold glass</h2>
+  <p>1. Fill a glass with ice and water. 2. Wait a few minutes. 3. Touch the outside. Is it wet?</p>
+  <div style="display:flex;justify-content:center;margin:0.2in 0">${emo("🥛", "120pt")}${emo("🧊", "80pt")}</div>
+  <div class="ask">The outside is ${blank("2.5in")}</div>
+  <p style="font-size:10pt;color:#555">For grown-ups: water in the air touched the cold glass and turned into drops. Clouds form the same way: condensation.</p>
+  ${drawbox("Draw the drops on your glass.", "2.4in")}`);
+// 22 · true or not
+add(`<h2>True or not?</h2><p>Circle yes or no.</p>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:space-around;font-size:17pt">${[
+    "Clouds are made of tiny drops of water.", "The sun warms the water.", "Snow falls when it is very hot.", "Rain runs back to the sea.", "The water cycle stops on Sundays."].map(t =>
+    `<div style="display:flex;align-items:center;gap:0.3in"><span style="flex:1">${t}</span><span class="box" style="padding:0.05in 0.2in">yes</span><span class="box" style="padding:0.05in 0.2in">no</span></div>`).join("")}</div>
+  <p style="font-size:10pt;color:#555">For grown-ups: yes, yes, no, yes, no.</p>`);
+// 23 · trace weather words
+add(`<h2>Weather words</h2><p>Trace each word.</p>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:space-around">${[["☀️", "SUN"], ["☁️", "CLOUD"], ["🌧️", "RAIN"], ["❄️", "SNOW"], ["💨", "WIND"]].map(([e, w]) =>
+    `<div style="display:flex;align-items:center;gap:0.4in">${emo(e, "50pt")}${trace(w, "0.95in")}</div>`).join("")}</div>`);
+// 24 · count drops
+add(`<h2>Count the raindrops</h2><p>Count the drops under each cloud. Write how many.</p>
+  <div class="grid" style="grid-template-columns:1fr 1fr;flex:1">${[3, 6, 4, 8].map(n =>
+    `<div class="cell" style="gap:0.1in">${emo("☁️", "60pt")}<div style="display:flex;flex-wrap:wrap;gap:0.12in;justify-content:center;max-width:2.4in">${Array.from({ length: n }, () => emo("💧", "22pt")).join("")}</div><span class="line" style="min-width:0.8in;flex:none"></span></div>`).join("")}</div>`);
+// 25 · draw my weather
+add(`<h2>My favourite weather</h2><p>Is it sunny, rainy, snowy or windy? Draw yourself playing in it!</p>
+  <div class="ask">My favourite weather is ${blank("3in")}</div>${drawbox("", "6.6in")}`);
+// 26 · water at home
+add(`<h2>Water at home</h2><p>Where do you see water at home? Tick each one you find.</p>
+  ${hunt([[emo("🚰", "26pt"), "a tap"], [emo("🛁", "26pt"), "a bath"], [emo("🫖", "26pt"), "steam from a kettle", "a grown-up's job: hot!"], [emo("🪟", "26pt"), "drops on a window"],
+    [emo("🪴", "26pt"), "a watered plant"], [emo("🧊", "26pt"), "ice in the freezer"]])}`);
+// 27 · my water cycle
+add(`<h2>My water cycle</h2><p>Draw your own water cycle. Don't forget the arrows!</p>${drawbox("", "7.6in")}`);
+// 28 · a raindrop's story
+add(`<h2>A raindrop's trip</h2><p>Tell the story of one raindrop. Where does it go?</p>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:space-around;font-size:16pt">
+  <div>First, the drop was in the ${blank("2.5in")}</div><div>Then the sun ${blank("3.5in")}</div>
+  <div>Up high, it became a ${blank("3in")}</div><div>Then it fell down as ${blank("3in")}</div><div>At last, it ran back to the ${blank("2.6in")}</div></div>`);
+// 29 · colour
+add(`<h2>Colour the water cycle</h2><p>Blue sea and rain, yellow sun, grey cloud, green hills.</p>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center">${cyc(CYCLE, "6.6in")}</div>`);
+// 30 · certificate
+add(certificate("Cloud Maker!", "knows how water goes round and round: evaporation, condensation, precipitation and collection.",
+  ["☀️", "☁️", "🌧️"].map(e => emo(e, "48pt")).join("")), { bare: true });
+
+/* ---------- lay out ---------- */
+const sections = pages.map((p, i) => p.section && [p.section, i + 1]).filter(Boolean);
+const contents = pages.find(p => p.contents);
+contents.html = `<h2>What's inside</h2><table style="font-size:16pt">${sections.map(([name, n]) =>
+  `<tr><td style="font-size:16pt">${name}</td><td style="width:1in;font-size:16pt">page ${n}</td></tr>`).join("")}</table>
+  <p style="margin-top:0.3in">Words in this book are the game's: evaporation, condensation, precipitation and collection.</p>`;
+document.getElementById("book").innerHTML = pages.map((p, i) => {
+  const n = i + 1;
+  return `<section class="page${n % 2 ? "" : " even"}" data-n="${n}">${p.html}${p.bare ? "" : `<span class="num">${n}</span>`}</section>`;
+}).join("");
+
+const peek = Number(new URLSearchParams(location.search).get("peek"));
+if (peek) {
+  document.body.classList.add("peek");
+  document.querySelector(`.page[data-n="${peek}"]`).classList.add("shown");
+}
+</script>
+</body>
+</html>

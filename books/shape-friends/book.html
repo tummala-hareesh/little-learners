@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Learners Shape Builders · book interior</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Print-on-demand interior: 8.5 × 11 in, black ink, no bleed. Not part of the website (tools/build-site.sh
+   publishes index.html, apps/ and hub/ only). Make the PDF and the low-res previews with: node tools/book.js shape-friends
+   Margins: KDP asks for ≥ 0.375 in inside (24–150 pages) and ≥ 0.25 in outside; these are wider on purpose. */
+@page { size: 8.5in 11in; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "Fredoka", "Trebuchet MS", system-ui, sans-serif; color: #111; background: #ddd; }
+.page {
+  width: 8.5in; height: 11in; overflow: hidden; position: relative; background: #fff;
+  padding: 0.6in 0.5in 0.75in 0.75in; display: flex; flex-direction: column;
+  break-after: page;
+}
+.page.even { padding-left: 0.5in; padding-right: 0.75in; }  /* left-hand page: the spine is on the right */
+@media screen { .page { margin: 0.25in auto; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2); } }
+@media print { body { background: #fff; } .page { margin: 0; } }
+.num { position: absolute; bottom: 0.4in; font-size: 10pt; color: #444; }
+.page:not(.even) .num { right: 0.5in; }
+.page.even .num { left: 0.5in; }
+
+h1 { font-size: 40pt; margin: 0 0 0.1in; line-height: 1.05; }
+h2 { font-size: 30pt; margin: 0 0 0.08in; line-height: 1.1; }
+p { font-size: 14pt; line-height: 1.4; margin: 0 0 0.12in; }
+.lead { font-size: 16pt; }
+.tag { display: inline-block; border: 1.5pt solid #111; border-radius: 99px; padding: 1pt 9pt; font-size: 11pt; vertical-align: middle; margin-left: 8pt; }
+svg { display: block; }
+svg .o { fill: none; stroke: #111; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+svg .trace { fill: none; stroke: #111; stroke-width: 2.2; stroke-dasharray: 7 7; stroke-linecap: round; }
+svg .h { stroke-dasharray: 9 8; stroke-width: 2.2; }
+.line { border-bottom: 1.5pt solid #111; flex: 1; min-width: 1.5in; height: 0.3in; display: inline-block; }
+.ask { display: flex; gap: 0.15in; align-items: flex-end; font-size: 15pt; margin: 0.1in 0; }
+.box { border: 1.5pt solid #111; border-radius: 0.15in; }
+.drawbox { border: 1.5pt dashed #111; border-radius: 0.15in; flex: 1; min-height: 1.4in; padding: 0.08in 0.12in; font-size: 12pt; color: #444; }
+.grid { display: grid; gap: 0.12in; }
+.cell { border: 1.5pt solid #111; border-radius: 0.15in; padding: 0.08in; text-align: center; font-size: 12pt; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1.2pt solid #111; padding: 0.06in 0.1in; font-size: 13pt; text-align: left; }
+
+/* Peek mode (?peek=N): one page, tiny, stamped PREVIEW: what tools/book.js photographs. */
+body.peek { background: #fff; }
+body.peek .page { display: none; margin: 0; box-shadow: none; }
+body.peek .page.shown { display: flex; transform: scale(var(--peek, 0.25)); transform-origin: 0 0; }
+body.peek .page.shown::after {
+  content: "PREVIEW"; position: absolute; top: 45%; left: -10%; right: -10%; text-align: center;
+  font-size: 110pt; font-weight: 700; color: rgba(0, 0, 0, 0.16); transform: rotate(-35deg); letter-spacing: 8pt;
+}
+</style>
+</head>
+<body>
+<div id="book"></div>
+<script>
+/* ---------- content (copied from apps/shape-friends/index.html so the book matches the app) ---------- */
+const BOOK = {
+  title: "Shape Builders",
+  series: "Little Learners",
+  subtitle: "Trace, count, find and build: 34 pages of shapes for ages 3–6",
+  site: "tummala-hareesh.github.io/little-learners",
+  // Interior pages shown as low-quality previews in the grown-ups extras page (apps/shape-friends/extras/).
+  peeks: [1, 6, 20, 27],
+};
+// Outlines from SHAPE_INFO, in a 200 × 200 box.
+const PTS = {"circle":"100,38 108.1,38.5 116,40.1 123.7,42.7 131,46.3 137.7,50.8 143.8,56.2 149.2,62.3 153.7,69 157.3,76.3 159.9,84 161.5,91.9 162,100 161.5,108.1 159.9,116 157.3,123.7 153.7,131 149.2,137.7 143.8,143.8 137.7,149.2 131,153.7 123.7,157.3 116,159.9 108.1,161.5 100,162 91.9,161.5 84,159.9 76.3,157.3 69,153.7 62.3,149.2 56.2,143.8 50.8,137.7 46.3,131 42.7,123.7 40.1,116 38.5,108.1 38,100 38.5,91.9 40.1,84 42.7,76.3 46.3,69 50.8,62.3 56.2,56.2 62.3,50.8 69,46.3 76.3,42.7 84,40.1 91.9,38.5",
+  "square":"45,45 155,45 155,155 45,155",
+  "triangle":"100,38 166,152 34,152",
+  "rectangle":"35,60 165,60 165,140 35,140",
+  "star":"100,22 121.2,76.9 179.9,80 134.2,117.1 149.4,174 100,142 50.6,174 65.8,117.1 20.1,80 78.8,76.9",
+  "oval":"100,46 111,46.5 121.7,47.8 132.1,50.1 142,53.2 151.1,57.2 159.4,61.8 166.6,67.1 172.7,73 177.6,79.3 181.1,86 183.3,93 184,100 183.3,107 181.1,114 177.6,120.7 172.7,127 166.6,132.9 159.4,138.2 151.1,142.8 142,146.8 132.1,149.9 121.7,152.2 111,153.5 100,154 89,153.5 78.3,152.2 67.9,149.9 58,146.8 48.9,142.8 40.6,138.2 33.4,132.9 27.3,127 22.4,120.7 18.9,114 16.7,107 16,100 16.7,93 18.9,86 22.4,79.3 27.3,73 33.4,67.1 40.6,61.8 48.9,57.2 58,53.2 67.9,50.1 78.3,47.8 89,46.5",
+  "heart":"100,69 100.2,67.4 101.3,63 104.1,56.5 109.2,49.4 116.6,43 126,38.6 136.8,37.2 147.8,39.1 158,44.4 166.3,52.4 171.7,62.4 173.6,73.6 171.7,85.1 166.3,96.4 158,107.1 147.8,117.3 136.8,127 126,136.2 116.6,144.9 109.2,153 104.1,160 101.3,165.5 100.2,169 100,170.2 99.8,169 98.7,165.5 95.9,160 90.8,153 83.4,144.9 74,136.2 63.2,127 52.2,117.3 42,107.1 33.7,96.4 28.3,85.1 26.4,73.6 28.3,62.4 33.7,52.4 42,44.4 52.2,39.1 63.2,37.2 74,38.6 83.4,43 90.8,49.4 95.9,56.5 98.7,63 99.8,67.4",
+  "semicircle":"28,134 28.3,126.9 29.4,120 31.1,113.1 33.5,106.4 36.5,100.1 40.1,94 44.3,88.3 49.1,83.1 54.3,78.3 60,74.1 66.1,70.5 72.4,67.5 79.1,65.1 86,63.4 92.9,62.3 100,62 107.1,62.3 114,63.4 120.9,65.1 127.6,67.5 133.9,70.5 140,74.1 145.7,78.3 150.9,83.1 155.7,88.3 159.9,94 163.5,100.1 166.5,106.4 168.9,113.1 170.6,120 171.7,126.9 172,134",
+  "rhombus":"100,28 150,100 100,172 50,100",
+  "trapezoid":"65,55 135,55 180,145 20,145",
+  "pentagon":"100,26 176.1,81.3 147,170.7 53,170.7 23.9,81.3",
+  "hexagon":"60,30.7 140,30.7 180,100 140,169.3 60,169.3 20,100",
+  "octagon":"68.6,24.2 131.4,24.2 175.8,68.6 175.8,131.4 131.4,175.8 68.6,175.8 24.2,131.4 24.2,68.6"};
+// [shape, the app's line, what to do with it, things from OBJECTS, Big level?]
+const FLAT = [
+  ["circle", "A circle is perfectly round. No corners!", "Trace it round and round. Does it have any corners?", "a coin, a clock", false],
+  ["square", "A square has four sides, all the same, and four square corners.", "count", "a waffle, a cracker", false],
+  ["triangle", "A triangle has three straight sides and three corners.", "count", "a pizza slice, a sandwich", false],
+  ["rectangle", "A rectangle has four straight sides and four square corners.", "count", "a phone, a book, a door", false],
+  ["star", "This star has five points.", "Count the points:", "a star, a starfish", false],
+  ["oval", "An oval is round and stretched.", "Trace it. Is it the same as a circle? How is it different?", "an egg", false],
+  ["heart", "A heart has two round tops and one point.", "Find the two round tops and the point. Colour them in.", "a heart, a lollipop", false],
+  ["semicircle", "A semicircle is half of a circle.", "Trace the straight side in one colour and the curved side in another.", "a watermelon slice, a setting sun", true],
+  ["rhombus", "A rhombus has four sides, all the same length. Some people call it a diamond.", "count", "a kite, an argyle patch", true],
+  ["trapezoid", "A trapezoid has four sides. Two run side by side like train tracks.", "Trace the two train-track sides. Count all the sides:", "a bucket, a lampshade", true],
+  ["pentagon", "A pentagon has five straight sides.", "count", "a birdhouse, home plate", true],
+  ["hexagon", "A hexagon has six straight sides.", "count", "a honeycomb cell, a metal nut", true],
+  ["octagon", "An octagon has eight straight sides.", "count", "a stop sign, a mirror", true],
+];
+const SOLID_ART = {
+  sphere: '<circle cx="100" cy="100" r="72"/><path d="M28 100A72 22 0 0 0 172 100"/><path class="h" d="M28 100A72 22 0 0 1 172 100"/>',
+  cube: '<path d="M40 80H130V170H40Z M40 80L75 45H165L130 80 M165 45V135L130 170"/><path class="h" d="M75 45V135H165 M75 135L40 170"/>',
+  cuboid: '<path d="M20 90H140V165H20Z M20 90L60 60H180L140 90 M180 60V135L140 165"/><path class="h" d="M60 60V135H180 M60 135L20 165"/>',
+  cylinder: '<ellipse cx="100" cy="45" rx="55" ry="16"/><path d="M45 45V155 M155 45V155 M45 155A55 16 0 0 0 155 155"/><path class="h" d="M45 155A55 16 0 0 1 155 155"/>',
+  cone: '<path d="M100 25L40 160 M100 25L160 160 M40 160A60 18 0 0 0 160 160"/><path class="h" d="M40 160A60 18 0 0 1 160 160"/>',
+  pyramid: '<path d="M35 165H135L170 135 M100 30L35 165 M100 30L135 165 M100 30L170 135"/><path class="h" d="M35 165L70 135H170 M100 30L70 135"/>',
+};
+const SOLID = [
+  ["sphere", "A sphere is round all over. It has no flat faces.", "a ball, an orange, a globe"],
+  ["cube", "A cube has six flat faces. Every face is a square.", "a dice, an ice cube"],
+  ["cuboid", "A cuboid has six flat faces. Its faces are rectangles.", "a box, a brick"],
+  ["cylinder", "A cylinder has two flat faces, both circles, and one curved side.", "a can, a battery"],
+  ["cone", "A cone has one flat face, a circle, and a point at the top.", "an ice cream cone"],
+  ["pyramid", "This pyramid has a square at the bottom and four triangles that meet at a point.", "a tent"],
+];
+// Pictures from the app's Build mode (SCENES): parts, at = [centre x, centre y, width, height?] in 200 × 200, rot.
+const SCENES = [
+  { name: "house", big: false, parts: [["rectangle", [100, 135, 112, 80]], ["triangle", [100, 67, 140, 56]], ["rectangle", [100, 151, 26, 48]],
+    ["square", [66, 124, 26]], ["square", [134, 124, 26]], ["circle", [172, 30, 38]]] },
+  { name: "butterfly", big: false, parts: [["heart", [52, 104, 96], -90], ["heart", [148, 104, 96], 90], ["oval", [100, 112, 22, 98]], ["circle", [100, 50, 32]]] },
+  { name: "boat", big: true, parts: [["semicircle", [164, 124, 64]], ["star", [32, 34, 36]], ["triangle", [72, 88, 58, 88]], ["triangle", [123, 98, 44, 64]],
+    ["trapezoid", [95, 150, 140, 36], 180]] },
+  { name: "rocket", big: true, parts: [["rectangle", [100, 100, 54, 84]], ["triangle", [100, 35, 54, 46]], ["hexagon", [100, 92, 36]], ["trapezoid", [100, 153, 88, 22]],
+    ["rhombus", [100, 181, 26, 34]], ["star", [166, 40, 40]]] },
+  { name: "turtle", big: true, parts: [["oval", [56, 66, 48, 28], 45], ["oval", [144, 66, 48, 28], -45], ["oval", [56, 152, 48, 28], -45], ["oval", [144, 152, 48, 28], 45],
+    ["circle", [100, 42, 42]], ["octagon", [100, 109, 94]], ["pentagon", [100, 107, 46]]] },
+];
+
+/* ---------- drawing ---------- */
+// The Little Learners logo (one colour: the book's interior is black ink).
+const LOGO = '<g stroke="#111111" stroke-width="8" stroke-linejoin="round"><rect x="14" y="78" width="74" height="74" rx="18" fill="#ffffff"/><rect x="96" y="78" width="74" height="74" rx="18" fill="#ffffff"/></g><path d="M38 96V134H64" fill="none" stroke="#111111" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 96V134H146" fill="none" stroke="#111111" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M51.4 31.1L41.8 28.5" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M62.3 12.3L55.2 5.2" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M121.7 12.3L128.8 5.2" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M132.6 31.1L142.2 28.5" stroke="#111111" stroke-width="8" stroke-linecap="round"/><polygon points="85.3,10.7 98.1,28.3 119.7,26.0 106.9,43.6 115.8,63.4 95.1,56.7 79.0,71.2 79.0,49.5 60.2,38.7 80.9,32.0" fill="#ffffff" stroke="#111111" stroke-width="8.0" stroke-linejoin="round"/>';
+const pts = s => PTS[s].split(" ").map(p => p.split(",").map(Number));
+const fmt = a => a.map(p => p.map(n => +n.toFixed(1)).join(",")).join(" ");
+function outline(shape, cls = "o") { return `<polygon class="${cls}" points="${fitted(shape)}"/>`; }
+// The shape scaled to fill a 184 × 184 square in the middle of its 200 × 200 box.
+function fitted(shape) {
+  const p = pts(shape), w = Math.max(...p.map(q => q[0])) - Math.min(...p.map(q => q[0]));
+  const h = Math.max(...p.map(q => q[1])) - Math.min(...p.map(q => q[1])), k = 184 / Math.max(w, h);
+  return placed(shape, [100, 100, w * k, h * k]);
+}
+function placed(shape, [cx, cy, w, h], rot = 0) {
+  const p = pts(shape), xs = p.map(q => q[0]), ys = p.map(q => q[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const sx = w / (x1 - x0), sy = h ? h / (y1 - y0) : sx, a = rot * Math.PI / 180;
+  return fmt(p.map(([x, y]) => {
+    const dx = (x - (x0 + x1) / 2) * sx, dy = (y - (y0 + y1) / 2) * sy;
+    return [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)];
+  }));
+}
+const svg = (inner, size, box = "0 0 200 200") => `<svg viewBox="${box}" style="width:${size};height:${size}" aria-hidden="true">${inner}</svg>`;
+const article = w => /^[aeiou]/i.test(w) ? "an" : "a";
+const cap = w => w[0].toUpperCase() + w.slice(1);
+const orList = t => t.replace(/, ([^,]*)$/, " or $1");
+const sides = { square: 4, triangle: 3, rectangle: 4, rhombus: 4, trapezoid: 4, pentagon: 5, hexagon: 6, octagon: 8 };
+
+/* ---------- pages ---------- */
+const pages = [];
+const add = (html, opts = {}) => pages.push({ html, ...opts });
+
+// 1 · title page
+add(`<div style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:0.2in">
+  <div style="display:flex;justify-content:center">${svg(LOGO, "1.6in", "0 -4 184 160")}</div>
+  <p class="lead" style="letter-spacing:2pt">${BOOK.series.toUpperCase()}</p>
+  <h1 style="font-size:58pt">${BOOK.title}</h1>
+  <p class="lead">${BOOK.subtitle}</p>
+  <div style="display:flex;justify-content:center;gap:0.15in;margin:0.3in 0">${["circle", "triangle", "square", "star", "hexagon"].map(s => svg(outline(s), "1.1in")).join("")}</div>
+  <p>This book belongs to: <span class="line" style="min-width:3in"></span></p></div>`, { bare: true });
+
+// 2 · for grown-ups
+add(`<h2>For grown-ups</h2>
+  <p>This book goes with <b>Shape Friends</b>, a free, voice-narrated game in the Little Learners playroom
+  (${BOOK.site}). Every page uses the same shape names and words as the game, so the screen and the paper agree.</p>
+  <p><b>How to use it.</b> Do a page or two at a time, together. Talk more than you write: “What shape is that? How do you know?”
+  Then go and find the shape at home. There are no wrong ways to colour.</p>
+  <p><b>Little and Big.</b> Pages marked <span class="tag">Big</span> are for older or more confident children (about 5–6).
+  Skip them and come back later.</p>
+  <p><b>Accurate words.</b> A square is also a rectangle and a rhombus. A circle has no corners. We say <i>rhombus</i>, not only
+  <i>diamond</i>, and <i>cuboid</i> for a box shape.</p>
+  <p><b>Safety.</b> Crayons and chunky pencils are best. Projects that need scissors need a grown-up. No small loose pieces for children under 3.</p>
+  <p style="margin-top:auto;font-size:11pt;color:#444">${BOOK.series} ${BOOK.title}. Text and drawings © 2026 Little Learners.
+  The game is free, with no accounts, no ads and no tracking.</p>`);
+
+// 3 · contents (filled in once the page numbers are known)
+add("", { contents: true });
+
+// 4 · meet the flat shapes
+add(`<h2>Meet the flat shapes</h2><p>Flat shapes are drawn on paper. Say each name. Point to the ones you know.</p>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr);flex:1">${FLAT.map(([s, , , , big]) =>
+    `<div class="cell">${svg(outline(s), "1.05in")}${s}${big ? ' <span style="font-size:9pt">(Big)</span>' : ""}</div>`).join("")}</div>`,
+  { section: "Flat shapes" });
+
+// 5–17 · one page per flat shape
+for (const [s, line, todo, things, big] of FLAT) {
+  const ask = todo === "count"
+    ? `<div class="ask">Count the sides: <span class="line" style="min-width:0.8in;flex:none"></span>&nbsp; Count the corners: <span class="line" style="min-width:0.8in;flex:none"></span></div>`
+    : todo.endsWith(":") ? `<div class="ask">${todo} <span class="line" style="min-width:0.8in;flex:none"></span></div>` : `<p>${todo}</p>`;
+  add(`<h2>${cap(article(s))} ${s}${big ? '<span class="tag">Big</span>' : ""}</h2><p class="lead">${line}</p>
+    <div style="display:flex;justify-content:center">${svg(outline(s, "trace"), "3.7in")}</div>
+    <p style="text-align:center;font-size:12pt">Trace the dotted line with your finger, then with a crayon.</p>
+    ${ask}
+    <p>You can see ${article(s)} ${s} in ${orList(things)}.</p>
+    <div class="ask">I found ${article(s)} ${s} at home: <span class="line"></span></div>
+    <div class="drawbox">Draw your own ${s} here.</div>`, { shape: s });
+}
+
+// 18 · meet the solid shapes
+add(`<h2>Meet the solid shapes</h2><p>Solid shapes are not flat. You can pick them up, roll them and stack them.</p>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr);flex:1">${SOLID.map(([s]) =>
+    `<div class="cell">${svg(`<g class="o">${SOLID_ART[s]}</g>`, "1.6in")}${s}</div>`).join("")}</div>`, { section: "Solid shapes" });
+
+// 19–24 · one page per solid
+for (const [s, line, things] of SOLID) {
+  add(`<h2>${cap(article(s))} ${s}</h2><p class="lead">${line}</p>
+    <div style="display:flex;justify-content:center">${svg(`<g class="o">${SOLID_ART[s]}</g>`, "3.6in")}</div>
+    <p>You can see ${article(s)} ${s} in ${orList(things)}.</p>
+    <p style="font-size:15pt">Find a real one and try it:</p>
+    <div class="ask">Does it roll? &nbsp; <b>yes</b> / <b>no</b> &nbsp;&nbsp;&nbsp; Does it stack? &nbsp; <b>yes</b> / <b>no</b></div>
+    <div class="drawbox">Draw something at home that is ${article(s)} ${s}.</div>`, { shape: s });
+}
+
+// 25 · flat or solid
+const MATCH = [["cylinder", "circle"], ["cube", "square"], ["pyramid", "triangle"], ["cuboid", "rectangle"]];
+const RIGHT = ["triangle", "circle", "rectangle", "square"];
+add(`<h2>Flat or solid?</h2><p>Every solid has a flat shape hiding in it. Draw a line from each solid to a flat face it has.</p>
+  <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;align-items:center;row-gap:0.1in">${MATCH.map(([solid], i) =>
+    `<div style="display:flex;align-items:center;gap:0.2in">${svg(`<g class="o">${SOLID_ART[solid]}</g>`, "1.5in")}<span style="font-size:15pt">${solid} ●</span></div>
+     <div style="display:flex;align-items:center;gap:0.2in;justify-content:flex-end"><span style="font-size:15pt">● ${RIGHT[i]}</span>${svg(outline(RIGHT[i]), "1.3in")}</div>`).join("")}</div>
+  <p style="font-size:10pt;color:#555">For grown-ups: ${MATCH.map(([a, b]) => `${a} → ${b}`).join(" · ")}. A cone has a circle too.</p>`,
+  { section: "Puzzles" });
+
+// 26 · odd one out
+const ODD = [
+  [["triangle", [100, 100, 120]], ["triangle", [100, 100, 70, 130]], ["triangle", [100, 100, 120], 180], ["square", [100, 100, 110]]],
+  [["circle", [100, 100, 130]], ["circle", [100, 100, 70]], ["oval", [100, 100, 150]], ["circle", [100, 100, 100]]],
+  [["square", [100, 100, 110]], ["square", [100, 100, 110], 45], ["triangle", [100, 100, 120]], ["square", [100, 100, 70]]],
+  [["rectangle", [100, 100, 160, 70]], ["star", [100, 100, 130]], ["rectangle", [100, 100, 70, 150]], ["rectangle", [100, 100, 130, 90]]],
+  [["hexagon", [100, 100, 140]], ["hexagon", [100, 100, 90]], ["hexagon", [100, 100, 140], 30], ["pentagon", [100, 100, 130]]],
+];
+const ODD_ANSWER = ["square", "oval", "triangle", "star", "pentagon"];
+add(`<h2>Odd one out</h2><p>In each row, circle the shape that is different. Turned or tiny, a shape keeps its name!</p>
+  <div style="flex:1;display:grid;grid-template-rows:repeat(5,1fr)">${ODD.map(row =>
+    `<div style="display:flex;justify-content:space-around;align-items:center;border-bottom:1pt solid #bbb">${row.map(([s, at, r]) =>
+      svg(`<polygon class="o" points="${placed(s, at, r)}"/>`, "1.25in")).join("")}</div>`).join("")}</div>
+  <p style="font-size:10pt;color:#555">For grown-ups, the odd ones: ${ODD_ANSWER.join(", ")}. The tipped square in row 3 is still a square.</p>`);
+
+// 27–31 · count the shapes in a picture
+for (const sc of SCENES) {
+  const counts = {};
+  sc.parts.forEach(([s]) => { counts[s] = (counts[s] || 0) + 1; });
+  add(`<h2>Build ${article(sc.name)} ${sc.name}${sc.big ? '<span class="tag">Big</span>' : ""}</h2>
+    <p>This ${sc.name} is made of shapes. Count each shape, then colour the picture.</p>
+    <div style="display:flex;justify-content:center" class="box">${svg(sc.parts.map(([s, at, r]) =>
+      `<polygon class="o" style="stroke-width:1.6;fill:#fff" points="${placed(s, at, r)}"/>`).join(""), "4.8in")}</div>
+    <table style="margin-top:0.15in"><tr><th>Shape</th><th>How many?</th></tr>${Object.keys(counts).map(s =>
+      `<tr><td><div style="display:flex;align-items:center;gap:0.1in">${svg(outline(s), "0.32in")}${s}</div></td><td></td></tr>`).join("")}</table>`,
+    { answer: counts, ...(sc === SCENES[0] ? { section: "Build with shapes" } : {}) });
+}
+
+// 32 · draw a shape creature
+add(`<h2>Make a shape creature</h2><p>Use any shapes you like: a circle head, oval legs, a star nose? Give it a name!</p>
+  <div style="display:flex;gap:0.12in;justify-content:center;margin-bottom:0.15in">${FLAT.slice(0, 9).map(([s]) => svg(outline(s), "0.6in")).join("")}</div>
+  <div class="drawbox" style="font-size:14pt">My creature is called: ______________________</div>`);
+
+// 33 · shape hunt
+add(`<h2>Shape hunt</h2><p>Tick each shape when you find it at home, at the shop or on a walk.</p>
+  <table style="flex:1">${FLAT.slice(0, 7).concat(SOLID.slice(0, 4).map(([s]) => [s])).map(([s]) =>
+    `<tr><td style="width:0.8in">${SOLID_ART[s] ? svg(`<g class="o">${SOLID_ART[s]}</g>`, "0.5in") : svg(outline(s), "0.5in")}</td>
+      <td style="font-size:15pt;width:1.6in">${s}</td><td>I found: </td><td style="width:0.6in"></td></tr>`).join("")}</table>`);
+
+// 34 · certificate
+add(`<div style="flex:1;border:4pt double #111;border-radius:0.3in;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:0.25in;padding:0.4in">
+  <div style="display:flex;gap:0.2in">${["star", "heart", "star"].map(s => svg(outline(s), "0.9in")).join("")}</div>
+  <h1>Shape Builder!</h1>
+  <p class="lead" style="font-size:20pt"><span class="line" style="min-width:4in"></span></p>
+  <p class="lead">knows the shapes, found them at home and built with them.</p>
+  <p class="lead">Date: <span class="line" style="min-width:2in"></span></p></div>`, { bare: true });
+
+/* ---------- lay out ---------- */
+const sections = pages.map((p, i) => p.section && [p.section, i + 1]).filter(Boolean);
+const contents = pages.find(p => p.contents);
+contents.html = `<h2>What's inside</h2><table style="font-size:16pt">${sections.map(([name, n]) =>
+  `<tr><td style="font-size:16pt">${name}</td><td style="width:1in;font-size:16pt">page ${n}</td></tr>`).join("")}</table>
+  <p style="margin-top:0.3in">Shapes in this book: ${FLAT.map(f => f[0]).join(", ")}, and ${SOLID.map(s => s[0]).join(", ")}.</p>`;
+document.getElementById("book").innerHTML = pages.map((p, i) => {
+  const n = i + 1;
+  return `<section class="page${n % 2 ? "" : " even"}" data-n="${n}">${p.html}${p.bare ? "" : `<span class="num">${n}</span>`}</section>`;
+}).join("");
+
+const peek = Number(new URLSearchParams(location.search).get("peek"));
+if (peek) {
+  document.body.classList.add("peek");
+  document.querySelector(`.page[data-n="${peek}"]`).classList.add("shown");
+}
+</script>
+</body>
+</html>

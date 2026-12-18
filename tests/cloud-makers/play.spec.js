@@ -1,7 +1,7 @@
 // Browser play-through tests for Cloud Makers: Make it rain (the child does each step of the water cycle)
 // and What's happening? (name the step the scene shows).
 const { test, expect } = require("@playwright/test");
-const { openApp, playedClips, clipExists, swipe } = require("../helpers");
+const { openApp, playedClips, clipExists, swipe, toggleSettings } = require("../helpers");
 
 /**
  * Replace the round with fixed items: "make" (one loop at the current level) or
@@ -30,6 +30,9 @@ const target = (page, t) => page.locator(`.target[data-target="${t}"]`);
 /** Tap a scene target. The glowing one pulses forever, so it is never "stable" for a normal click. */
 const tap = (page, t) => target(page, t).click({ force: true });
 const choice = (page, v) => page.locator(`#choices .choice[data-value="${v}"]`);
+const TAP_GAP = 400; // ms, longer than the game's one-tap window (golden rule R1)
+/** One tap answers (golden rule R1); wait out the one-tap window so the next tap counts. */
+const answer = async (page, v) => { await choice(page, v).click({ force: true }); await page.waitForTimeout(TAP_GAP); };
 const chip = (page, g, v) => page.locator(`.chip[data-group="${g}"][data-val="${v}"]`);
 const scene = (page) => page.locator("#scene");
 const LINES = {
@@ -116,7 +119,7 @@ test("Make it rain: tapping the wrong thing just repeats what to tap, never 'wro
 });
 
 test("Big explorer: pick cold air and it snows, then the snow melts back to the sea", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await chip(page, "level", "big").click();
   await chip(page, "mode", "make").click();
   await page.keyboard.press("Escape");
@@ -152,7 +155,7 @@ test("Big explorer: warm air makes rain", async ({ page }) => {
   await expect(scene(page)).not.toHaveClass(/snow/);
 });
 
-test("What's happening?: first tap says the word, second tap picks it; the right one gets praise and the line", async ({ page }) => {
+test("What's happening?: one tap answers; the right one gets praise and the line", async ({ page }) => {
   await setDeck(page, [{ quiz: "cond", choices: ["evap", "cond"] }]);
   await expect(page.locator("#prompt")).toHaveText("What's happening?");
   await expect(scene(page)).toHaveClass(/cond/);
@@ -164,11 +167,6 @@ test("What's happening?: first tap says the word, second tap picks it; the right
 
   await reset(page);
   await choice(page, "cond").click();
-  await expect(choice(page, "cond")).toHaveClass(/picked/);
-  await expect(page.locator("#stars")).toHaveText("⭐ 0");
-  await expect.poll(() => spoken(page)).toEqual(["Condensation"]);
-  await reset(page);
-  await choice(page, "cond").click();
   await expect(choice(page, "cond")).toHaveClass(/done/);
   await expect(page.locator("#stars")).toHaveText("⭐ 1");
   await expect(page.locator("#prompt")).toHaveText("Condensation!");
@@ -177,26 +175,21 @@ test("What's happening?: first tap says the word, second tap picks it; the right
   await expect.poll(async () => (await spoken(page)).slice(1)).toEqual([LINES.cond]);
 });
 
-test("What's happening?: a wrong pick says Try again and replays; two misses make the right one glow", async ({ page }) => {
+test("What's happening?: a wrong pick says the word and Try again; a second miss locks and shows the answer", async ({ page }) => {
   await page.evaluate(() => { level = "big"; });
   await setDeck(page, [{ quiz: "prec", choices: ["evap", "coll", "prec"] }]);
   await expect(scene(page)).toHaveClass(/rain/);
-  await choice(page, "evap").click();
-  await choice(page, "evap").click();
+  await answer(page, "evap");
   await expect(choice(page, "evap")).toHaveClass(/faded/);
   await expect(choice(page, "evap")).toHaveClass(/wobble/);
   await expect(page.locator("#msg")).toHaveText("Try again!");
   await expect(page.locator(".hint")).toHaveCount(0);
-  await expect.poll(async () => (await spoken(page)).slice(-2)).toEqual(["Try again!", "What's happening?"]);
-  await choice(page, "coll").click();
-  await choice(page, "coll").click();
-  await expect(choice(page, "prec")).toHaveClass(/hint/);
-  await choice(page, "prec").click({ force: true });
-  await choice(page, "prec").click({ force: true });
-  await expect(page.locator("#stars")).toHaveText("⭐ 1");
-  // tapping again after solving changes nothing
-  await choice(page, "evap").click();
-  await expect(choice(page, "evap")).not.toHaveClass(/wobble/);
+  await expect.poll(async () => (await spoken(page)).slice(-3)).toEqual(["Evaporation", "Try again!", "What's happening?"]);
+  await answer(page, "coll");
+  await expect(choice(page, "prec")).toHaveClass(/answer/);
+  await expect(page.locator("#msg")).toHaveText(/^Here it is!/);
+  await answer(page, "prec"); // locked: changes nothing
+  await expect(page.locator("#stars")).toHaveText("⭐ 0");
   await expect(page.locator("body")).not.toContainText(/wrong/i);
 });
 
@@ -210,7 +203,7 @@ test("What's happening? in cold air: snow falls, and the line says so", async ({
 });
 
 test("Little explorer quiz has two words to pick from, Big explorer three", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await chip(page, "mode", "quiz").click();
   await expect(page.locator("#choices .choice")).toHaveCount(2);
   await chip(page, "level", "big").click();
@@ -240,8 +233,8 @@ test("keys: Up/Down reach the glowing target and Enter taps it; 1–3 tap the qu
   await expect(page.locator("#word")).toHaveText("Evaporation");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("2");
-  await expect(choice(page, "cond")).toHaveClass(/picked/);
-  await page.keyboard.press("1");
+  await expect(choice(page, "cond")).toHaveClass(/faded/);
+  await page.waitForTimeout(TAP_GAP);
   await page.keyboard.press("1");
   await expect(page.locator("#stars")).toHaveText("⭐ 1");
 });
@@ -278,18 +271,19 @@ test("finishing a full round shows the stars, points at the sky, and Play again 
       for (let j = 0; j < 3; j++) await tap(page, "cloud");
       await tap(page, "sea");
     } else {
-      await choice(page, q.step).click();
-      await choice(page, q.step).click();
+      await answer(page, q.step);
     }
     await expect(page.locator("#stars")).toHaveText(`⭐ ${i + 1}`);
     await page.locator("#next").click();
   }
-  await expect(page.locator("#msg")).toHaveText(/^You got 5 stars!/);
+  await expect(page.locator("#msg")).toHaveText(/^You got 5 of 5! Here is your shield!/);
+  await expect(page.locator("#finish .win .shield")).toBeVisible();
+  await expect(page.locator("#finish")).not.toContainText("🌈");
   await expect(page.locator("#finish")).toContainText("Can you spot a cloud?");
   await expect(page.locator("#scene")).toBeHidden();
   await expect(page.locator("#next")).toHaveAttribute("aria-label", "Play again");
   await expect(page.locator("#sayBtn")).toBeDisabled();
-  await expect.poll(() => spoken(page)).toContain("Great cloud making! Look at the sky with a grown-up. Can you spot a cloud?");
+  await expect.poll(() => spoken(page)).toContain("You got them all! Here is your shield!");
   await page.locator("#next").click();
   expect(await page.evaluate(() => index)).toBe(0);
   await expect(page.locator("#finish")).toHaveCount(0);
@@ -297,15 +291,25 @@ test("finishing a full round shows the stars, points at the sky, and Play again 
   await expect(page.locator("#stars")).toHaveText("⭐ 0");
 });
 
-test("finishing with no stars still gets a happy message; one star is 'star'", async ({ page }) => {
+test("skipping gets Let's practise and isn't logged; a miss gets Practise again for just that one", async ({ page }) => {
   await setDeck(page, [{ quiz: "evap" }]);
   await page.locator("#next").click();
-  await expect(page.locator("#msg")).toHaveText("Let's play again! 🔁");
-  await setDeck(page, [{ quiz: "evap", choices: ["evap", "cond"] }]);
-  await choice(page, "evap").click();
-  await choice(page, "evap").click();
+  await expect(page.locator("#msg")).toHaveText("Let's practise!");
+  expect(await page.evaluate(() => localStorage.getItem("ll.plays"))).toBeNull();
+  await page.evaluate(() => { level = "big"; });
+  await setDeck(page, [{ quiz: "prec", choices: ["evap", "coll", "prec"] }, { quiz: "evap", choices: ["evap", "cond"] }]);
+  await answer(page, "evap");
+  await answer(page, "coll");
   await page.locator("#next").click();
-  await expect(page.locator("#msg")).toHaveText("You got 1 star! ⭐");
+  await answer(page, "evap");
+  await page.locator("#next").click();
+  await expect(page.locator("#msg")).toHaveText(/^Good job! You got 1 of 2\. Let's practise again!/);
+  await expect(page.locator("#finish .shield")).toHaveCount(0);
+  await page.locator("#practise").click();
+  await expect(page.locator("#progress .dot")).toHaveCount(1);
+  await answer(page, "prec");
+  await page.locator("#next").click();
+  await expect(page.locator("#finish .win .shield")).toBeVisible();
 });
 
 test("arrow keys move between items; browser shortcuts don't", async ({ page, isMobile }) => {
@@ -327,7 +331,7 @@ test("swipe left goes to the next item, swipe right goes back", async ({ page, i
 });
 
 test("settings: game, level and quiz size each start a new game; Esc closes", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await chip(page, "mode", "quiz").click();
   await expect(page.locator("#progress .dot")).toHaveCount(4);
   expect(await page.evaluate(() => deck.every((q) => q.type === "quiz"))).toBe(true);
@@ -377,7 +381,7 @@ test("no missing audio (404) during play in either voice", async ({ page }) => {
   await choice(page, "cold").click();
   for (let j = 0; j < 3; j++) await tap(page, "cloud");
   await tap(page, "sea");
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await page.locator("#voice").selectOption("boy");
   await page.keyboard.press("Escape");
   await page.locator("#next").click();

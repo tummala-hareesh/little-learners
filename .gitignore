@@ -32,3 +32,6 @@ _site/
 
 # Voice generator (tools/voices): manifests, listen/audition pages
 tools/voices/out/
+
+# Print-on-demand book output (tools/book.js)
+books/*/out/

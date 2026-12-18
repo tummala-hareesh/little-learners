@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Match the shape · Shape Friends</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20x%3D%226%22%20y%3D%2224%22%20width%3D%2270%22%20height%3D%2270%22%20rx%3D%2222%22%20fill%3D%22%234cc9f0%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%227%22/%3E%3Cpath%20d%3D%22M28%2042V76H56%22%20fill%3D%22none%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpolygon%20points%3D%2276.0%2C2.0%2081.9%2C15.9%2096.9%2C17.2%2085.5%2C27.1%2088.9%2C41.8%2076.0%2C34.0%2063.1%2C41.8%2066.5%2C27.1%2055.1%2C17.2%2070.1%2C15.9%22%20fill%3D%22%23ffd23f%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%226%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* One printable page. Sized to fit both Letter and A4 (186 × 250 mm inside 12 mm margins). */
+@page { margin: 12mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "Fredoka", "Trebuchet MS", system-ui, sans-serif; color: #111; background: #fff1c1; }
+.bar { position: sticky; top: 0; z-index: 1; display: flex; gap: 10px; justify-content: center; padding: 10px; background: #fff1c1; }
+.bar a, .bar button {
+  min-height: 44px; min-width: 44px; padding: 0 18px; border: none; border-radius: 22px; background: #fff; color: #1d3557;
+  font: inherit; font-size: 1rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+  text-decoration: none; cursor: pointer; box-shadow: 0 3px 0 rgba(29, 53, 87, 0.15);
+}
+.bar a:focus-visible, .bar button:focus-visible { outline: 4px solid #1d3557; outline-offset: 3px; }
+.sheet { width: 186mm; height: 250mm; margin: 8px auto 24px; padding: 6mm; background: #fff; display: flex; flex-direction: column; }
+@media screen { .sheet { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15); } }
+@media print { body { background: #fff; } .bar { display: none; } .sheet { margin: 0; zoom: 1 !important; } }
+h1 { margin: 0; font-size: 28pt; line-height: 1.1; }
+.sub { margin: 1mm 0 4mm; font-size: 13pt; }
+.foot { margin-top: auto; padding-top: 2mm; border-top: 0.4mm solid #999; font-size: 8.5pt; color: #444; display: flex; justify-content: space-between; gap: 4mm; }
+svg.shape { fill: none; stroke: #111; stroke-width: 5; stroke-linejoin: round; }
+
+.rows { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(6, 1fr); }
+.row { display: grid; grid-template-columns: 34mm 8mm 1fr 8mm 34mm; align-items: center; }
+.row svg { width: 25mm; height: 25mm; }
+.row .what { font-size: 11pt; text-align: center; }
+.row .left { display: flex; flex-direction: column; align-items: center; }
+.dot { width: 5mm; height: 5mm; border-radius: 50%; background: #111; justify-self: center; }
+.key { font-size: 8pt; color: #555; margin: 2mm 0 0; }
+</style>
+</head>
+<body>
+<nav class="bar" aria-label="Page">
+  <a href="index.html" aria-label="Back to Shape Friends extras">◀ Back</a>
+  <button type="button" onclick="print()">🖨 Print</button>
+</nav>
+<main class="sheet">
+  <h1>Match the shape</h1>
+  <p class="sub">Draw a line from each thing to its shape. Then colour them in!</p>
+  <div class="rows" id="rows"></div>
+  <p class="key" id="key"></p>
+  <div class="foot"><span style="display:inline-flex;align-items:center;gap:1.5mm"><svg viewBox="0 -4 184 160" style="width:7mm;height:6mm" aria-hidden="true"><g stroke="#111111" stroke-width="8" stroke-linejoin="round"><rect x="14" y="78" width="74" height="74" rx="18" fill="#ffffff"/><rect x="96" y="78" width="74" height="74" rx="18" fill="#ffffff"/></g><path d="M38 96V134H64" fill="none" stroke="#111111" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 96V134H146" fill="none" stroke="#111111" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M51.4 31.1L41.8 28.5" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M62.3 12.3L55.2 5.2" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M121.7 12.3L128.8 5.2" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M132.6 31.1L142.2 28.5" stroke="#111111" stroke-width="8" stroke-linecap="round"/><polygon points="85.3,10.7 98.1,28.3 119.7,26.0 106.9,43.6 115.8,63.4 95.1,56.7 79.0,71.2 79.0,49.5 60.2,38.7 80.9,32.0" fill="#ffffff" stroke="#111111" stroke-width="8.0" stroke-linejoin="round"/></svg>Little Learners · Shape Friends · free to print</span><span>Also a paperback: <i>Little Learners Shape Builders</i></span></div>
+</main>
+<script>
+// Things from the app's Find mode (OBJECTS), drawn as outlines to colour. Shapes are in a fixed mixed-up order.
+const THINGS = [
+  ["coin", "circle", '<circle cx="100" cy="100" r="62"/><circle cx="100" cy="100" r="48"/><path d="M92 78L104 70V130"/>'],
+  ["pizza slice", "triangle", '<path d="M100 170L40 50Q100 25 160 50Z"/><path d="M48 66Q100 44 152 66"/><circle cx="90" cy="85" r="9"/><circle cx="118" cy="100" r="9"/><circle cx="100" cy="128" r="8"/>'],
+  ["door", "rectangle", '<path d="M60 20H140V180H60Z"/><path d="M72 34H128V95H72Z M72 108H128V168H72Z"/><circle cx="128" cy="104" r="5"/>'],
+  ["egg", "oval", '<ellipse cx="100" cy="100" rx="52" ry="70"/>'],
+  ["star sticker", "star", '<polygon points="100,22 121.2,76.9 179.9,80 134.2,117.1 149.4,174 100,142 50.6,174 65.8,117.1 20.1,80 78.8,76.9"/><circle cx="88" cy="100" r="5"/><circle cx="112" cy="100" r="5"/><path d="M88 118Q100 128 112 118"/>'],
+  ["cracker", "square", '<rect x="35" y="35" width="130" height="130" rx="6"/><g>' + [70, 100, 130].flatMap(x => [70, 100, 130].map(y => `<circle cx="${x}" cy="${y}" r="5"/>`)).join("") + '</g>'],
+];
+const SHAPES = {
+  circle: '<circle cx="100" cy="100" r="62"/>', triangle: '<polygon points="100,38 166,152 34,152"/>',
+  rectangle: '<polygon points="25,62 175,62 175,138 25,138"/>', oval: '<ellipse cx="100" cy="100" rx="84" ry="54"/>',
+  star: '<polygon points="100,22 121.2,76.9 179.9,80 134.2,117.1 149.4,174 100,142 50.6,174 65.8,117.1 20.1,80 78.8,76.9"/>',
+  square: '<polygon points="45,45 155,45 155,155 45,155"/>',
+};
+const ORDER = ["oval", "rectangle", "star", "circle", "square", "triangle"];
+const svgOf = inner => `<svg class="shape" viewBox="0 0 200 200" aria-hidden="true">${inner}</svg>`;
+document.getElementById("rows").innerHTML = THINGS.map(([what, , art], i) =>
+  `<div class="row"><div class="left">${svgOf(art)}<span class="what">${what}</span></div><span class="dot"></span><span></span>` +
+  `<span class="dot"></span><div class="left">${svgOf(SHAPES[ORDER[i]])}<span class="what">${ORDER[i]}</span></div></div>`).join("");
+document.getElementById("key").textContent = "For grown-ups, the answers: " + THINGS.map(([w, s]) => `${w} → ${s}`).join(" · ");
+
+// On a phone the page is shown smaller; printing always uses the real size.
+const sheet = document.querySelector(".sheet");
+function fit() { sheet.style.zoom = ""; sheet.style.zoom = String(Math.min(1, (innerWidth - 16) / sheet.offsetWidth)); }
+addEventListener("resize", fit); addEventListener("beforeprint", () => { sheet.style.zoom = ""; }); addEventListener("afterprint", fit);
+fit();
+</script>
+</body>
+</html>

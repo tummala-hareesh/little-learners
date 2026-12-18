@@ -1,7 +1,7 @@
 // Browser play-through tests for Animal Detectives: Meet the groups (the child taps each group's clues)
 // and Which group? (name an animal's group, with a magnifying-glass clue).
 const { test, expect } = require("@playwright/test");
-const { openApp, playedClips, clipExists, swipe } = require("../helpers");
+const { openApp, playedClips, clipExists, swipe, toggleSettings } = require("../helpers");
 
 /** Replace the round with fixed items: "meet", or { quiz: "<animal>", choices?: [...] }. */
 async function setDeck(page, items) {
@@ -29,7 +29,9 @@ const target = (page, t) => page.locator(`.target[data-target="${t}"]`);
 /** Tap a scene target. The glowing one pulses forever, so it is never "stable" for a normal click. */
 const tap = (page, t) => target(page, t).click({ force: true });
 const choice = (page, v) => page.locator(`#choices .choice[data-value="${v}"]`);
-const answer = async (page, v) => { await choice(page, v).click({ force: true }); await choice(page, v).click({ force: true }); };
+const TAP_GAP = 400; // ms, longer than the game's one-tap window (golden rule R1)
+/** One tap answers (golden rule R1); wait out the one-tap window so the next tap counts. */
+const answer = async (page, v) => { await choice(page, v).click({ force: true }); await page.waitForTimeout(TAP_GAP); };
 const chip = (page, g, v) => page.locator(`.chip[data-group="${g}"][data-val="${v}"]`);
 const scene = (page) => page.locator("#scene");
 const TARGETS = { mammal: ["fur", "puppies"], bird: ["wing", "egg"], fish: ["gill", "fin"], reptile: ["back", "nest"], amphibian: ["skin", "pond", "pond", "pond"] };
@@ -165,7 +167,7 @@ test("every group's scene can be found at Big explorer; each target is a button 
     await expect(page.locator("#stars")).toHaveText(`⭐ ${++n}`);
     await page.locator("#next").click();
   }
-  await expect(page.locator("#msg")).toHaveText(/^You got 5 stars!/);
+  await expect(page.locator("#msg")).toHaveText(/^You got 5 of 5! Here is your shield!/);
 });
 
 test("a group left half-way carries on when it's picked again later", async ({ page }) => {
@@ -180,18 +182,13 @@ test("a group left half-way carries on when it's picked again later", async ({ p
   expect(await page.evaluate(() => states.map((s) => s.group))).toEqual([null, "fish"]);
 });
 
-test("Which group?: first tap says the group, second picks it; the right one gets praise, the clue and the sentence", async ({ page }) => {
+test("Which group?: one tap answers; the right one gets praise, the clue and the sentence", async ({ page }) => {
   await setDeck(page, [{ quiz: "bat" }]);
   await expect(page.locator("#prompt")).toHaveText("A bat! Which group is it in?");
   await expect(page.locator("#animal")).toHaveAttribute("aria-label", "bat");
   await expect(page.locator("#choices .choice")).toHaveText(["Mammal", "Bird", "Fish"]);
   await page.locator("#sayBtn").click();
   await expect.poll(() => spoken(page)).toEqual(["A bat", "Which group is it in?"]);
-  await reset(page);
-  await choice(page, "mammal").click();
-  await expect(choice(page, "mammal")).toHaveClass(/picked/);
-  await expect(page.locator("#stars")).toHaveText("⭐ 0");
-  await expect.poll(() => spoken(page)).toEqual(["mammal"]);
   await reset(page);
   await choice(page, "mammal").click();
   await expect(choice(page, "mammal")).toHaveClass(/done/);
@@ -202,7 +199,7 @@ test("Which group?: first tap says the group, second picks it; the right one get
     .toEqual(["It flies, but it has fur, and its baby drinks milk.", "A bat", "is a", "mammal"]);
 });
 
-test("Which group?: a miss says Try again and replays the clue; two misses make the right one glow", async ({ page }) => {
+test("Which group?: a miss says the group, Try again and the clue; a second miss locks and shows the answer", async ({ page }) => {
   await setDeck(page, [{ quiz: "dolphin" }]);
   await answer(page, "fish");
   await expect(choice(page, "fish")).toHaveClass(/faded/);
@@ -210,13 +207,12 @@ test("Which group?: a miss says Try again and replays the clue; two misses make 
   await expect(page.locator("#msg")).toHaveText("Try again! It swims like a fish, but its baby drinks milk.");
   await expect(page.locator("#card")).toHaveClass(/look/);
   await expect(page.locator(".hint")).toHaveCount(0);
-  await expect.poll(async () => (await spoken(page)).slice(-2)).toEqual(["Try again!", "It swims like a fish, but its baby drinks milk."]);
+  await expect.poll(async () => (await spoken(page)).slice(-3)).toEqual(["fish", "Try again!", "It swims like a fish, but its baby drinks milk."]);
   await answer(page, "bird");
-  await expect(choice(page, "mammal")).toHaveClass(/hint/);
-  await answer(page, "mammal");
-  await expect(page.locator("#stars")).toHaveText("⭐ 1");
-  await choice(page, "fish").click(); // after solving nothing changes
-  await expect(choice(page, "fish")).not.toHaveClass(/wobble/);
+  await expect(choice(page, "mammal")).toHaveClass(/answer/);
+  await expect(page.locator("#msg")).toHaveText("Here it is! A dolphin is a mammal!");
+  await answer(page, "mammal"); // locked: changes nothing
+  await expect(page.locator("#stars")).toHaveText("⭐ 0");
   await expect(page.locator("body")).not.toContainText(/wrong/i);
 });
 
@@ -287,12 +283,10 @@ test("keys: numbers pick an animal, Up/Down reach the clues and Enter taps; 1–
   await expect(page.locator("#stars")).toHaveText("⭐ 1");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("3");
-  await expect(choice(page, "fish")).toHaveClass(/picked/);
-  await page.keyboard.press("3");
   await expect(page.locator("#stars")).toHaveText("⭐ 2");
 });
 
-test("a held Enter taps once: it can't race through the pond or hear-then-pick", async ({ page, isMobile }) => {
+test("a held Enter taps once: it can't race through the pond or answer twice", async ({ page, isMobile }) => {
   test.skip(isMobile, "keyboard is a desktop feature");
   await big(page);
   await setDeck(page, ["meet", { quiz: "frog" }]);
@@ -305,14 +299,14 @@ test("a held Enter taps once: it can't race through the pond or hear-then-pick",
   await choice(page, "amphibian").focus();
   for (let i = 0; i < 3; i++) await page.keyboard.down("Enter");
   await page.keyboard.up("Enter");
-  await expect(choice(page, "amphibian")).toHaveClass(/picked/);
-  await expect(page.locator("#stars")).toHaveText("⭐ 0");
+  await expect(choice(page, "amphibian")).toHaveClass(/done/);
+  await expect(page.locator("#stars")).toHaveText("⭐ 1");
 });
 
 test("settings fit a small sideways phone (the panel scrolls)", async ({ page, isMobile }) => {
   test.skip(isMobile, "viewport set explicitly; run once");
   await page.setViewportSize({ width: 568, height: 320 });
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   expect(await page.evaluate(() => document.getElementById("setup").getBoundingClientRect().bottom <= innerHeight)).toBe(true);
   await page.locator("#voice").selectOption("boy");
 });
@@ -349,12 +343,14 @@ test("finishing a full round shows the stars and Play again restarts", async ({ 
     await expect(page.locator("#stars")).toHaveText(`⭐ ${i + 1}`);
     await page.locator("#next").click();
   }
-  await expect(page.locator("#msg")).toHaveText(/^You got 7 stars!/);
+  await expect(page.locator("#msg")).toHaveText(/^You got 7 of 7! Here is your shield!/);
+  await expect(page.locator("#finish .win .shield")).toBeVisible();
+  await expect(page.locator("#finish")).not.toContainText("🔍");
   await expect(page.locator("#finish")).toContainText("Can you spot an animal outside");
   await expect(page.locator("#card")).toBeHidden();
   await expect(page.locator("#next")).toHaveAttribute("aria-label", "Play again");
   await expect(page.locator("#sayBtn")).toBeDisabled();
-  await expect.poll(() => spoken(page)).toContain("Great detective work! Can you spot an animal outside, with a grown-up?");
+  await expect.poll(() => spoken(page)).toContain("You got them all! Here is your shield!");
   await page.locator("#next").click();
   expect(await page.evaluate(() => index)).toBe(0);
   await expect(page.locator("#finish")).toHaveCount(0);
@@ -362,18 +358,28 @@ test("finishing a full round shows the stars and Play again restarts", async ({ 
   await expect(page.locator(".pick.met")).toHaveCount(0);
 });
 
-test("finishing with no stars still gets a happy message; one star is 'star'", async ({ page }) => {
+test("skipping gets Let's practise and isn't logged; a miss gets Practise again for just that one", async ({ page }) => {
   await setDeck(page, [{ quiz: "dog" }]);
   await page.locator("#next").click();
-  await expect(page.locator("#msg")).toHaveText("Let's play again! 🔁");
-  await setDeck(page, [{ quiz: "dog" }]);
+  await expect(page.locator("#msg")).toHaveText("Let's practise!");
+  expect(await page.evaluate(() => localStorage.getItem("ll.plays"))).toBeNull();
+  await setDeck(page, [{ quiz: "dog" }, { quiz: "dolphin" }]);
+  await answer(page, "bird");
+  await answer(page, "fish");
+  await page.locator("#next").click();
   await answer(page, "mammal");
   await page.locator("#next").click();
-  await expect(page.locator("#msg")).toHaveText("You got 1 star! ⭐");
+  await expect(page.locator("#msg")).toHaveText(/^Good job! You got 1 of 2\. Let's practise again!/);
+  await expect(page.locator("#finish .shield")).toHaveCount(0);
+  await page.locator("#practise").click();
+  await expect(page.locator("#prompt")).toHaveText("A dog! Which group is it in?");
+  await answer(page, "mammal");
+  await page.locator("#next").click();
+  await expect(page.locator("#finish .win .shield")).toBeVisible();
 });
 
 test("settings: game, level, groups to meet and quiz size each start a new game; Esc closes", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await chip(page, "mode", "quiz").click();
   await expect(page.locator("#progress .dot")).toHaveCount(4);
   await chip(page, "round", 8).click();
@@ -423,7 +429,7 @@ test("no missing audio (404) during play in either voice", async ({ page }) => {
   await setDeck(page, ["meet", { quiz: "toad" }]);
   await pick(page, "amphibian").click();
   for (const t of TARGETS.amphibian) await tap(page, t);
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await page.locator("#voice").selectOption("boy");
   await page.keyboard.press("Escape");
   await page.locator("#next").click();

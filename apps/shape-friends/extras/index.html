@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shape Friends · for grown-ups</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20x%3D%226%22%20y%3D%2224%22%20width%3D%2270%22%20height%3D%2270%22%20rx%3D%2222%22%20fill%3D%22%234cc9f0%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%227%22/%3E%3Cpath%20d%3D%22M28%2042V76H56%22%20fill%3D%22none%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpolygon%20points%3D%2276.0%2C2.0%2081.9%2C15.9%2096.9%2C17.2%2085.5%2C27.1%2088.9%2C41.8%2076.0%2C34.0%2063.1%2C41.8%2066.5%2C27.1%2055.1%2C17.2%2070.1%2C15.9%22%20fill%3D%22%23ffd23f%22%20stroke%3D%22%231d3557%22%20stroke-width%3D%226%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Grown-ups only: reached from the hub's grown-ups corner (behind the 2 s hold), never from a game screen.
+   Fits one phone screen with the craft projects closed. */
+:root { --bg: #fff1c1; --ink: #1d3557; --card: #ffffff; --slot: #fff8dc; --edge: #f4c95d; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: "Fredoka", "Trebuchet MS", system-ui, sans-serif; }
+main { max-width: 520px; margin: 0 auto; padding: 8px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+header { display: flex; align-items: center; gap: 10px; min-height: 52px; }
+h1 { margin: 0; font-size: 1.25rem; line-height: 1.15; }
+h1 small { display: block; font-size: 0.85rem; font-weight: 600; opacity: 0.75; }
+h2 { margin: 0 0 6px; font-size: 1rem; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+h2 span { font-size: 0.8rem; font-weight: 600; opacity: 0.7; }
+a, button { color: var(--ink); font-family: inherit; }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; }
+.back {
+  flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--card); display: grid; place-items: center;
+  text-decoration: none; font-size: 1.2rem; box-shadow: 0 3px 0 rgba(29, 53, 87, 0.15);
+}
+section { background: var(--card); border-radius: 18px; padding: 10px 12px; box-shadow: 0 4px 0 rgba(29, 53, 87, 0.12); }
+
+/* Free prints: 5 tiles */
+.prints { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; list-style: none; margin: 0; padding: 0; }
+.prints a {
+  min-height: 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px;
+  border-radius: 12px; background: var(--slot); border: 2px solid var(--edge); text-decoration: none; text-align: center; line-height: 1.1;
+}
+.prints svg { width: 30px; height: 30px; fill: none; stroke: var(--ink); stroke-width: 9; stroke-linejoin: round; }
+.prints b { font-size: 0.85rem; }
+.prints i { font-style: normal; font-size: 0.72rem; opacity: 0.75; }
+
+/* Paperback: low-quality peeks */
+.peeks { display: flex; gap: 8px; margin: 4px 0 6px; align-items: center; }
+.peeks .hint { font-size: 0.78rem; opacity: 0.75; line-height: 1.2; }
+.peeks button { flex: none; width: 56px; min-height: 44px; padding: 0; border: 1px solid #ccc; border-radius: 6px; background: #fff; cursor: zoom-in; overflow: hidden; }
+.peeks img { display: block; width: 100%; height: auto; aspect-ratio: 8.5 / 11; }
+.book p { margin: 0; font-size: 0.85rem; line-height: 1.35; }
+.book .status { margin-top: 4px; font-weight: 600; }
+.buy { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding: 0 16px; border-radius: 22px;
+  background: var(--ink); color: #fff !important; font-weight: 600; text-decoration: none; }
+.buy[hidden] { display: none; }
+
+/* Make it for real */
+details { border-top: 1px solid #eee; }
+details:first-of-type { border-top: none; }
+summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 0.95rem; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "▸"; margin-left: auto; }
+details[open] summary::after { content: "▾"; }
+summary span { font-weight: 400; font-size: 0.8rem; opacity: 0.75; }
+details ul, details ol { margin: 0 0 8px; padding-left: 22px; font-size: 0.88rem; line-height: 1.4; }
+details h3 { margin: 4px 0 2px; font-size: 0.85rem; }
+.kit { font-size: 0.8rem; line-height: 1.35; margin: 4px 0 0; opacity: 0.85; }
+.note { margin: 0; text-align: center; font-size: 0.8rem; opacity: 0.75; }
+
+/* Preview viewer */
+dialog { border: none; border-radius: 18px; padding: 12px; max-width: min(92vw, 380px); color: var(--ink); }
+dialog::backdrop { background: rgba(29, 53, 87, 0.45); }
+dialog img { display: block; width: min(80vw, 320px); height: auto; aspect-ratio: 8.5 / 11; image-rendering: auto; border: 1px solid #ccc; }
+dialog .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 0.85rem; }
+dialog button { min-width: 44px; min-height: 44px; border: none; border-radius: 22px; background: var(--slot); font-size: 1.1rem; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="back" href="../../../index.html" aria-label="Back to the playroom">◀</a>
+    <h1>Shape Friends<small>Off the screen · for grown-ups</small></h1>
+  </header>
+
+  <section aria-labelledby="printsTitle">
+    <h2 id="printsTitle">Free 1-page prints <span>black &amp; white · Letter or A4</span></h2>
+    <ul class="prints" id="prints"></ul>
+  </section>
+
+  <section class="book" aria-labelledby="bookTitle">
+    <h2 id="bookTitle"><span style="font-size:1rem;opacity:1;font-weight:700"><span id="bookName" style="opacity:1;font-size:1rem"></span> · paperback</span></h2>
+    <div class="peeks" id="peeks"></div>
+    <p id="bookAbout"></p>
+    <p class="status" id="bookStatus"></p>
+    <a class="buy" id="bookLink" hidden rel="noopener noreferrer" target="_blank">See the paperback on Amazon ↗</a>
+  </section>
+
+  <section aria-labelledby="craftTitle">
+    <h2 id="craftTitle">Make it for real <span>tap a project</span></h2>
+    <div id="crafts"></div>
+    <p class="kit" id="kit"></p>
+  </section>
+
+  <p class="note">No accounts. No tracking. Nothing leaves this device.</p>
+</main>
+
+<dialog id="viewer" aria-labelledby="viewerCaption">
+  <img id="viewerImg" alt="">
+  <div class="row">
+    <button type="button" id="prevPeek" aria-label="Previous preview">◀</button>
+    <span id="viewerCaption" aria-live="polite"></span>
+    <button type="button" id="nextPeek" aria-label="Next preview">▶</button>
+    <button type="button" id="closeViewer" aria-label="Close">✕</button>
+  </div>
+</dialog>
+
+<script>
+/* ---------- content: every micro app's extras page has these three tables ---------- */
+// Five free one-page prints (files in this folder). art: a small outline for the tile, in a 100 × 100 box.
+const PRINTS = [
+  { href: "print-flat-shapes.html", name: "Flat shapes", kind: "Poster",
+    art: '<circle cx="28" cy="30" r="18"/><path d="M60 12H92V44H60Z M28 58L48 92H8Z"/><path d="M76 56L82 72H98L85 82L90 98L76 88L62 98L67 82L54 72H70Z" stroke-width="6"/>' },
+  { href: "print-solid-shapes.html", name: "Solid shapes", kind: "Poster",
+    art: '<path d="M14 40H62V88H14Z M14 40L36 18H84L62 40 M84 18V66L62 88"/>' },
+  { href: "print-match-shapes.html", name: "Match the shape", kind: "Draw lines",
+    art: '<circle cx="22" cy="26" r="14"/><path d="M64 14H92V40H64Z M22 66L36 90H8Z M64 66L92 90" /><path d="M38 28L62 78" stroke-dasharray="6 6"/>' },
+  { href: "print-build-a-truck.html", name: "Build a truck", kind: "Cut & glue",
+    art: '<path d="M40 24H94V70H40Z M8 40H38V70H8Z"/><circle cx="24" cy="76" r="12"/><circle cx="76" cy="76" r="12"/>' },
+  { href: "print-shape-hunt.html", name: "Shape hunt", kind: "Tick list",
+    art: '<path d="M10 14H34V38H10Z M10 58H34V82H10Z M16 26L22 32L32 18 M16 70L22 76L32 62"/><path d="M46 26H92 M46 70H92"/>' },
+];
+// The print-on-demand paperback. Its source is books/shape-friends/book.html (not on this site); the peeks are made by
+// tools/book.js. status: "soon" until it is on sale; then "available" with its isbn and url: the plain Amazon product
+// page (no affiliate tag, no tracking parameters). Grown-up page, so this is the one link out allowed. Never a price.
+const BOOK = {
+  title: "Little Learners Shape Builders", pages: 34, ink: "black & white", ages: "3–6",
+  about: "A page for every shape in the game, puzzles, and pictures to count and colour.",
+  peeks: [
+    { src: "peek-1.jpg", page: 1 }, { src: "peek-2.jpg", page: 6 }, { src: "peek-3.jpg", page: 20 }, { src: "peek-4.jpg", page: 27 },
+  ],
+  status: "soon", isbn: "", url: "",
+};
+// Real things to build from the game's ideas, with what you need. Grown-up does any cutting.
+const CRAFTS = [
+  { e: "🚚", name: "Box truck", from: "Build a truck",
+    need: ["a small cardboard box (a cuboid)", "a smaller box or a square of card", "4 bottle caps", "glue stick", "masking tape", "crayons or markers"],
+    steps: ["Tape the small box to the front: that's the cab.", "Glue on the four bottle-cap wheels. What shape are they?",
+      "Draw square windows and a rectangle door.", "Talk about it: which faces are rectangles? Which are squares?"] },
+  { e: "🎨", name: "Sponge shape stamps", from: "Flat shapes",
+    need: ["2–3 kitchen sponges", "scissors (grown-up only)", "washable paint", "paper plates for the paint", "big paper", "an apron"],
+    steps: ["A grown-up cuts the sponges into a circle, a square, a triangle and a star.", "Dip a sponge in paint and stamp it.",
+      "Make a house from a square and a triangle, or a sun from a circle.", "Name each shape as you stamp it."] },
+  { e: "🧱", name: "Straw and dough shapes", from: "Solid shapes",
+    need: ["paper straws or pipe cleaners", "play dough", "scissors (grown-up only)"],
+    steps: ["A grown-up cuts the straws in half.", "Roll dough balls for the corners. Push in straws for the sides.",
+      "Make a triangle, then a square. Count the corners and the sides.", "Big builders: make a cube (8 balls, 12 straws) or a pyramid (5 balls, 8 straws)."] },
+];
+
+/* ---------- page ---------- */
+const $ = id => document.getElementById(id);
+$("prints").innerHTML = PRINTS.map(p => `<li><a href="${p.href}"><svg viewBox="0 0 100 100" aria-hidden="true">${p.art}</svg>` +
+  `<b>${p.name}</b><i>${p.kind}</i></a></li>`).join("");
+
+$("bookName").textContent = BOOK.title;
+$("bookAbout").textContent = `${BOOK.pages} pages, ${BOOK.ink}, ages ${BOOK.ages}. ${BOOK.about}`;
+$("bookStatus").textContent = BOOK.status === "available"
+  ? `On sale now. Search for “${BOOK.title}”${BOOK.isbn ? ` or ISBN ${BOOK.isbn}` : ""}. Every print above stays free.`
+  : `Paperback coming soon. Every print above stays free.`;
+if (BOOK.status === "available" && BOOK.url) { $("bookLink").href = BOOK.url; $("bookLink").hidden = false; }
+$("peeks").innerHTML = BOOK.peeks.map((p, i) =>
+  `<button type="button" data-i="${i}" aria-label="Preview of page ${p.page}, low quality"><img src="${p.src}" alt="" width="204" height="264"></button>`).join("") +
+  `<span class="hint">Tap a page for a quick look. Previews are low quality on purpose.</span>`;
+
+$("crafts").innerHTML = CRAFTS.map(c => `<details><summary><span aria-hidden="true" style="opacity:1;font-size:1.2rem">${c.e}</span>${c.name}` +
+  `</summary><p class="kit" style="margin:0 0 4px">Goes with the ${c.from} print.</p><h3>You need</h3><ul>${c.need.map(n => `<li>${n}</li>`).join("")}</ul>` +
+  `<h3>Make it</h3><ol>${c.steps.map(s => `<li>${s}</li>`).join("")}</ol></details>`).join("");
+$("kit").textContent = "Grown-up does all the cutting. Glue sticks, not runny glue. No small loose pieces for under-3s.";
+
+// Preview viewer: the same tiny pictures, just bigger, so they stay blurry.
+const viewer = $("viewer");
+let at = 0;
+function showPeek(i) {
+  at = (i + BOOK.peeks.length) % BOOK.peeks.length;
+  const p = BOOK.peeks[at];
+  $("viewerImg").src = p.src;
+  $("viewerImg").alt = `Page ${p.page} of ${BOOK.title}, low-quality preview`;
+  $("viewerCaption").textContent = `Page ${p.page} of ${BOOK.pages} · preview`;
+}
+$("peeks").addEventListener("click", e => {
+  const b = e.target.closest("button[data-i]");
+  if (!b) return;
+  showPeek(Number(b.dataset.i));
+  viewer.showModal();
+});
+$("prevPeek").addEventListener("click", () => showPeek(at - 1));
+$("nextPeek").addEventListener("click", () => showPeek(at + 1));
+$("closeViewer").addEventListener("click", () => viewer.close());
+viewer.addEventListener("click", e => { if (e.target === viewer) viewer.close(); });   // tap outside the picture
+viewer.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") { e.preventDefault(); showPeek(at - 1); }
+  if (e.key === "ArrowRight") { e.preventDefault(); showPeek(at + 1); }
+});
+</script>
+</body>
+</html>

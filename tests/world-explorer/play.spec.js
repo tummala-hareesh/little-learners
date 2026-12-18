@@ -2,7 +2,7 @@
 // Where's it from? (fly an animal or food home) and Puzzle (tap-tap, drag or keyboard).
 // Level 2: Countries (zoom in: how many, five flags) and Fly (Toronto to Hyderabad, curved, then a globe).
 const { test, expect } = require("@playwright/test");
-const { openApp, playedClips, clipExists, swipe } = require("../helpers");
+const { openApp, playedClips, clipExists, swipe, toggleSettings } = require("../helpers");
 
 /** Replace the round with fixed items: "meet", "puzzle", "countries", "fly", { find: k } or { home: thing }. */
 async function setDeck(page, items, lv) {
@@ -20,6 +20,7 @@ async function setDeck(page, items, lv) {
   }, { items, lv });
 }
 /** Forget what was said so far (stopping any sentence still playing, so none of it lands after the reset). */
+const TAP_GAP = 400; // ms, longer than the game's one-tap window (golden rule R1)
 const reset = (page) => page.evaluate(() => { stopAudio(); window.__spoken.length = 0; window.__clips.length = 0; });
 /** What the game said: clip texts (in order), then device-voice speech (in order). */
 const spoken = (page) =>
@@ -83,7 +84,7 @@ test("Meet: each continent lifts up and says its name, its line and what comes f
   await expect(page.locator("#stars")).toHaveText("⭐ 1");
 });
 
-test("Find: the right continent gets a star and its name; a wrong one says its own name and asks again", async ({ page }) => {
+test("Find: a wrong one says its own name and asks again; a second miss locks and lifts the answer; right on the retry counts", async ({ page }) => {
   await setDeck(page, [{ find: "africa" }, { find: "asia" }]);
   await expect(page.locator("#prompt")).toHaveText("Find Africa!");
   await hit(page, "europe").click();
@@ -94,16 +95,64 @@ test("Find: the right continent gets a star and its name; a wrong one says its o
   await expect(land(page, "africa")).not.toHaveClass(/hint/);
   await expect(page.locator("body")).not.toContainText(/wrong/i);
 
-  // A second miss: Africa glows.
-  await hit(page, "asia").click();
-  await expect(land(page, "africa")).toHaveClass(/hint/);
-
+  // A second miss locks the question and lifts Africa (golden rule R3).
+  await page.waitForTimeout(TAP_GAP);
   await reset(page);
+  await hit(page, "asia").click();
+  await expect(land(page, "africa")).toHaveClass(/answer/);
+  await expect(page.locator("#msg")).toHaveText("Here it is! That's Africa!");
+  await expect.poll(() => spoken(page)).toEqual(["Here it is!", "Africa!"]);
+  await page.waitForTimeout(TAP_GAP);
+  await hit(page, "africa").click();
+  await expect(page.locator("#stars")).toHaveText("⭐ 0");
+
+  // Right on the retry counts (golden rule R4).
+  await page.locator("#next").click();
+  await hit(page, "europe").click();
+  await page.waitForTimeout(TAP_GAP);
+  await reset(page);
+  await hit(page, "asia").click();
+  await expect(page.locator("#stars")).toHaveText("⭐ 1");
+  await expect(page.locator("#msg")).toHaveText(/That's Asia!$/);
+  await expect.poll(async () => (await spoken(page))[1]).toBe("Asia!");
+  await expect(land(page, "africa")).not.toHaveClass(/hint/);
+});
+
+test("Find: more taps on the map don't cut off the praise; once it ends, a tap says that continent", async ({ page }) => {
+  await setDeck(page, [{ find: "africa" }]);
+  // A long praise clip: it doesn't end by itself until we say so.
+  await page.evaluate(() => {
+    window.__hold = true;
+    HTMLMediaElement.prototype.play = function () {
+      window.__clips.push(new URL(this.src).pathname);
+      const el = this;
+      (function wait() { if (window.__hold) setTimeout(wait, 20); else el.dispatchEvent(new Event("ended")); })();
+      return Promise.resolve();
+    };
+  });
   await hit(page, "africa").click();
   await expect(page.locator("#stars")).toHaveText("⭐ 1");
-  await expect(page.locator("#msg")).toHaveText(/That's Africa!$/);
-  await expect.poll(async () => (await spoken(page))[1]).toBe("Africa!");
-  await expect(land(page, "africa")).not.toHaveClass(/hint/);
+  await expect.poll(async () => (await spoken(page)).length).toBe(1); // the praise word, still playing
+  await page.waitForTimeout(TAP_GAP);
+  await hit(page, "europe").click();
+  await page.waitForTimeout(200);
+  expect(await spoken(page)).toHaveLength(1); // not cut off by "Europe!"
+  // The praise finishes: now a tap says the continent's name.
+  await page.evaluate(() => { window.__hold = false; });
+  await expect.poll(async () => (await spoken(page)).length).toBe(2); // praise, then "Africa!"
+  await hit(page, "europe").click();
+  await expect.poll(async () => (await spoken(page)).slice(-1)[0]).toBe("Europe!");
+});
+
+test("Find: the praise never blocks the map for more than PRAISE_HOLD", async ({ page }) => {
+  await setDeck(page, [{ find: "africa" }]);
+  await page.evaluate(() => {
+    HTMLMediaElement.prototype.play = function () { window.__clips.push(new URL(this.src).pathname); return Promise.resolve(); };
+  });
+  await hit(page, "africa").click();
+  await page.waitForTimeout(await page.evaluate(() => PRAISE_HOLD + 100));
+  await hit(page, "europe").click();
+  await expect.poll(async () => (await spoken(page)).slice(-1)[0]).toBe("Europe!");
 });
 
 test("Find: tapping the drawn shape (not only its button) answers too", async ({ page }) => {
@@ -152,6 +201,7 @@ test("Where's it from?: the plane carries the animal; a wrong continent loops it
   await expect(page.locator("#plane")).toHaveClass(/loop/);
   await expect.poll(() => spoken(page)).toEqual(["Africa!", "Try again!", "A kangaroo!", "Take me home!"]);
 
+  await page.waitForTimeout(TAP_GAP);
   await reset(page);
   await hit(page, "australia").click();
   await expect(page.locator("#stars")).toHaveText("⭐ 1");
@@ -175,6 +225,7 @@ test("Where's it from?: a food asks where it's from, and says the country and co
   await reset(page);
   await hit(page, "asia").click();
   await expect.poll(() => spoken(page)).toEqual(["Asia!", "Try again!", "Pizza!", "Where am I from?"]);
+  await page.waitForTimeout(TAP_GAP);
   await reset(page);
   await hit(page, "europe").click();
   await expect(page.locator("#stars")).toHaveText("⭐ 1");
@@ -339,7 +390,7 @@ test("Help me makes the answer glow; the hint also comes by itself after 10 seco
   await expect(land(page, "asia")).toHaveClass(/hint/);
 });
 
-test("finish: the whole world lights up with every animal taken home; happy messages", async ({ page }) => {
+test("finish: the whole world lights up with every animal taken home; Practise again, then the shield", async ({ page }) => {
   await setDeck(page, [{ home: "giraffe" }, { home: "panda" }], "little");
   await hit(page, "africa").click();
   await page.locator("#next").click();
@@ -349,17 +400,25 @@ test("finish: the whole world lights up with every animal taken home; happy mess
   await expect(page.locator("#scene")).toHaveClass(/world/);
   await expect(page.locator('.pin[data-k="giraffe"]')).toHaveCount(1);
   await expect(page.locator('.pin[data-k="panda"]')).toHaveCount(0);
-  await expect(page.locator("#msg")).toHaveText("You got 1 star! ⭐");
-  await expect(page.locator("#finish")).toHaveText(/map or a globe/);
+  await expect(page.locator("#msg")).toHaveText(/^Good job! You got 1 of 2\. Let's practise again!/);
+  await expect(page.locator("#finish")).toContainText("map or a globe");
+  await expect(page.locator("#finish .shield")).toHaveCount(0);
   await expect(hit(page, "asia")).toBeDisabled();
+  // Practise again: just the panda; taking it home earns the shield
+  await page.locator("#practise").click();
+  await expect(page.locator("#progress .dot")).toHaveCount(1);
+  await hit(page, "asia").click();
+  await page.locator("#next").click();
+  await expect(page.locator("#msg")).toHaveText(/^You got 1 of 1! Here is your shield!/);
+  await expect(page.locator("#finish .win .shield")).toBeVisible();
 
   await setDeck(page, [{ find: "asia" }]);
   await page.locator("#next").click();
-  await expect(page.locator("#msg")).toHaveText("Let's play again! 🔁");
+  await expect(page.locator("#msg")).toHaveText("Let's practise!");
 });
 
 test("settings: each level shows its own games; game, level and round size each start a new game; Esc closes", async ({ page }) => {
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   const visible = async () => page.locator('.chip[data-group="mode"]:visible').evaluateAll((cs) => cs.map((c) => c.dataset.val));
   expect(await visible()).toEqual(["meet", "find", "home", "puzzle", "mix"]);
   await expect(chip(page, "mode", "home")).toHaveText("Where's it from?");
@@ -412,7 +471,7 @@ test("no missing audio (404) during play in either voice", async ({ page }) => {
   for (const k of ["north-america", "south-america", "europe", "africa", "asia", "australia", "antarctica"]) {
     await hit(page, k).click();
   }
-  await page.locator("#settingsBtn").click();
+  await toggleSettings(page);
   await page.locator("#voice").selectOption("boy");
   await page.keyboard.press("Escape");
   await page.evaluate(() => { index = 1; renderQuestion(); });

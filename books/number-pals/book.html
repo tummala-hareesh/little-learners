@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Learners Number Builders · book interior</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Print-on-demand interior: 8.5 × 11 in, black ink, no bleed. Not part of the website (tools/build-site.sh
+   publishes index.html, apps/ and hub/ only). Make the PDF and the low-res previews with: node tools/book.js number-pals
+   Margins: KDP asks for ≥ 0.375 in inside (24–150 pages) and ≥ 0.25 in outside; these are wider on purpose. */
+@page { size: 8.5in 11in; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "Fredoka", "Trebuchet MS", system-ui, sans-serif; color: #111; background: #ddd; }
+.page {
+  width: 8.5in; height: 11in; overflow: hidden; position: relative; background: #fff;
+  padding: 0.6in 0.5in 0.75in 0.75in; display: flex; flex-direction: column;
+  break-after: page;
+}
+.page.even { padding-left: 0.5in; padding-right: 0.75in; }  /* left-hand page: the spine is on the right */
+@media screen { .page { margin: 0.25in auto; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2); } }
+@media print { body { background: #fff; } .page { margin: 0; } }
+.num { position: absolute; bottom: 0.4in; font-size: 10pt; color: #444; }
+.page:not(.even) .num { right: 0.5in; }
+.page.even .num { left: 0.5in; }
+
+h1 { font-size: 40pt; margin: 0 0 0.1in; line-height: 1.05; }
+h2 { font-size: 30pt; margin: 0 0 0.08in; line-height: 1.1; }
+p { font-size: 14pt; line-height: 1.4; margin: 0 0 0.12in; }
+.lead { font-size: 16pt; }
+.tag { display: inline-block; border: 1.5pt solid #111; border-radius: 99px; padding: 1pt 9pt; font-size: 11pt; vertical-align: middle; margin-left: 8pt; }
+svg { display: block; }
+svg .o { fill: none; stroke: #111; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+svg .trace { fill: none; stroke: #111; stroke-width: 2.2; stroke-dasharray: 7 7; stroke-linecap: round; }
+svg .h { stroke-dasharray: 9 8; stroke-width: 2.2; }
+/* The interior prints in black ink: show it that way here and in the previews. */
+.page { filter: grayscale(1); }
+.e { font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; filter: grayscale(1) contrast(1.15); line-height: 1; display: inline-block; }
+svg .trace, .trace { fill: none; stroke: #111; stroke-width: 1.6; stroke-dasharray: 4 3; stroke-linecap: round; stroke-linejoin: round; }
+.out { fill: #fff; stroke: #111; stroke-width: 2.5; stroke-linejoin: round; }
+
+.line { border-bottom: 1.5pt solid #111; flex: 1; min-width: 1.5in; height: 0.3in; display: inline-block; }
+.ask { display: flex; gap: 0.15in; align-items: flex-end; font-size: 15pt; margin: 0.1in 0; }
+.box { border: 1.5pt solid #111; border-radius: 0.15in; }
+.drawbox { border: 1.5pt dashed #111; border-radius: 0.15in; flex: 1; min-height: 1.4in; padding: 0.08in 0.12in; font-size: 12pt; color: #444; }
+.grid { display: grid; gap: 0.12in; }
+.cell { border: 1.5pt solid #111; border-radius: 0.15in; padding: 0.08in; text-align: center; font-size: 12pt; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1.2pt solid #111; padding: 0.06in 0.1in; font-size: 13pt; text-align: left; }
+
+/* Peek mode (?peek=N): one page, tiny, stamped PREVIEW: what tools/book.js photographs. */
+body.peek { background: #fff; }
+body.peek .page { display: none; margin: 0; box-shadow: none; }
+body.peek .page.shown { display: flex; transform: scale(var(--peek, 0.25)); transform-origin: 0 0; }
+body.peek .page.shown::after {
+  content: "PREVIEW"; position: absolute; top: 45%; left: -10%; right: -10%; text-align: center;
+  font-size: 110pt; font-weight: 700; color: rgba(0, 0, 0, 0.16); transform: rotate(-35deg); letter-spacing: 8pt;
+}
+</style>
+</head>
+<body>
+<div id="book"></div>
+<script>
+/* ---------- content (from the app, so the book matches the game) ---------- */
+const BOOK = {
+  title: "Number Builders",
+  series: "Little Learners",
+  app: "Number Pals",
+  subtitle: "Trace, count, match and build: 32 pages of numbers 1 to 10 for ages 3–6",
+  site: "tummala-hareesh.github.io/little-learners",
+  // Interior pages shown as low-quality previews in the grown-ups extras page (apps/number-pals/extras/).
+  peeks: [1, 5, 25, 29],
+};
+// The numbers and the things to count, from the app's NUMBERS and THINGS.
+const NUMBERS = [{"n": 1, "w": "ONE"}, {"n": 2, "w": "TWO"}, {"n": 3, "w": "THREE"}, {"n": 4, "w": "FOUR"}, {"n": 5, "w": "FIVE"}, {"n": 6, "w": "SIX"}, {"n": 7, "w": "SEVEN"}, {"n": 8, "w": "EIGHT"}, {"n": 9, "w": "NINE"}, {"n": 10, "w": "TEN"}];
+const THINGS = [{"k": "bug", "one": "bug", "many": "bugs", "e": "🐞"}, {"k": "apple", "one": "apple", "many": "apples", "e": "🍎"}, {"k": "fish", "one": "fish", "many": "fish", "e": "🐟"}, {"k": "star", "one": "star", "many": "stars", "e": "⭐"}, {"k": "car", "one": "car", "many": "cars", "e": "🚗"}, {"k": "balloon", "one": "balloon", "many": "balloons", "e": "🎈"}, {"k": "chick", "one": "chick", "many": "chicks", "e": "🐥"}, {"k": "cookie", "one": "cookie", "many": "cookies", "e": "🍪"}];
+
+/* ---------- drawing (the same helpers in every Little Learners book) ---------- */
+// The Little Learners logo (one colour: the book's interior is black ink).
+const LOGO = '<g stroke="#111111" stroke-width="8" stroke-linejoin="round"><rect x="14" y="78" width="74" height="74" rx="18" fill="#ffffff"/><rect x="96" y="78" width="74" height="74" rx="18" fill="#ffffff"/></g><path d="M38 96V134H64" fill="none" stroke="#111111" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 96V134H146" fill="none" stroke="#111111" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M51.4 31.1L41.8 28.5" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M62.3 12.3L55.2 5.2" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M121.7 12.3L128.8 5.2" stroke="#111111" stroke-width="8" stroke-linecap="round"/><path d="M132.6 31.1L142.2 28.5" stroke="#111111" stroke-width="8" stroke-linecap="round"/><polygon points="85.3,10.7 98.1,28.3 119.7,26.0 106.9,43.6 115.8,63.4 95.1,56.7 79.0,71.2 79.0,49.5 60.2,38.7 80.9,32.0" fill="#ffffff" stroke="#111111" stroke-width="8.0" stroke-linejoin="round"/>';
+const svg = (inner, size, box = "0 0 200 200") => `<svg viewBox="${box}" style="width:${size};height:${size}" aria-hidden="true">${inner}</svg>`;
+const emo = (e, size) => `<span class="e" style="font-size:${size}" aria-hidden="true">${e}</span>`;
+const article = w => /^[aeiou]/i.test(w) ? "an" : "a";
+const cap = w => w[0].toUpperCase() + w.slice(1);
+const orList = list => list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} or ${list[list.length - 1]}`;
+const andList = list => list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
+// Dotted letters or numbers to trace with a finger, then a crayon.
+function trace(text, height, size = 100) {
+  const w = Math.max(70, Math.round(text.length * size * 0.64) + 12);
+  return `<svg viewBox="0 0 ${w} ${Math.round(size * 1.05)}" style="height:${height};max-width:100%" aria-hidden="true">` +
+    `<text x="${w / 2}" y="${Math.round(size * 0.86)}" text-anchor="middle" font-size="${size}" font-weight="600" ` +
+    `font-family="Fredoka, Trebuchet MS, sans-serif" class="trace">${text}</text></svg>`;
+}
+const blank = (w = "1.6in") => `<span class="line" style="min-width:${w};flex:none"></span>`;
+const drawbox = (text, h = "1.4in") => `<div class="drawbox" style="min-height:${h}">${text}</div>`;
+// A tick-list table: rows of [picture html, name, hint].
+function hunt(rows) {
+  return `<table style="flex:1">${rows.map(([pic, name, hint]) => `<tr><td style="width:0.8in;text-align:center">${pic}</td>` +
+    `<td style="font-size:15pt;width:1.9in">${name}</td><td style="font-size:12pt">${hint || ""}</td><td style="width:0.7in"></td></tr>`).join("")}</table>`;
+}
+// Draw-a-line matching: left and right columns with dots.
+function match(left, right) {
+  return `<div style="flex:1;display:grid;grid-template-columns:1fr 1fr;align-items:center;row-gap:0.08in">${left.map((l, i) =>
+    `<div style="display:flex;align-items:center;gap:0.2in;font-size:16pt">${l} <b>●</b></div>` +
+    `<div style="display:flex;align-items:center;gap:0.2in;justify-content:flex-end;font-size:16pt"><b>●</b> ${right[i]}</div>`).join("")}</div>`;
+}
+function certificate(title, line, pics) {
+  return `<div style="flex:1;border:4pt double #111;border-radius:0.3in;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:0.25in;padding:0.4in">
+  <div style="display:flex;gap:0.2in">${pics}</div>
+  <h1>${title}</h1>
+  <p class="lead" style="font-size:20pt"><span class="line" style="min-width:4in"></span></p>
+  <p class="lead">${line}</p>
+  <p class="lead">Date: <span class="line" style="min-width:2in"></span></p></div>`;
+}
+function titlePage(pics) {
+  return `<div style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:0.2in">
+  <div style="display:flex;justify-content:center">${svg(LOGO, "1.6in", "0 -4 184 160")}</div>
+  <p class="lead" style="letter-spacing:2pt">${BOOK.series.toUpperCase()}</p>
+  <h1 style="font-size:54pt">${BOOK.title}</h1>
+  <p class="lead">${BOOK.subtitle}</p>
+  <div style="display:flex;justify-content:center;gap:0.2in;margin:0.3in 0">${pics}</div>
+  <p>This book belongs to: <span class="line" style="min-width:3in"></span></p></div>`;
+}
+function grownUps(paras) {
+  return `<h2>For grown-ups</h2>
+  <p>This book goes with <b>${BOOK.app}</b>, a free, voice-narrated game in the Little Learners playroom
+  (${BOOK.site}). It uses the same words as the game, so the screen and the paper agree.</p>
+  ${paras}
+  <p><b>Safety.</b> Crayons and chunky pencils are best. Projects that need scissors need a grown-up. No small loose pieces for children under 3.</p>
+  <p style="margin-top:auto;font-size:11pt;color:#444">${BOOK.series} ${BOOK.title}. Text and drawings © 2026 Little Learners.
+  The game is free, with no accounts, no ads and no tracking.</p>`;
+}
+const pages = [];
+const add = (html, opts = {}) => pages.push({ html, ...opts });
+
+/* ---------- pages ---------- */
+
+const thing = i => THINGS[i % THINGS.length];
+// A ten-frame: 2 rows of 5, n filled.
+function frame(n, size = "2.6in") {
+  const cells = [];
+  for (let i = 0; i < 10; i++) {
+    const x = 10 + (i % 5) * 36, y = 10 + Math.floor(i / 5) * 36;
+    cells.push(`<rect x="${x}" y="${y}" width="36" height="36" class="o" style="stroke-width:2"/>` + (i < n ? `<circle cx="${x + 18}" cy="${y + 18}" r="11" fill="#111"/>` : ""));
+  }
+  return `<svg viewBox="0 0 200 92" style="width:${size}" aria-hidden="true">${cells.join("")}</svg>`;
+}
+const row = (e, n, size) => `<div style="display:flex;flex-wrap:wrap;gap:0.08in;justify-content:center">${Array.from({ length: n }, () => emo(e, size)).join("")}</div>`;
+
+// 1 · title
+add(titlePage([1, 2, 3, 4, 5].map(n => `<b style="font-size:54pt">${n}</b>`).join("")), { bare: true });
+// 2 · grown-ups
+add(grownUps(`<p><b>How to use it.</b> Do a page or two at a time, together. Count out loud and touch each thing as you count it.
+  The last number you say is how many there are. Then count real things at home: spoons, shoes, steps.</p>
+  <p><b>Ten frames.</b> Two rows of five help children see a number at a glance: 7 is a full row and 2 more.</p>
+  <p><b>Tracing.</b> Start each number at the top. Little hands get tired: one row is plenty.</p>`));
+// 3 · contents
+add("", { contents: true });
+// 4 · meet the numbers
+add(`<h2>Meet the numbers</h2><p>Say each number. Count the dots.</p>
+  <div class="grid" style="grid-template-columns:repeat(2,1fr);flex:1">${NUMBERS.map(x =>
+    `<div class="cell" style="flex-direction:row;justify-content:space-between;padding:0 0.25in"><b style="font-size:34pt">${x.n}</b>${frame(x.n, "1.7in")}</div>`).join("")}</div>`,
+  { section: "Numbers 1 to 10" });
+// 5–24 · two pages per number
+for (const x of NUMBERS) {
+  const t = thing(x.n - 1), name = x.n === 1 ? t.one : t.many;
+  add(`<h2>The number ${x.n}</h2><p class="lead">${x.w.toLowerCase()}</p>
+    <div style="display:flex;justify-content:center;gap:0.4in;align-items:center">${trace(String(x.n), "3in")}${frame(x.n, "2.4in")}</div>
+    <p style="text-align:center;font-size:12pt">Trace the ${x.n} with your finger, then with a crayon. Start at the top.</p>
+    <div class="ask">Write it: ${blank("1in")} ${blank("1in")} ${blank("1in")}</div>
+    <p style="font-size:15pt;margin-top:0.1in">Count the ${t.many}. Touch each one.</p>
+    <div class="box" style="flex:1;display:flex;align-items:center;justify-content:center;padding:0.15in">${row(t.e, x.n, "40pt")}</div>
+    <p style="margin-top:0.1in">${x.n} ${name}!</p>`, { n: x.n });
+  add(`<h2>Show me ${x.n}</h2>
+    <p>Colour ${x.n} ${x.n === 1 ? "circle" : "circles"}.</p>
+    <div style="display:flex;justify-content:center;gap:0.12in;margin:0.1in 0 0.2in">${Array.from({ length: 10 }, () => svg('<circle class="o" cx="100" cy="100" r="80"/>', "0.55in")).join("")}</div>
+    <p>Draw ${x.n} ${x.n === 1 ? "thing" : "things"} you like in the box.</p>
+    ${drawbox("", "3in")}
+    <div class="ask" style="margin-top:0.2in">I found ${x.n} ${blank("2.6in")} at home.</div>`);
+}
+// 25 · ten frames
+add(`<h2>How many dots?</h2><p>Count the dots. Write how many.</p>
+  <div class="grid" style="grid-template-columns:1fr 1fr;flex:1">${[7, 3, 10, 6, 9, 4].map(n =>
+    `<div class="cell" style="gap:0.15in">${frame(n, "2.8in")}<span class="line" style="min-width:1in;flex:none"></span></div>`).join("")}</div>
+  <p style="font-size:10pt;color:#555">For grown-ups: 7, 3, 10, 6, 9, 4.</p>`, { section: "Counting games" });
+// 26 · more or fewer
+const PAIRS = [[3, 5, "apple"], [6, 2, "star"], [4, 7, "fish"], [8, 5, "balloon"]];
+add(`<h2>Which has more?</h2><p>Count each side. Circle the side with more.</p>
+  <div style="flex:1;display:grid;grid-template-rows:repeat(4,1fr);gap:0.1in">${PAIRS.map(([a, b, k]) => {
+    const t = THINGS.find(x => x.k === k);
+    return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.2in"><div class="box" style="display:flex;align-items:center;justify-content:center">${row(t.e, a, "24pt")}</div>` +
+      `<div class="box" style="display:flex;align-items:center;justify-content:center">${row(t.e, b, "24pt")}</div></div>`;
+  }).join("")}</div>`);
+// 27 · join the dots
+const STAR = Array.from({ length: 10 }, (_, i) => {
+  const a = (-90 + i * 36) * Math.PI / 180, r = i % 2 ? 34 : 88;
+  return [100 + r * Math.cos(a), 104 + r * Math.sin(a)];
+});
+add(`<h2>Join the dots</h2><p>Start at 1. Draw a line to 2, then 3… all the way to 10, then back to 1. What did you make?</p>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center">${svg(STAR.map(([x, y], i) =>
+    `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="#111"/><text x="${(x + (x > 100 ? 6 : -6)).toFixed(1)}" y="${(y - 5).toFixed(1)}" font-size="11" text-anchor="${x > 100 ? "start" : "end"}" font-family="Fredoka, sans-serif">${i + 1}</text>`).join(""), "6in")}</div>`);
+// 28 · missing numbers
+const GAPS = [[1, 2, null, 4, 5], [3, null, 5, 6, null], [6, 7, null, 9, 10], [null, 2, 3, null, 5], [5, 6, 7, null, null]];
+add(`<h2>What's missing?</h2><p>Write the missing numbers on each train.</p>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:space-around">${GAPS.map(g =>
+    `<div style="display:flex;gap:0.12in;justify-content:center">${g.map(n =>
+      `<div class="box" style="width:1.05in;height:1.05in;display:grid;place-items:center;font-size:34pt;font-weight:600">${n || ""}</div>`).join("")}</div>`).join("")}</div>`);
+// 29 · count and match
+add(`<h2>Count and match</h2><p>Count each row. Draw a line to its number.</p>
+  ${match([[2, "cookie"], [5, "bug"], [1, "car"], [4, "chick"], [3, "star"]].map(([n, k]) => row(THINGS.find(x => x.k === k).e, n, "26pt")),
+    [3, 1, 4, 2, 5].map(n => `<b style="font-size:36pt">${n}</b>`))}`);
+// 30 · counting hunt
+add(`<h2>Counting hunt</h2><p>Find these at home or outside. Count them, then tick!</p>
+  ${hunt([[`<b style="font-size:20pt">2</b>`, "2 shoes"], [`<b style="font-size:20pt">3</b>`, "3 spoons"], [`<b style="font-size:20pt">4</b>`, "4 wheels"],
+    [`<b style="font-size:20pt">5</b>`, "5 leaves"], [`<b style="font-size:20pt">6</b>`, "6 stairs"], [`<b style="font-size:20pt">8</b>`, "8 crayons"],
+    [`<b style="font-size:20pt">10</b>`, "10 toes"]])}`);
+// 31 · my number
+add(`<h2>My favourite number</h2><p>Write your favourite number. Draw that many things!</p>
+  <div class="ask">My favourite number is ${blank("1.2in")}</div>${drawbox("", "4.5in")}
+  <div class="ask" style="margin-top:0.2in">How old are you? ${blank("1in")} &nbsp; How many people live in your home? ${blank("1in")}</div>`);
+// 32 · certificate
+add(certificate("Number Builder!", "can count to 10, found numbers at home and built with them.",
+  [1, 2, 3].map(n => `<b style="font-size:48pt">${n}</b>`).join("")), { bare: true });
+
+/* ---------- lay out ---------- */
+const sections = pages.map((p, i) => p.section && [p.section, i + 1]).filter(Boolean);
+const contents = pages.find(p => p.contents);
+contents.html = `<h2>What's inside</h2><table style="font-size:16pt">${sections.map(([name, n]) =>
+  `<tr><td style="font-size:16pt">${name}</td><td style="width:1in;font-size:16pt">page ${n}</td></tr>`).join("")}</table>
+  <p style="margin-top:0.3in">Numbers in this book: 1 to 10, with dots, ten frames and things to count.</p>`;
+document.getElementById("book").innerHTML = pages.map((p, i) => {
+  const n = i + 1;
+  return `<section class="page${n % 2 ? "" : " even"}" data-n="${n}">${p.html}${p.bare ? "" : `<span class="num">${n}</span>`}</section>`;
+}).join("");
+
+const peek = Number(new URLSearchParams(location.search).get("peek"));
+if (peek) {
+  document.body.classList.add("peek");
+  document.querySelector(`.page[data-n="${peek}"]`).classList.add("shown");
+}
+</script>
+</body>
+</html>
