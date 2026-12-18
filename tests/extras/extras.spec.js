@@ -39,6 +39,8 @@ test("the Amazon link check accepts only plain product pages", () => {
 });
 
 /** Number of pages in a PDF made by Chromium. */
+// Things small enough to choke on (fit through a toilet-paper roll; Caring for Kids / Health Canada), or found outside.
+const SMALL_PARTS = /bottle.?caps?|buttons?\b|pebbles?|sequins?|\bbeads?\b|dried beans?|marbles?|\bcoins?\b|found and washed/i;
 const pdfPages = (buf) => (buf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
 
 /** Collects page errors and failed local requests (external ones are blocked by prepare and are allowed). */
@@ -120,6 +122,10 @@ for (const app of WITH_EXTRAS) {
         expect(c.need.length, c.name).toBeGreaterThanOrEqual(2);
         expect(c.steps.length, c.name).toBeGreaterThanOrEqual(2);
         expect(PRINTS.map((p) => p.name), `${c.name} goes with a print`).toContain(c.from);
+        // Nothing a small child could choke on, no wild finds, and Canadian words (owner 2026-12-17).
+        const words = [...c.need, ...c.steps].join(" ");
+        expect(words, c.name).not.toMatch(SMALL_PARTS);
+        expect(words, c.name).not.toMatch(/\btorch\b|\bmiles?\b/i);
       }
 
       // A grown-up page: the only link out is the book's plain Amazon page. Never a price.
@@ -177,6 +183,17 @@ for (const app of WITH_EXTRAS) {
       await page.locator(".back").click();
       await expect(page).toHaveURL(/\/index\.html$/);
       await page.waitForFunction(() => typeof APPS !== "undefined");
+    });
+
+    test("prints and the book ask for nothing a small child could choke on", async () => {
+      const files = fs.readdirSync(dir).filter((f) => /^print-.*\.html$/.test(f)).map((f) => path.join(dir, f));
+      files.push(path.join(ROOT, "books", app.id, "book.html"));
+      for (const f of files) {
+        const text = fs.readFileSync(f, "utf8").replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ");
+        // A coin may be pictured (it's one of Shape Friends' objects); nothing small is to be gathered.
+        expect(text.replace(/\bcoins?\b/gi, ""), path.relative(ROOT, f)).not.toMatch(SMALL_PARTS);
+        expect(text, path.relative(ROOT, f)).not.toMatch(/(find|hunt|collect)[^.]{0,40}\bcoins?\b|"a coin/i);
+      }
     });
 
     test("every print is one page on Letter and on A4, loads cleanly and links back", async ({ page, isMobile }) => {

@@ -91,6 +91,11 @@ test("the only money shown is the build budget bands", async ({ page }) => {
   await expect(page.locator("#builds .cost").first()).toHaveText("$ · under $5");
 });
 
+test("the example build asks for nothing a small child could choke on", async ({ page }) => {
+  await open(page);
+  await expect(page.locator("#builds")).not.toContainText(/bottle.?caps?|buttons?\b|pebbles?|sequins?|\bbeads?\b|marbles?|\bcoins?\b/i);
+});
+
 test("Canadian spelling, like the rest of the site (owner 2026-12-17)", async ({ page }) => {
   await open(page);
   const text = await page.locator("body").innerText();
