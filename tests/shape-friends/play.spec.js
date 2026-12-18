@@ -258,8 +258,10 @@ for (const [k, other, third] of [["heart", "circle", "oval"], ["star", "square",
     await page.locator(`#choices .choice[data-value="${k}"]`).click();
     await expect(page.locator("#prompt")).toHaveText(`This is a ${k}!`);
     await expect(page.locator("#msg")).toContainText(`This is a ${k}!`);
-    const said = (await playedClips(page)).map((c) => c.split("/").pop());
-    expect(said.slice(-2)).toEqual(["this-is-a.wav", `shape-${k}.wav`]);
+    const clips = async () => (await playedClips(page)).map((c) => c.split("/").pop());
+    // The last clip starts after the one before it ends, so wait for it.
+    await expect.poll(async () => (await clips()).slice(-2)).toEqual(["this-is-a.wav", `shape-${k}.wav`]);
+    const said = await clips();
     expect(said).not.toContain(`obj-${k}.wav`);
     // Shown after two misses: the same words.
     await page.evaluate(() => { index = 1; renderQuestion(); });
