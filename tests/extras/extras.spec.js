@@ -1,5 +1,5 @@
 // Off-screen extras for grown-ups: every app with an `extras` page on the hub must have
-//   · exactly 5 free one-page prints (one page on Letter and on A4, no external links),
+//   · free one-page prints (one page on Letter and on A4, no external links); which show is set in hub/extras-config.js,
 //   · a print-on-demand book of 30–60 pages (source in books/<id>/, never published) with 3–5 low-quality previews,
 //   · at least one craft project with what you need and how to make it,
 // all reached only from the hub's grown-ups corner.
@@ -88,20 +88,19 @@ for (const app of WITH_EXTRAS) {
       await expect(page.locator(`a[href="${app.extras}"]`)).toHaveCount(1); // nowhere else, not on a tile
     });
 
-    test("5 prints, 3–5 low-quality book previews and craft projects, all on this site", async ({ page }) => {
+    test("prints, 3–5 low-quality book previews and craft projects, all on this site", async ({ page }) => {
       await prepare(page);
       const problems = watch(page);
       await page.goto(url);
       const { PRINTS, BOOK, CRAFTS } = await page.evaluate(() => ({ PRINTS, BOOK, CRAFTS }));
 
-      expect(PRINTS).toHaveLength(5);
-      expect(new Set(PRINTS.map((p) => p.href)).size).toBe(5);
+      expect(PRINTS.length).toBeGreaterThanOrEqual(1);   // no fixed number (owner 2026-12-17)
+      expect(new Set(PRINTS.map((p) => p.href)).size).toBe(PRINTS.length);
       for (const p of PRINTS) {
         expect(p.href, p.name).toMatch(/^print-[a-z0-9-]+\.html$/);
         expect(fs.existsSync(path.join(dir, p.href)), p.href).toBe(true);
         expect(p.name && p.kind && p.art, p.href).toBeTruthy();
       }
-      await expect(page.locator("#prints a")).toHaveCount(5);
 
       expect(BOOK.pages).toBeGreaterThanOrEqual(30);
       expect(BOOK.pages).toBeLessThanOrEqual(60);
